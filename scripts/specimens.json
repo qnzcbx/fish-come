@@ -1,0 +1,126 @@
+{
+  "blue-cornflower.glb": {
+    "url": "https://mint.gg/free-3d-models/download/blue-cornflower",
+    "sha256": "9f725a30e7f430e01223d87c0ece8420b5fe5ad2fe4eaf4ed9f7fff2e57c9e2a"
+  },
+  "cattail-clump-sparse.glb": {
+    "url": "https://tevy.dev/models/cattail-clump-sparse/v1/lod0.glb",
+    "sha256": "81fed6c7009e059466f3da372bfd68c9c8595f27bcd06b664e6cd567bbdb751f"
+  },
+  "cattail-reeds-clump.glb": {
+    "url": "https://mint.gg/free-3d-models/download/cattail-reeds-clump",
+    "sha256": "64643ea827f82a3129b960f16852ae140f2c956af7c7bb27e3226719d207f5fe"
+  },
+  "common-reed.glb": {
+    "url": "https://tevy.dev/models/common-reed/v1/lod0.glb",
+    "sha256": "b1c835c55230b2b3e9c33ba823a416daafbddfc109b810c4b7b09ecdd58ececf"
+  },
+  "fern_02/fern_02.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/fern_02/fern_02.bin",
+    "sha256": "fe1abb762bcbbc7ad9e86925c8080437a62add257d9280e9142fdc85c226e64c"
+  },
+  "fern_02/fern_02.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/fern_02/fern_02_1k.gltf",
+    "sha256": "33974295ee19670af4877705fc7d91f33f42d6302f0d44a625e072271223031f"
+  },
+  "fern_02/textures/fern_02_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_arm_1k.jpg",
+    "sha256": "ebfb5d76ce9cbdaec20bcd22dce9b755f0b1b8650ef29ca13555e3e6961025d7"
+  },
+  "fern_02/textures/fern_02_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_diff_1k.jpg",
+    "sha256": "a828a6e7b4c01c826911e2eac4b3afc7457dab7b3b392a31c681ed88b7d50029"
+  },
+  "fern_02/textures/fern_02_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_nor_gl_1k.jpg",
+    "sha256": "45bce132c6e96a0864bc89ab5da51361ab3f4afa83a6669ae499ab5ca811f621"
+  },
+  "flower_gazania/flower_gazania.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/flower_gazania/flower_gazania.bin",
+    "sha256": "a3864c51fce2dacb01629a0c364730e5988ac5a7a937acc0e2635c946d786797"
+  },
+  "flower_gazania/flower_gazania.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/flower_gazania/flower_gazania_1k.gltf",
+    "sha256": "73c7f4094f2ad78ddfbe6373f8372ddb736a5d9fc6485db08ae32301edc95a24"
+  },
+  "flower_gazania/textures/flower_gazania_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/flower_gazania/flower_gazania_arm_1k.jpg",
+    "sha256": "80800dca73ad66b8c51b089db771b7a15c9e57dfd959e0da5cde434b3d8151b4"
+  },
+  "flower_gazania/textures/flower_gazania_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/flower_gazania/flower_gazania_diff_1k.jpg",
+    "sha256": "9d3022ebe7bfe0493a3e46aad87ea4746ea51df8c8b3e19294f1bb718a3147bb"
+  },
+  "flower_gazania/textures/flower_gazania_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/flower_gazania/flower_gazania_nor_gl_1k.jpg",
+    "sha256": "802d0f9234ccd778c537b3b5ea3714f219d73a80ab794ea77271ab47dbbc9789"
+  },
+  "german-chamomile-flowers.glb": {
+    "url": "https://mint.gg/free-3d-models/download/german-chamomile-flowers",
+    "sha256": "9989087e50b1ae84dab034f8232ea8fad1900d925a5df7e4d948a79c653f057e"
+  },
+  "grass_medium_02/grass_medium_02.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/grass_medium_02/grass_medium_02.bin",
+    "sha256": "aa8493bc1544a89e08bf440c7ba361042bfe6ea48b1fefc7e4af2dfff42fdf4a"
+  },
+  "grass_medium_02/grass_medium_02.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_medium_02/grass_medium_02_1k.gltf",
+    "sha256": "7037f8d2dfc6aeec0bf72f4eeb96cfa3f6b3a5e6c6f0bc5de537c055b2fd5d04"
+  },
+  "grass_medium_02/textures/grass_medium_02_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_medium_02/grass_medium_02_arm_1k.jpg",
+    "sha256": "f0d57bfd95bff7710526b49d47cf2326ee3796e425639d53b983d1472480b57d"
+  },
+  "grass_medium_02/textures/grass_medium_02_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_medium_02/grass_medium_02_diff_1k.jpg",
+    "sha256": "91ae99005b449011aceb207a68a937258fd9bfd66ff367d344c50398b1df389c"
+  },
+  "grass_medium_02/textures/grass_medium_02_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_medium_02/grass_medium_02_nor_gl_1k.jpg",
+    "sha256": "0b464550366ed72a6cad9c357e19ac4c83fc9adc87272771479138129853b300"
+  },
+  "oak.glb": {
+    "url": "https://mint.gg/free-3d-models/download/large-green-oak-tree",
+    "sha256": "b58cb6d83743538f7b7a1588539f67b41eb23a66f6a0fd4a39c4d969b87384cb"
+  },
+  "pink-water-lily.glb": {
+    "url": "https://mint.gg/free-3d-models/download/pink-water-lily",
+    "sha256": "397a14cd052912392105800f9e58a4929c13d1419da550d625874589f89eeba6"
+  },
+  "potted-aspidistra.glb": {
+    "url": "https://tevy.dev/models/potted-aspidistra/v1/lod0.glb",
+    "sha256": "06d0002a0c51369c33f8a74dd0bd69a972ef642f8d0322d43cb87cdc1cb4817a"
+  },
+  "rock_moss_set_01/rock_moss_set_01.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/rock_moss_set_01/rock_moss_set_01.bin",
+    "sha256": "de8360e6175879aaf02c171911069cf5f1852547f9ca7f10e440085dbcc3315e"
+  },
+  "rock_moss_set_01/rock_moss_set_01.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/rock_moss_set_01/rock_moss_set_01_1k.gltf",
+    "sha256": "c36675aca9c6b2be7785c2534cf413b03ec82a5a2a5407a2b1c0cdb0346c9727"
+  },
+  "rock_moss_set_01/textures/rock_moss_set_01_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rock_moss_set_01/rock_moss_set_01_diff_1k.jpg",
+    "sha256": "40cea65d8aa4ee73a93b04af19963834d061eee9779c3fc2c1cba76eef812ccc"
+  },
+  "rock_moss_set_01/textures/rock_moss_set_01_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rock_moss_set_01/rock_moss_set_01_nor_gl_1k.jpg",
+    "sha256": "eb4aad3f207f1dc5b624d74ae240372171626a66912bd71adf7bd3e518181d6e"
+  },
+  "rock_moss_set_01/textures/rock_moss_set_01_rough_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rock_moss_set_01/rock_moss_set_01_rough_1k.jpg",
+    "sha256": "4d6ec46623abd8e2cdb855f59c7ce31873ad61b36b60e4de579e9e776a497c6b"
+  },
+  "water-lily-pads.glb": {
+    "url": "https://tevy.dev/models/water-lily-pads/v1/lod0.glb",
+    "sha256": "8baa8f827941b0ed2b1edeeea887bf66ad2ae8860c06cf8a1e29c110dd1229a3"
+  },
+  "wildflower-patch.glb": {
+    "url": "https://tevy.dev/models/wildflower-patch/v1/lod0.glb",
+    "sha256": "8fd2262da4a62e4d16c97f4bfd24c0aff1498f08fa34c3245cee13a40aefc096"
+  },
+  "willow.glb": {
+    "url": "https://mint.gg/free-3d-models/download/drooping-willow-tree",
+    "sha256": "9a0100b43759d61f30baf0f82addfc487a30e7393093cf810244e1e2da7e9e14"
+  }
+}

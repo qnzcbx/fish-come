@@ -1,5 +1,6 @@
 tasks/
 artifacts/
+experiments/
 node_modules/
 dist/
 .cache/

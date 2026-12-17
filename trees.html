@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><title>鱼来 · 植被标本室</title>
+  <style>
+    body {
+      margin: 0;
+      background: #cddfdc;
+      color: #edf3d8;
+      font: 14px system-ui;
+    }
+    canvas {
+      display: block;
+    }
+    form {
+      position: absolute;
+      top: 18px;
+      left: 18px;
+      padding: 16px 18px;
+      background: #112d29e8;
+      border-radius: 8px;
+      display: grid;
+      gap: 10px;
+    }
+    strong {
+      letter-spacing: 3px;
+    }
+    button,
+    select {
+      font: inherit;
+      color: inherit;
+      background: #254641;
+      border: 1px solid #789282;
+      border-radius: 4px;
+      padding: 6px;
+      cursor: pointer;
+    }
+    output {
+      font-size: 12px;
+      color: #bad3bd;
+    }
+  </style>
+  <form>
+    <strong>鱼来　/　植被标本室</strong>
+    <select id="kind">
+      <option value="hero">A　窗前桤木</option>
+      <option value="oak">A　橡树</option>
+      <option value="willow">A　垂柳</option>
+      <option value="ezOak">B　EZ-Tree · Oak Medium</option>
+      <option value="ezPine">B　EZ-Tree · Pine Medium</option>
+      <option value="mintOak">C　Mint · Oak</option>
+      <option value="mintWillow">C　Mint · Willow</option>
+      <option value="vase">原花瓶 · 双枝试插</option>
+      <option value="pink-water-lily">Mint · 粉睡莲</option>
+      <option value="cattail-reeds-clump">Mint · 香蒲</option>
+      <option value="blue-cornflower">Mint · 矢车菊</option>
+      <option value="german-chamomile-flowers">Mint · 洋甘菊</option>
+      <option value="water-lily-pads">tevy · 白睡莲群</option>
+      <option>common-reed</option>
+      <option>cattail-clump-sparse</option>
+      <option>wildflower-patch</option>
+      <option>potted-aspidistra</option>
+      <option value="fern_02">Poly Haven · 蕨类</option>
+      <option value="flower_gazania">Poly Haven · 勋章菊</option>
+      <option value="grass_medium_02">Poly Haven · 岸草</option>
+      <option value="rock_moss_set_01">Poly Haven · 苔岩</option></select
+    ><select id="view">
+      <option value="full">全景</option>
+      <option value="fork">主干</option>
+      <option value="leaf">叶簇</option>
+      <option value="shore">倒影</option>
+    </select>
+    <select id="light">
+      <option value="side">侧光</option>
+      <option value="front">顺光</option>
+      <option value="back">逆光</option>
+    </select>
+    <button id="wind" type="button">暂停风动</button><output>加载中</output>
+  </form>
+  <script type="module" src="/src/lab/lab.js"></script>
+</html>

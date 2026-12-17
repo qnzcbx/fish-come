@@ -1,0 +1,39 @@
+# 《鱼来》植被来源与许可
+
+以下为 01-A-R1 使用的文件。生产入口只加载 `public/assets/vegetation/`，实验入口另读 `experiments/assets/`。原有工程自制的 surfaces 仍保留。清单中的 CC0 条目可用于商业游戏、修改与随包再分发，保留来源便于核验。授权只针对相应资产，不涵盖网站、标志或其他用户作品。详见 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)、[Poly Haven 许可](https://polyhaven.com/license) 和 [ambientCG 许可](https://docs.ambientcg.com/license/)。
+
+## 生产资产
+
+|本地文件|作者、来源与许可|处理与用途|
+|---|---|---|
+|jolcham_oak_bark_01_{Diffuse,nor_gl,Rough}.jpg|Charlotte Baglioni · [Poly Haven](https://polyhaven.com/a/jolcham_oak_bark_01) · CC0|原版 1K JPG，1024 × 2048，树干按约 1 × 2 米一幅映射。以橡树皮统一表现岸边树木，不主张物种级精确。|
+|Leaf001_1K-JPG_{Color,Opacity}.jpg|[ambientCG Leaf 001](https://ambientcg.com/a/Leaf001) · CC0|原版 1K JPG，运行时合并透明度，排列正反面、宽叶与窄叶枝梢。叶形有美术调整。|
+|woodland.webp|本工程烘焙，阔叶使用以上 CC0 贴图。针叶几何使用 [EZ-Tree](https://github.com/dgreenheck/ez-tree) 1.1.0 的 Pine Medium，针簇纹理由项目绘制。|12 个独立种子，1536 × 1152。用 `src/lab/bake.js` 渲染为一张透明图集。无外部背景图。|
+|EZ-Tree-LICENSE.txt|Daniel Greenheck，2024，[MIT 原文](public/assets/vegetation/EZ-Tree-LICENSE.txt)|保留版权及许可声明。生成器由 pnpm 安装，仅实验页和离线烘焙使用。未发现另附生成几何的限制。实验 B 使用包自带预设原材质展示，未将包内图像单独提取或打入生产图集。|
+
+## 仅供本地实验
+
+下表各模型按来源页标注的 CC0 使用。GLB 原件仅改文件名，试摆调整在内存中进行。Poly Haven 的 glTF 目录保留 bin、textures 和原始节点，只统一入口名称。实验相机自动适配展示大小，原尺寸、顶点、索引、材质及贴图规格以 [实测清单](artifacts/01-A-R1/lab/assets.json) 为准。实际尺度采用原文件坐标，Mint 的统一尺寸不能视为植物真实米数。
+
+|文件或目录|来源|选择结果|
+|---|---|---|
+|oak.glb、willow.glb|Mint [Large Green Oak Tree](https://mint.gg/free-3d-models/large-green-oak-tree)、[Drooping Willow Tree](https://mint.gg/free-3d-models/drooping-willow-tree)|树冠和底面为整体造型，保留 C 组作对照。|
+|pink-water-lily.glb|Mint [Pink Water Lily](https://mint.gg/free-3d-models/pink-water-lily) · CC0|原始 19,888 面。单花展示，试摆时压薄底部并调整水线。|
+|cattail-reeds-clump.glb|Mint [Cattail Reeds Clump](https://mint.gg/free-3d-models/cattail-reeds-clump) · CC0|原始 18,806 面，带底座，需拆除后才能种到岸边。|
+|blue-cornflower.glb、german-chamomile-flowers.glb|Mint [Blue Cornflower](https://mint.gg/free-3d-models/blue-cornflower)、[German Chamomile](https://mint.gg/free-3d-models/german-chamomile-flowers) · CC0|19,700 和 19,686 面。分别校准根轴、缩放后插进花瓶副本。|
+|fern_02|Rob Tuytel、Rico Cilliers · [Poly Haven](https://polyhaven.com/a/fern_02)|可取独立植株用于盆栽，需另做盆土接触。|
+|grass_medium_02|Rico Cilliers · [Poly Haven](https://polyhaven.com/a/grass_medium_02)|适合作小面积岸边特写。|
+|flower_gazania|James Ray Cock、Jenelle van Heerden · [Poly Haven](https://polyhaven.com/a/flower_gazania)|多株贴地花丛，花梗过短。|
+|rock_moss_set_01|Kless Gyzen · [Poly Haven](https://polyhaven.com/a/rock_moss_set_01)|完整岩组只用于检查，后续宜拆石、减面。|
+|water-lily-pads.glb|[tevy 睡莲](https://tevy.dev/models/water-lily-pads) · v1 LOD0|叶、花和花苞同组，后续分株做浮动。|
+|common-reed.glb、cattail-clump-sparse.glb|[tevy 芦苇](https://tevy.dev/models/common-reed)、[tevy 香蒲](https://tevy.dev/models/cattail-clump-sparse) · v1 LOD0|前者密集，后者适合近岸局部。|
+|wildflower-patch.glb|[tevy 野花](https://tevy.dev/models/wildflower-patch) · v1 LOD0|长茎雏菊可作为窗台候选，带杂草的整片模型不进花瓶。|
+|potted-aspidistra.glb|[tevy 一叶兰](https://tevy.dev/models/potted-aspidistra) · v1 LOD0|保留盆和叶片原模型，未移动室内道具。|
+
+tevy 文件来自各来源页后缀 `/v1/lod0.glb`。实验页通过 Three.js 自带的 MeshoptDecoder 和 KTX2Loader 读取压缩网格和 Basis 纹理，解码器留在开发依赖中。仅调查的 [林地土壤](https://polyhaven.com/a/forest_ground_04)、[苔石](https://polyhaven.com/a/mossy_rock) 可作后续地表混合材质。[Sketchfab 的睡莲扫描](https://sketchfab.com/3d-models/cc0-water-lily-nymphaea-cv-e7830f486a0248b6b894f3e7a63b8c16) 来自 ffish.asia / floraZia.com。[模型元数据](https://api.sketchfab.com/v3/models/e7830f486a0248b6b894f3e7a63b8c16) 标注 CC0、1,151,811 顶点、1,892,877 面，未引入原模。其他站内模型须逐项核查授权。
+
+[本地实验文件清单](scripts/specimens.json) 保存每个文件的下载地址与 SHA-256。执行 `python scripts/specimens.py` 只恢复缺失项，现有文件仅校验。
+
+## 仅供算法研究
+
+[tree-gen](https://github.com/friggog/tree-gen)、[Sapling](https://projects.blender.org/extensions/add_curve_sapling) 及 [Modular Tree](https://extensions.blender.org/add-ons/modular-tree/) 均未引入源代码、插件或生成资产。不得将插件许可直接当作自带图库的授权。

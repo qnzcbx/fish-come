@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@dgreenheck/ez-tree':
+        specifier: 1.1.0
+        version: 1.1.0(three@0.182.0)
       react:
         specifier: 19.2.4
         version: 19.2.4
@@ -38,6 +41,11 @@ importers:
         version: 7.3.8
 
 packages:
+
+  '@dgreenheck/ez-tree@1.1.0':
+    resolution: {integrity: sha512-6pvS6hD6B6h00dm0SnkgYeT4ABU5Y1Z9M44p1tXiV5C0eKrQy2sKECXshoaUv0qAOqYVL68w/PwadUxDFDiHUg==}
+    peerDependencies:
+      three: '>=0.167'
 
   '@dimforge/rapier3d-compat@0.12.0':
     resolution: {integrity: sha512-uekIGetywIgopfD97oDL5PfeezkFpNhwlzlaEYNOA0N6ghdsOvh/HYjSMek5Q2O1PYvRSDFcqFVJl4r4ZBwOow==}
@@ -490,6 +498,10 @@ packages:
         optional: true
 
 snapshots:
+
+  '@dgreenheck/ez-tree@1.1.0(three@0.182.0)':
+    dependencies:
+      three: 0.182.0
 
   '@dimforge/rapier3d-compat@0.12.0': {}
 

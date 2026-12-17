@@ -58,7 +58,7 @@ export function controller(
           gesture.cancelClick();
           walk.act();
         }
-        if (e.code === "KeyM") gesture.lock();
+        if (e.code === "KeyM" && !suspended) gesture.lock();
         if (e.code === "KeyH") unlock();
         key(e.code);
       }
@@ -76,6 +76,7 @@ export function controller(
   );
   return {
     walk,
+    unlock,
     suspend(value: boolean) {
       suspended = value;
       gesture.clear();

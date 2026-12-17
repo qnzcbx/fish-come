@@ -133,6 +133,14 @@ export async function createArm(study = false) {
     bumpMap: noise,
     bumpScale: 0.000025,
   });
+  return bindArm(geo, material, j);
+}
+// 镜像手共享两张网格和材质，每侧独立持有骨骼矩阵。
+function bindArm(
+  geo: T.BufferGeometry,
+  material: T.MeshStandardMaterial,
+  j: number[][],
+) {
   const skin = new T.SkinnedMesh(geo, material);
   const root = new T.Group();
   skin.name = "skin";
@@ -201,10 +209,18 @@ export async function createArm(study = false) {
       -214 + 188 * t + breath,
       -201 + (-depth + 201) * t - 16 * Math.sin(t * Math.PI),
     );
-    dir.subVectors(goal, upper.position);
+    solve(goal, -1, -0.32);
+    ikTime += performance.now() - start;
+    solves++;
+  }
+  function solve(point: T.Vector3, side: number, drop: number, assist = false) {
+    // 辅助触屏时躯干略向后，左肘向外展开，给贴近视线的腕表和手背留出空间。
+    if (assist) upper.position.set(-155, -208, 115);
+    else upper.position.set(-183, -163, 35);
+    dir.subVectors(point, upper.position);
     const d = dir.length();
     dir.normalize();
-    pole.set(-1, -0.32, 0);
+    pole.set(side, drop, assist ? 0.17 : 0);
     pole.addScaledVector(dir, -dir.dot(pole)).normalize();
     const along = (298 ** 2 - 250 ** 2 + d * d) / (2 * d);
     elbow
@@ -215,13 +231,53 @@ export async function createArm(study = false) {
       xAxis,
       a.subVectors(elbow, upper.position).normalize(),
     );
-    dir.subVectors(goal, elbow).normalize();
+    dir.subVectors(point, elbow).normalize();
     up.crossVectors(zAxis, dir).normalize();
     out.crossVectors(dir, up);
     qt.setFromRotationMatrix(basis.makeBasis(dir, up, out));
     fore.quaternion.copy(upper.quaternion).invert().multiply(qt);
+  }
+  // 先定位手腕，再分解相对前臂的旋转。轴向分量分给三段扭转骨，余量由腕关节承担。
+  const relative = new Q();
+  function place(point: T.Vector3, orientation: T.Quaternion, right: boolean) {
+    const start = performance.now();
+    solve(point, right ? -0.48 : -0.92, right ? -1 : -0.38, !right);
+    relative.copy(qt).invert().multiply(orientation);
+    let roll = 2 * Math.atan2(relative.x, relative.w);
+    if (right)
+      roll =
+        T.MathUtils.euclideanModulo(roll + Math.PI / 2, Math.PI * 2) -
+        Math.PI / 2;
+    else
+      roll = T.MathUtils.euclideanModulo(roll + Math.PI, Math.PI * 2) - Math.PI;
+    twist(roll);
+    wrist.quaternion.setFromAxisAngle(xAxis, -roll).multiply(relative);
     ikTime += performance.now() - start;
     solves++;
+  }
+  function fingerPose(i: number, angles: readonly number[], spread: number) {
+    prev.identity();
+    for (let m = 0; m < 3; m++) {
+      target
+        .setFromAxisAngle(yAxis, angles[m] * rad)
+        .multiply(turn.setFromAxisAngle(zAxis, spread * rad))
+        .multiply(rest[i * 3 + m]);
+      bones[12 + i * 3 + m].quaternion.copy(prev).invert().multiply(target);
+      prev.copy(target);
+    }
+  }
+  function thumbPose(
+    from: readonly number[],
+    to: readonly number[],
+    t: number,
+  ) {
+    for (let i = 0; i < 9; i += 3) {
+      const b = bones[9 + i / 3];
+      bend(b, from[i + 1], from[i], from[i + 2]);
+      finger.copy(b.quaternion);
+      bend(b, to[i + 1], to[i], to[i + 2]);
+      b.quaternion.slerp(finger, 1 - t);
+    }
   }
   function twist(angle: number) {
     for (let i = 1; i <= 3; i++)
@@ -332,8 +388,16 @@ export async function createArm(study = false) {
     skin,
     socket,
     pose,
+    place,
+    fingerPose,
+    thumbPose,
+    binding: { geo, material, j },
     stats: () => ({ ikTime, solves }),
     skeleton,
   };
+}
+export function copyArm(source: ReturnType<typeof bindArm>) {
+  const { geo, material, j } = source.binding;
+  return bindArm(geo, material, j);
 }
 export type Arm = Awaited<ReturnType<typeof createArm>>;

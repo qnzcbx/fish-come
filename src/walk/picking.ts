@@ -152,9 +152,23 @@ export function picking(
     ),
   ];
   const sweep = new T.Box3();
-  function blocked(seated: boolean) {
+  const phoneSpaces = [
+    new T.Box3(
+      new T.Vector3(-0.14, -0.28, -0.35),
+      new T.Vector3(0.135, 0.1, -0.125),
+    ),
+    new T.Box3(
+      new T.Vector3(0.095, -0.31, -0.32),
+      new T.Vector3(0.33, -0.04, 0.02),
+    ),
+    new T.Box3(
+      new T.Vector3(-0.3, -0.29, -0.205),
+      new T.Vector3(-0.06, 0.04, 0.01),
+    ),
+  ];
+  function blocked(seated: boolean, phone = false) {
     camera.updateMatrixWorld();
-    for (const box of spaces) {
+    for (const box of phone ? phoneSpaces : spaces) {
       sweep.copy(box).applyMatrix4(camera.matrixWorld);
       for (const wall of walls) if (sweep.intersectsBox(wall)) return true;
       for (const [mesh, b] of bounds) {

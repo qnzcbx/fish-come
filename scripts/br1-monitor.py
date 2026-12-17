@@ -2,7 +2,7 @@
 import os,subprocess,sys,shutil
 from pathlib import Path
 tag=sys.argv[1]
-out=Path('artifacts/01-B-R1')
+out=Path(os.getenv('MONITOR_OUT','artifacts/01-B-R1'))
 out.mkdir(parents=True,exist_ok=True)
 os.environ['B_OUT']=str(out)
 children=[]

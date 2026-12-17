@@ -71,3 +71,7 @@ tevy 文件来自各来源页后缀 `/v1/lod0.glb`。实验页通过 Three.js �
 [MakeHuman / MPFB 许可说明](https://static.makehumancommunity.org/about/license.html)明确区分 MakeHuman 的 AGPL 代码、MPFB 的 GPL 代码与 CC0 核心资产。[生成物和附加素材说明](https://static.makehumancommunity.org/mpfb/faq/can_i_sell_models.html)要求分别核对第三方素材。本工程仅加工以上 CC0 图形数据，允许商业使用、修改和再分发，未引入生成工具代码或社区附加模型。
 
 [MPFB2](https://github.com/makehumancommunity/mpfb2/tree/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data)、[WRAD ARMS](https://github.com/wwwriks/wrad-arms/tree/f3987244176c33d2c20d4f9e139980af12684d87)（CC0）、[WebXR Generic Hand](https://github.com/immersive-web/webxr-input-profiles/tree/f4992299601614adbfefd398dc8e281556bb7444/packages/assets/profiles/generic-hand)（[包内 MIT 声明](https://github.com/immersive-web/webxr-input-profiles/blob/f4992299601614adbfefd398dc8e281556bb7444/packages/assets/LICENSE.md)）只做离线分析，未分发。衣袖、织物纹理、表壳、皮带、表盘图案和指针由项目自制，表盘文字用设备字体绘制，未随包分发字体。
+
+## 02.B 三维手机与应用
+
+[手机模型、壁纸和图标](src/phone)为本项目程序化生成。机身使用项目现有 Three.js 几何和材质，山水壁纸、应用及商品线稿使用 Canvas 路径绘制，文字由设备字体渲染。未引入外部模型、图片、商标、字库或系统界面。右手共享上表中的 CC0 MakeHuman 网格与权重，在独立骨架上镜像和调整姿态。衣袖与腕表沿用 02.A 自制资源。未增加运行时依赖。

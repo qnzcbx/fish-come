@@ -4,6 +4,9 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { createArm, poses, limits, type Arm } from "./rig";
 import { watch } from "./watch";
 import { sleeve } from "./sleeve";
+import { phone } from "../phone/model";
+import { hold, touch } from "../phone/hold";
+import { screenInput } from "../phone/input";
 import "./lab.css";
 
 const canvas = document.querySelector("canvas")!;
@@ -38,6 +41,16 @@ const angles = [
   "表盘",
   "表背",
   "表冠",
+  "手机正面",
+  "机身背面",
+  "机身侧面",
+  "右手握持",
+  "拇指点按",
+  "左手辅助",
+  "屏幕 UV",
+  "取出收回",
+  "手表换手机",
+  "握持反面",
 ];
 let right = false,
   view = 0,
@@ -58,6 +71,55 @@ async function init() {
     a.socket.add(w.root);
     return w;
   });
+  const mobile = phone(watches[0].clock.now, () => {});
+  const grip = hold(arms[0], mobile);
+  const stand = new T.Group();
+  stand.scale.setScalar(0.001);
+  scene.add(stand, grip.held);
+  const input = screenInput(
+    mobile,
+    cam,
+    canvas,
+    () => view === 16,
+    (_, key) => mobile.ui.app.run(key),
+    true,
+  );
+  let savedView = -1;
+  function phoneView(t: number) {
+    const show = view >= 10,
+      alone = (view >= 10 && view <= 12) || view === 16,
+      swap = view === 18 && t < 0.5;
+    if (savedView !== view) {
+      input.clear();
+      if (view >= 10 && view !== 16 && mobile.ui.app.state.page !== "home")
+        mobile.ui.app.run("home");
+      mobile.ui.mark(254, 481, view === 16);
+      if (alone) {
+        stand.add(mobile.root);
+        mobile.root.scale.x = 1;
+      } else {
+        grip.socket.add(mobile.root);
+        mobile.root.scale.x = -1;
+      }
+      ctl.enableRotate = ctl.enableZoom = view !== 16;
+      savedView = view;
+    }
+    stand.visible = alone;
+    grip.held.visible = show && !alone && !swap;
+    if (!show) return;
+    display.root.visible = false;
+    const assist = view === 15 && t > 0 && t < 1;
+    arms[0].root.visible = assist || swap;
+    arms[0].root.scale.x = 0.001;
+    watches[0].root.visible = true;
+    if (swap) arms[0].pose(8, 1 - 2 * t);
+    else if (!alone)
+      grip.pose(
+        view === 17 ? 1 - Math.abs(t * 2 - 1) : view === 18 ? 2 * t - 1 : 1,
+        view === 14 ? touch(254, 481) : assist ? touch(93, 481) : undefined,
+        t,
+      );
+  }
   display.root.scale.setScalar(0.001);
   scene.add(display.root);
   const helpers = arms.map((a) => {
@@ -132,10 +194,19 @@ async function init() {
     const b = select("joint").selectedIndex;
     if (b < 4) arm.bones[b].rotateX((+angle.value * Math.PI) / 180);
     else arm.bones[b].rotateY((+angle.value * Math.PI) / 180);
+    phoneView(+time.value / 1000);
     el("jointLabel").textContent = "关节微调　" + angle.value + "°";
   }
   function frame(i = view) {
+    if (view >= 10 && i < 10) right = false;
     view = i;
+    light();
+    if (view >= 10) {
+      right = true;
+      select("asset").selectedIndex = 0;
+      select("pose").selectedIndex = 0;
+      time.value = [14, 15, 17].includes(i) ? "500" : "1000";
+    }
     if (i === 4) select("pose").selectedIndex = 8;
     else if (select("pose").selectedIndex === 8)
       select("pose").selectedIndex = 0;
@@ -155,8 +226,18 @@ async function init() {
       [0, 0, 10, 0, 0, 157],
       [0, 0, 0, 44, 14, -161],
       [0, 0, 0, 126, 22, 85],
+      [0, 0, 0, 0, 0, 322],
+      [0, 0, 0, 25, 0, -330],
+      [0, 0, 0, 310, 0, 68],
+      [14, 0, -223, 0, 0, 327],
+      [14, 0, -223, 0, 0, 303],
+      [14, 0, -223, 0, 0, 351],
+      [0, 0, 0, 56, 0, 335],
+      [0, 0, -250, 0, 0, 250],
+      [0, 0, -250, 0, 0, 250],
+      [14, 0, -223, -62, -55, -428],
     ][i];
-    cam.fov = i === 4 ? 51 : 32;
+    cam.fov = i === 4 || i === 17 || i === 18 ? 51 : 32;
     cam.updateProjectionMatrix();
     ctl.target.set(x * s, y, z).multiplyScalar(0.001);
     cam.position
@@ -180,22 +261,35 @@ async function init() {
   });
   function light() {
     const i = select("light").selectedIndex;
-    key.position.set(-2, 3, i === 1 ? -5 : 5);
+    key.position.set(
+      -2,
+      3,
+      (i === 1 ? -5 : 5) * ([11, 19].includes(view) ? -1 : 1),
+    );
     key.color.set(i === 2 ? 0xffbc7e : 0xfff6e9);
     key.intensity = i === 1 ? 5 : 2.25;
     fill.intensity = i === 2 ? 0.26 : 0.68;
+    if (i === 3) {
+      fill.intensity = 0.14;
+      key.intensity = 0.36;
+      key.color.set(0x7999d8);
+    }
+    scene.environmentIntensity = i === 3 ? 0.09 : 0.34;
+    document.querySelector("main")!.style.background = i === 3 ? "#182333" : "";
   }
   select("light").onchange = light;
   light();
   el("left").onclick = () => {
     right = false;
+    if (view >= 10) view = 0;
     frame();
   };
   el("right").onclick = () => {
     right = true;
+    if (view >= 10) view = 0;
     frame();
   };
-  el("asset").onchange = () => frame();
+  el("asset").onchange = () => frame(view >= 10 ? 0 : view);
   el("pose").onchange = () =>
     frame(select("pose").selectedIndex === 8 ? 4 : view >= 4 ? 0 : view);
   angle.oninput = update;
@@ -255,20 +349,29 @@ async function init() {
     }
     last = t;
     ctl.update();
-    if (view >= 7) display.clock.sync();
+    if (view >= 10) {
+      mobile.update(select("light").selectedIndex === 3);
+      watches[0].clock.sync();
+    } else if (view >= 7) display.clock.sync();
     else if (view >= 3 && !right) watches[arms.indexOf(arm)].clock.sync();
     renderer.render(scene, cam);
     const r = renderer.info;
     const info =
       r.render.triangles.toLocaleString() +
       " 面　" +
-      (view >= 7 ? 0 : arm.bones.length) +
+      (view >= 10
+        ? (grip.held.visible ? 25 : 0) + (arms[0].root.visible ? 25 : 0)
+        : view >= 7
+          ? 0
+          : arm.bones.length) +
       " 骨　" +
       r.render.calls +
       " 次绘制　" +
-      (view < 7 && (right || view < 3) && arm === arms[0]
-        ? "128²"
-        : "1024² + 128²") +
+      (view >= 10
+        ? "680×1440"
+        : view < 7 && (right || view < 3) && arm === arms[0]
+          ? "128²"
+          : "1024² + 128²") +
       " 纹理";
     if (el("info").textContent !== info) el("info").textContent = info;
     canvas.dataset.frame = String(++count);
@@ -284,6 +387,8 @@ async function init() {
         ctl,
         frame,
         display,
+        mobile,
+        grip,
         watches,
         get arm() {
           return arm;
@@ -293,6 +398,8 @@ async function init() {
   window.addEventListener("pagehide", (e) => {
     if (e.persisted) return;
     renderer.setAnimationLoop(null);
+    input.dispose();
+    grip.hand.skeleton.dispose();
     obs.disconnect();
     ctl.dispose();
     for (const h of helpers) {

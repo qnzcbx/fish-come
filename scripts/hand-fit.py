@@ -1,6 +1,6 @@
 """用蒙皮后的顶点检查腕部刚性区、袖口和捏合间隙。距离单位为毫米。"""
 import os
-os.environ['B_OUT']='artifacts/02-A'
+os.environ['B_OUT']=os.getenv('HAND_OUT','artifacts/02-A')
 from b_common import p,url,save,finish
 data={}
 try:

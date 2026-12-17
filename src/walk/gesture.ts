@@ -54,7 +54,8 @@ export function gestures(
   el.addEventListener(
     "pointerdown",
     (e) => {
-      if (e.button !== 0 || !e.isPrimary || pointer !== -1) return;
+      if (suspended() || e.button !== 0 || !e.isPrimary || pointer !== -1)
+        return;
       clear();
       if (locked()) {
         if (enabled()) walk.act(center);
@@ -119,7 +120,7 @@ export function gestures(
   el.addEventListener(
     "dblclick",
     (e) => {
-      if (!locked() && !drag && e.button === 0 && mouse) lock();
+      if (!suspended() && !locked() && !drag && e.button === 0 && mouse) lock();
     },
     opts,
   );

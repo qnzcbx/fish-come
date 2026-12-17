@@ -27,6 +27,7 @@ export function start(
   stats: HTMLElement,
   hint: HTMLButtonElement,
   watchButton: HTMLButtonElement,
+  phoneButton: HTMLButtonElement,
   notice: HTMLElement,
   fail: (msg: string) => void,
 ) {
@@ -61,6 +62,8 @@ export function start(
     cam,
     control,
     watchButton,
+    phoneButton,
+    canvas,
     notice,
     () => ready && !block,
   );
@@ -119,6 +122,7 @@ export function start(
   }
   function command(code: string) {
     if (!ready) return;
+    if (code === "KeyB") return watch.toggle("phone");
     if (code === "KeyT") return watch.toggle();
     if (code === "Escape") return watch.cancel();
     if (watch.active()) {

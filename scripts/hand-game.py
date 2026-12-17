@@ -1,6 +1,6 @@
 """在正式渲染循环取样。逐帧回放只接管动作步长，摄像机和场景照常绘制。"""
 import os,sys
-os.environ['B_OUT']='artifacts/02-A/game'
+os.environ['B_OUT']=os.getenv('HAND_OUT','artifacts/02-A')+'/game'
 from b_common import p,go,settle,shot,save,finish,url
 report={}
 def wait(expr):

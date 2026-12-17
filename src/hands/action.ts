@@ -2,27 +2,55 @@ import * as T from "three";
 import { createArm } from "./rig";
 import { watch } from "./watch";
 import { sleeve } from "./sleeve";
+import { phone } from "../phone/model";
+import { hold, type Tap } from "../phone/hold";
+import { screenInput } from "../phone/input";
 import type { controller } from "../player";
 
-type Phase = "Idle" | "RaiseWatch" | "InspectWatch" | "LowerWatch" | "Cancel";
+type Item = "phone" | "watch";
+type Phase =
+  | "Idle"
+  | "RaiseWatch"
+  | "InspectWatch"
+  | "LowerWatch"
+  | "Cancel"
+  | "ReachPhone"
+  | "RaisePhone"
+  | "InspectPhone"
+  | "TouchPhone"
+  | "LowerPhone";
+const actions: Partial<Record<Phase, string>> = {
+  RaiseWatch: "抬腕",
+  LowerWatch: "放下手臂",
+  Cancel: "取消查看",
+  ReachPhone: "取出手机",
+  RaisePhone: "举起手机",
+  TouchPhone: "点按屏幕",
+  LowerPhone: "收起手机",
+};
 export function watchAction(
   cam: T.PerspectiveCamera,
   player: ReturnType<typeof controller>,
   button: HTMLButtonElement,
+  mobile: HTMLButtonElement,
+  canvas: HTMLCanvasElement,
   notice: HTMLElement,
   enabled: () => boolean,
 ) {
   const { walk } = player;
-  const target = { id: "watch" };
   let phase: Phase = "Idle",
+    item: Item = "watch",
+    queued: Item | undefined,
     progress = 0,
     time = 0,
     frames = 0,
     cpu = 0,
-    timer = 0;
-  const armTime = 0.86,
-    returnTime = 0.72;
+    timer = 0,
+    press: { tap: Tap; key: string; t: number } | undefined,
+    input: ReturnType<typeof screenInput> | undefined;
   const active = () => phase !== "Idle";
+  const lowering = () =>
+    phase === "Cancel" || phase === "LowerWatch" || phase === "LowerPhone";
   const signal = new AbortController();
   function tell(s: string) {
     notice.textContent = s;
@@ -34,27 +62,40 @@ export function watchAction(
     sleeve(arm);
     const piece = watch();
     arm.socket.add(piece.root);
+    const device = phone(
+      piece.clock.now,
+      (n) => (mobile.dataset.unread = String(n > 0)),
+    );
+    const grip = hold(arm, device);
     // 与主场景共用深度与光源。独立可见层避免手臂进入环境探针和水面相机。
-    arm.root.traverse((o) => o.layers.set(2));
-    arm.root.visible = false;
-    return { arm, piece };
+    for (const root of [arm.root, grip.held]) {
+      root.traverse((o) => o.layers.set(2));
+      root.visible = false;
+    }
+    return { arm, piece, device, grip };
   }
-  let model: Awaited<ReturnType<typeof load>> | undefined;
-  function release(m: Awaited<ReturnType<typeof load>>) {
+  type Model = Awaited<ReturnType<typeof load>>;
+  let model: Model | undefined;
+  function release(m: Model) {
     m.arm.skeleton.dispose();
-    m.arm.root.removeFromParent();
+    m.grip.hand.skeleton.dispose();
     const materials = new Set<T.Material>(),
-      textures = new Set<T.Texture>();
-    m.arm.root.traverse((o) => {
-      if (o instanceof T.Mesh) {
-        o.geometry.dispose();
-        materials.add(o.material);
-      }
-    });
-    for (const m of materials) {
-      for (const t of Object.values(m))
+      textures = new Set<T.Texture>(),
+      geometries = new Set<T.BufferGeometry>();
+    for (const root of [m.arm.root, m.grip.held]) {
+      root.removeFromParent();
+      root.traverse((o) => {
+        if (o instanceof T.Mesh) {
+          geometries.add(o.geometry);
+          materials.add(o.material);
+        }
+      });
+    }
+    geometries.forEach((g) => g.dispose());
+    for (const material of materials) {
+      for (const t of Object.values(material))
         if (t instanceof T.Texture) textures.add(t);
-      m.dispose();
+      material.dispose();
     }
     textures.forEach((t) => t.dispose());
   }
@@ -67,72 +108,115 @@ export function watchAction(
         }
         model = m;
         cam.layers.enable(2);
-        button.hidden = false;
+        input = screenInput(
+          m.device,
+          cam,
+          canvas,
+          () => phase === "InspectPhone",
+          (tap, key) => {
+            press = { tap, key, t: 0 };
+            change("TouchPhone");
+          },
+        );
+        button.hidden = mobile.hidden = false;
       })
       .catch((e) => {
         console.error(e);
-        tell("腕表载入失败");
+        tell("随身物品载入失败");
       });
   }
-  const label = (s: Phase) =>
-    s === "RaiseWatch" ? "抬腕" : s === "Cancel" ? "取消查看" : "放下手臂";
-  function change(next: Phase) {
-    const before = phase;
-    phase = next;
-    const up = phase === "RaiseWatch" || phase === "InspectWatch";
-    button.setAttribute("aria-pressed", String(up));
-    button.title = up ? "放下手臂 · T" : "查看腕表 · T";
-    button.setAttribute("aria-label", button.title);
-    player.suspend(active());
-    if (
-      before === "LowerWatch" ||
-      before === "RaiseWatch" ||
-      before === "Cancel"
-    )
-      walk.use.notify(
-        target,
-        label(before),
-        next === "Idle" || next === "InspectWatch" ? "complete" : "cancel",
-      );
-    if (active() && phase !== "InspectWatch")
-      walk.use.notify(target, label(phase), "start");
-    if (model) {
-      const root = model.arm.root;
-      root.visible = active();
-      if (active() && !root.parent) cam.add(root);
-      if (!active()) root.removeFromParent();
-    }
+  function show(root: T.Group, on: boolean) {
+    root.visible = on;
+    if (on && !root.parent) cam.add(root);
+    if (!on) root.removeFromParent();
   }
-  function toggle() {
-    if (!model || !enabled()) return;
-    if (phase === "RaiseWatch") {
-      change("Cancel");
-      return;
+  function change(next: Phase) {
+    const before = actions[phase];
+    phase = next;
+    if (phase !== "InspectPhone") input?.clear();
+    // 点按尚未提交时收到取消，手指沿原路离开，禁止补发命令。
+    if (phase === "Idle" || phase === "InspectPhone") press = undefined;
+    else if (press && lowering() && press.t < 0.5) press.t = 1 - press.t;
+    const up = active() && !lowering();
+    for (const [name, btn] of [
+      ["watch", button],
+      ["phone", mobile],
+    ] as const) {
+      const open = up && item === name;
+      btn.setAttribute("aria-pressed", String(open));
+      btn.title =
+        name === "watch"
+          ? open
+            ? "放下手臂 · T"
+            : "查看腕表 · T"
+          : open
+            ? "收起手机 · B"
+            : "查看手机 · B";
+      btn.setAttribute("aria-label", btn.title);
     }
-    if (phase === "InspectWatch") {
-      change("LowerWatch");
-      return;
+    player.suspend(active());
+    if (model) {
+      show(
+        model.arm.root,
+        active() && (item === "watch" || (!!press && !press.tap.thumb)),
+      );
+      show(model.grip.held, active() && item === "phone");
     }
-    if (phase === "Cancel" || phase === "LowerWatch") {
-      change("RaiseWatch");
-      return;
-    }
-    if (player.free || walk.busy || walk.use.busy) {
-      tell("请先结束当前操作");
-      return;
-    }
-    if (Math.abs(cam.rotation.x) > 0.58) {
-      tell("请先平视前方");
-      return;
-    }
-    if (walk.use.picker?.blocked(walk.seated)) {
-      tell("请退开一步，给手臂留些空间");
-      return;
-    }
+    const action = actions[phase];
+    if (before)
+      walk.use.notify(
+        { id: item },
+        before,
+        !action || (phase === "RaisePhone" && before === actions.ReachPhone)
+          ? "complete"
+          : "cancel",
+      );
+    if (action) walk.use.notify({ id: item }, action, "start");
+  }
+  function raise() {
+    change(
+      item === "watch"
+        ? "RaiseWatch"
+        : progress < 0.13
+          ? "ReachPhone"
+          : "RaisePhone",
+    );
+  }
+  function start(next: Item) {
+    if (player.free || walk.busy || walk.use.busy)
+      return tell("请先结束当前操作");
+    if (Math.abs(cam.rotation.x) > 0.58) return tell("请先平视前方");
+    if (walk.use.picker?.blocked(walk.seated, next === "phone"))
+      return tell("请退开一步，给手臂留些空间");
     notice.textContent = "";
-    change("RaiseWatch");
+    item = next;
+    if (item === "phone") player.unlock();
+    raise();
+  }
+  function toggle(next: Item = "watch") {
+    if (!model || !enabled()) return;
+    if (!active()) return start(next);
+    // 切换只排队一件物品，当前手臂完全退到画外后再做空间检测。
+    if (next !== item) {
+      queued = queued === next ? undefined : next;
+    } else {
+      queued = undefined;
+      if (lowering())
+        return progress === 1
+          ? change(item === "phone" ? "InspectPhone" : "InspectWatch")
+          : raise();
+    }
+    if (!lowering())
+      change(
+        progress < 1
+          ? "Cancel"
+          : item === "watch"
+            ? "LowerWatch"
+            : "LowerPhone",
+      );
   }
   function cancel(immediate = false) {
+    queued = undefined;
     if (!active()) return;
     if (phase !== "Cancel") change("Cancel");
     if (immediate) {
@@ -140,38 +224,65 @@ export function watchAction(
       change("Idle");
     }
   }
-  button.addEventListener(
-    "click",
-    () => {
-      button.blur();
-      toggle();
-    },
-    { signal: signal.signal },
-  );
+  for (const btn of [button, mobile])
+    btn.addEventListener(
+      "click",
+      () => {
+        btn.blur();
+        toggle(btn === button ? "watch" : "phone");
+      },
+      { signal: signal.signal },
+    );
   window.addEventListener("blur", () => cancel(), { signal: signal.signal });
   function tick(dt: number, night: boolean) {
     if (!model || !active()) return;
-    const start = performance.now();
-    const { arm, piece } = model;
-    if (phase === "RaiseWatch") {
-      progress = Math.min(1, progress + dt / armTime);
-      if (progress === 1) change("InspectWatch");
-    } else if (phase !== "InspectWatch") {
+    const startTime = performance.now();
+    const { arm, piece, grip, device } = model;
+    if (lowering()) {
       progress = Math.max(
         0,
-        progress - dt / (phase === "Cancel" ? 0.52 : returnTime),
+        progress - dt / (phase === "Cancel" ? 0.52 : 0.72),
       );
       if (progress === 0) {
+        const next = queued;
+        queued = undefined;
         change("Idle");
-        return;
+        if (next && enabled()) start(next);
+        if (!active()) return;
       }
+    } else if (progress < 1) {
+      progress = Math.min(1, progress + dt / (item === "watch" ? 0.86 : 0.94));
+      if (phase === "ReachPhone" && progress >= 0.13) change("RaisePhone");
+      if (progress === 1)
+        change(item === "watch" ? "InspectWatch" : "InspectPhone");
     }
     time += dt;
-    arm.pose(8, progress, 0.75 * Math.sin(time * 1.68) * progress);
-    piece.clock.sync();
-    piece.night(night);
+    const breath = 0.75 * Math.sin(time * 1.68) * progress;
+    if (item === "watch") arm.pose(8, progress, breath);
+    else {
+      if (press) {
+        const t = press.t + dt / (press.tap.thumb ? 0.34 : 0.54);
+        // 即使帧率很低也保留一帧接触姿态。只在首次触屏时执行一次命令。
+        if (phase === "TouchPhone" && press.t < 0.5 && t >= 0.5) {
+          press.t = 0.5;
+          device.ui.app.run(press.key);
+        } else if (t >= 1) {
+          if (phase === "TouchPhone") change("InspectPhone");
+          else {
+            press = undefined;
+            show(arm.root, false);
+          }
+        } else press.t = t;
+      }
+      grip.pose(progress, press?.tap, press?.t, breath);
+      device.update(night);
+    }
+    if (arm.root.visible) {
+      piece.clock.sync();
+      piece.night(night);
+    }
     frames++;
-    cpu += performance.now() - start;
+    cpu += performance.now() - startTime;
   }
   return {
     prepare,
@@ -182,17 +293,30 @@ export function watchAction(
     state: () => ({
       phase,
       progress,
+      item,
+      queued,
+      tap: press?.tap,
+      contact: press?.t,
       canMove: !active(),
       canLook: !active(),
-      attached: !!model && model.piece.root.parent === model.arm.socket,
+      attached:
+        !!model &&
+        model.piece.root.parent === model.arm.socket &&
+        model.device.root.parent === model.grip.socket,
       frames,
       cpu,
-      ...model?.arm.stats(),
+      ikTime:
+        (model?.arm.stats().ikTime ?? 0) +
+        (model?.grip.hand.stats().ikTime ?? 0),
+      solves:
+        (model?.arm.stats().solves ?? 0) +
+        (model?.grip.hand.stats().solves ?? 0),
     }),
     inspect: () => model,
     dispose() {
       cancel(true);
       signal.abort();
+      input?.dispose();
       clearTimeout(timer);
       if (model) release(model);
       cam.layers.disable(2);

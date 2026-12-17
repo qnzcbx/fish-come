@@ -23,6 +23,7 @@ export function dialTime(hands: T.Object3D[], source: ClockSource = Date.now) {
   }
   return {
     sync,
+    now: () => source(),
     setSource(next: ClockSource) {
       source = next;
       sync();

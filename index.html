@@ -19,6 +19,7 @@
         width: 100%;
         height: 100dvh;
       }
+      canvas.phone-hit,
       canvas.aimed {
         cursor: pointer;
       }
@@ -55,7 +56,7 @@
         padding: 6px;
         cursor: pointer;
       }
-      .watch,
+      :is(.watch, .phone),
       .notice:not(:empty) {
         position: fixed;
         top: max(18px, env(safe-area-inset-top));
@@ -68,10 +69,27 @@
         height: 44px;
         filter: drop-shadow(0 1px 3px #1d1a1799);
       }
-      .watch svg {
+      :is(.watch, .phone) svg {
         display: block;
         margin: auto;
       }
+      .phone {
+        right: calc(max(20px, env(safe-area-inset-right)) + 52px);
+      }
+      .phone[data-unread="true"]::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        right: 3px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #ee8655;
+        border: 1px solid #fff0cf;
+      }
+      .phone:hover,
+      .phone:focus-visible,
+      .phone[aria-pressed="true"],
       .watch:hover,
       .watch:focus-visible,
       .watch[aria-pressed="true"] {

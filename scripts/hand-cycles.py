@@ -1,6 +1,6 @@
 """真实 WebGL 页面中加速时钟。每轮在抬腕和收回时分别等到一帧完成。"""
 import os
-os.environ['B_OUT']='artifacts/02-A'
+os.environ['B_OUT']=os.getenv('HAND_OUT','artifacts/02-A')
 from b_common import p,go,save,finish,url,gpu
 report={}
 try:

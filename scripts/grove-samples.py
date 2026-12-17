@@ -2,7 +2,8 @@
 import json,os,sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-out=Path('artifacts/01-A-R1')
+out=Path(os.getenv('GROVE_OUT','artifacts/01-A-R2'))
+out.mkdir(parents=True,exist_ok=True)
 gpu=sys.argv[1] if len(sys.argv)>1 else 'mx'
 urls=[os.getenv('R1_BASE','http://127.0.0.1:5294/'),os.getenv('R1_URL','http://127.0.0.1:5293/')]
 reverse='reverse' in sys.argv

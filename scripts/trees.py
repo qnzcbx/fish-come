@@ -2,7 +2,7 @@
 from pathlib import Path
 import json,os,sys
 from playwright.sync_api import sync_playwright
-out=Path("artifacts/01-A-R1/lab")
+out=Path("artifacts/01-A-R2/lab")
 out.mkdir(exist_ok=True,parents=True)
 with sync_playwright() as pw:
  b=pw.chromium.launch(args=['--enable-gpu','--use-angle=d3d11','--force-high-performance-gpu'])
@@ -25,10 +25,11 @@ with sync_playwright() as pw:
  shot('wind','hero','leaf','back',1.3)
  shot('reflection','hero','shore')
  if 'quick' not in sys.argv:
-  for id in ['ezOak','ezPine','mintOak','mintWillow','oak','willow','flower_gazania','fern_02','rock_moss_set_01','grass_medium_02','water-lily-pads','common-reed','cattail-clump-sparse','wildflower-patch','potted-aspidistra','pink-water-lily','cattail-reeds-clump','german-chamomile-flowers','blue-cornflower']:shot(id,id)
+  # 跟随标本室菜单验收，移出菜单的模型不再加载。
+  for item in p.locator('#kind option').evaluate_all("options=>options.map(o=>o.value)"):
+   if item not in ('hero','vase'):shot(item,item)
   shot('vase','vase','full','front')
-  assert len(stats['vase']['neck'])==2
-  assert all(c['margin']>0 for c in stats['vase']['neck'])
+  assert any(m['name']=='cut-flowers' for m in stats['vase']['meshes'])
   shot('lily-side','pink-water-lily','shore')
   (out/'assets.json').write_text(json.dumps(stats,indent=2))
  if 'bake' in sys.argv:

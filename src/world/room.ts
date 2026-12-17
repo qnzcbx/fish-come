@@ -16,6 +16,7 @@ import {
   type P,
 } from "../model";
 import { paint, contact, canvasMap, type Kit } from "../rendering/palette";
+import { plantFern, type Plants } from "./marsh";
 import { bouquet } from "../objects/keepsakes";
 export function curtains(root: P, k: Kit) {
   const p = group(root, "curtains");
@@ -75,7 +76,7 @@ export function curtains(root: P, k: Kit) {
   batch(p);
   return linen;
 }
-export function room(root: P, k: Kit) {
+export function room(root: P, k: Kit, plants: Plants) {
   const p = group(root, "furniture"),
     r = random(62),
     { oak, trim, brass, dark, linen, bronze, steel } = k;
@@ -109,36 +110,8 @@ export function room(root: P, k: Kit) {
   const pot = group(shelf, "fern", -0.243, 2.1, 0.042);
   cyl(pot, k.celadon, 0, 0.086, 0, 0.071, 0.172, 0.106);
   cyl(pot, dark, 0, 0.171, 0, 0.101, 0.003);
-  for (let i = 0; i < 17; i++) {
-    const x = 0.234 * Math.sin(i * 2.4),
-      z = 0.17 + 0.133 * Math.cos(i * 2.4),
-      h = r() * 0.114 + 0.237;
-    tube(
-      pot,
-      k.leaf,
-      [
-        [0, 0.158, 0],
-        [x * 0.46, h, z * 0.56],
-        [x, h - 0.093, z],
-        [x * 0.95, h - 0.23, z],
-      ],
-      0.003,
-      12,
-      5,
-    );
-    for (let j = 0; j < 5; j++)
-      oval(
-        pot,
-        k.leaf,
-        x * 0.95,
-        h - 0.051 * j,
-        z,
-        0.034,
-        0.058,
-        0.009,
-        10,
-      ).rotation.z = i + j;
-  }
+  // 保留书架之后各道具原本的随机序列。
+  for (let i = 0; i < 17; i++) r();
   // A duvet with a rolled drop on each side and a turned hem
   const bed = group(p, "bed", 5, 0, 1.39);
   for (const x of [-0.94, 0.94])
@@ -481,6 +454,7 @@ export function room(root: P, k: Kit) {
   contact(p, 0.19, 0, 4.427, 0.625, 1.04);
   for (const child of [...p.children])
     if (child instanceof T.Group) batch(child);
+  plantFern(pot, plants);
   return (n: boolean) => {
     bedside.intensity = n ? 1.07 : 0.39;
     aqua.intensity = n ? 0.068 : 0.12;

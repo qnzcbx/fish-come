@@ -27,22 +27,39 @@ pnpm dev
 
 开发服务加 `?white` 可进入比例白模。白模用简化占位体检查尺度，细部净空以成品实测为准。
 
-## 01.A.R1 树木与林岸
+## 01.A.R2 水岸与窗前
 
-在开发服务打开 [植被标本室](http://127.0.0.1:5293/trees.html)，拖动旋转，滚轮缩放。下拉框可对照窗前桤木、EZ-Tree、Mint 和其他植物。正式场景不会加载实验模型。参见 [技术记录](docs/01-A-R1.md)、[资产授权](THIRD_PARTY_ASSETS.md) 和 [本地实拍滑动对照](artifacts/01-A-R1/compare.html)。
+[植被标本室](http://127.0.0.1:5293/trees.html) 支持旋转、缩放、换光和风动。菜单保留 A 组树木、B 组 EZ-Tree、现用花瓶、Mint 粉睡莲、tevy 和 Poly Haven 标本。正式场景只加载处理后的资源。详见 [R2 报告](docs/01-A-R2.md)、[资产授权](THIRD_PARTY_ASSETS.md) 和 [本地滑动对照](artifacts/01-A-R2/compare.html)。
 
 ```powershell
 pnpm dev --port 5293 --strictPort
-# 在另一终端运行。实验模型按 .gitignore 留在本地，新检出先恢复并校验。
+# 另一终端运行。验收环境需要 Python Playwright、Chromium、Pillow 和 NumPy。
 python scripts/specimens.py
 python scripts/trees.py
-python scripts/r1.py after iris
-python scripts/r1.py after-mx mx
 python scripts/check.py --url http://127.0.0.1:5293/
-python scripts/grove-report.py
+python scripts/r2.py after mx
+# 可选的落叶试铺会下载三套素材，仅使用颜色和透明遮罩。
+python scripts/leaves.py
 ```
 
-`trees.py bake` 另会重做生产图集，普通检查不需要。上述命令默认使用本次端口和输出目录，R1_URL 可覆盖实验服务地址，末尾保留斜线。对比旧版时用 Git 基线 9d0f19e 的独立副本在 5294 启动 Vite，把 R1_URL 临时指向旧版运行 `python scripts/r1.py before-xe iris` 和 `python scripts/r1.py before-mx mx`。恢复新版地址后，运行 `python scripts/grove-samples.py mx` 或 `python scripts/grove-samples.py xe` 连测两个版本。末尾加 reverse 可交换顺序。旧版地址可用 R1_BASE 指定。`python scripts/shader-check.py` 读取首次采样的 before-shaders.json，在空白页重编译。对照页需要两版的截图，打开时使用本地文件。
+要复现对照，在另一个目录用基线 b52456a 启动 5294 端口的 Vite，保持 5293 运行新版。旧版和新版各自加载各自的 public。以下命令在新版目录执行。
+
+```powershell
+$env:R2_URL='http://127.0.0.1:5294/'
+python scripts/r2.py before mx
+Remove-Item Env:R2_URL
+python scripts/grove-samples.py xe
+python scripts/grove-samples.py mx
+python scripts/r2-report.py
+```
+
+`r2.py` 使用开发入口，默认选择低功耗 GPU，传 mx 请求高性能 GPU。连测脚本支持用 R1_BASE、R1_URL 覆盖两版地址，追加 reverse 交换顺序，GROVE_OUT 指定输出目录。对照页可离线打开。
+
+`python scripts/harvest.py` 会从已校验的标本重建并覆盖 pond.glb 和 pond.webp。`python scripts/trees.py bake` 会覆盖 woodland.webp。一般验收无需重烘焙。
+
+## 01.A.R1 树木与林岸
+
+[历史报告](docs/01-A-R1.md) · [原对照页](artifacts/01-A-R1/compare.html)。要重做含旧 C 组及双枝试插的 R1 实验，请在 b52456a 的独立副本中使用该版本的脚本及清单。
 
 ## 原有场景验收与复现
 
@@ -56,7 +73,7 @@ python scripts/check.py --white
 pnpm verify
 ```
 
-传 `--url http://localhost:5173/` 可以改用其他端口。完整验收默认在 artifacts/01-A-R1/regression 更新 12 张 PNG 和 metrics.json。可用 --out 指定新目录，保留 01-A 的原始记录。生产包可在预览服务运行时用 `python scripts/check.py --smoke --url http://localhost:4173/` 复测。
+传 `--url http://localhost:5173/` 可以改用其他端口。完整验收默认在 artifacts/01-A-R2/regression 更新 12 张 PNG 和 metrics.json。可用 --out 指定新目录，保留 01-A 的原始记录。生产包可在预览服务运行时用 `python scripts/check.py --smoke --url http://localhost:4173/` 复测。
 
 ## 实现边界
 

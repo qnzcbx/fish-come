@@ -1,3 +1,4 @@
+import { flowers } from "./blossoms";
 import * as T from "three";
 import {
   group,
@@ -9,7 +10,6 @@ import {
   ring,
   pi,
   random,
-  tube,
   batch,
   type P,
 } from "../model";
@@ -203,75 +203,23 @@ export function bouquet(scene: P, k: Kit, x = 2.808, y = sillY, z = 0.059) {
     [0, 0.026],
   ]).rotation.y = pi;
   ring(p, k.brass, 0, 0.002, 0, 0.031, 0.0012);
-  const r = random(924),
-    petal = paint(0xfff9ed),
-    gold = paint(0xeead33),
-    pink = paint(0xa366aa);
-  for (let i = 0; i < 15; i++) {
-    const dx = (r() - 0.5) * 0.209,
-      dz = (r() - 0.5) * 0.076,
-      h = 0.208 + r() * 0.125;
-    tube(
-      p,
-      k.leaf,
-      [
-        [0.003, 0.063, 0],
-        [dx * 0.072, 0.133, dz * 0.11],
-        [dx * 0.52, h * 0.8, dz * 0.57],
-        [dx, h, dz],
-      ],
-      0.00125,
-      12,
-      6,
+  const stems = new T.MeshLambertMaterial({
+    side: T.DoubleSide,
+    vertexColors: true,
+  });
+  // 薄瓣背光时保留淡色，夜间随主光衰减。
+  stems.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `
+    #if NUM_DIR_LIGHTS > 0
+      outgoingLight+=.092*directionalLights[0].color*diffuseColor.rgb;
+    #endif
+    #include <opaque_fragment>
+    `,
     );
-    for (let j = 0; j < 3; j++) {
-      const s = r() > 0.5 ? 1 : -1;
-      oval(
-        p,
-        k.leaf,
-        0.51 * dx + s * 0.011,
-        0.8 * h + 0.01,
-        0.57 * dz,
-        0.006,
-        0.024,
-        0.002,
-        10,
-      ).rotation.z = -s * 0.693;
-    }
-    if (i % 2) {
-      const daisy = group(p, "daisy", dx, h, dz);
-      daisy.rotation.set(-0.15 - r(), r() - 0.5, r());
-      oval(daisy, gold, 0, 0, 0, 0.005, 0.005, 0.003, 12);
-      for (let j = 0; j < 12; j++) {
-        const a = (j * pi) / 6;
-        oval(
-          daisy,
-          petal,
-          0.01 * Math.sin(a),
-          0.01 * Math.cos(a),
-          0,
-          0.0023,
-          0.0068,
-          0.0013,
-          10,
-        ).rotation.z = -a;
-      }
-    } else {
-      rod(p, k.leaf, [dx, h, dz], [dx * 1.16, h + 0.061, dz], 0.001, 0.0005, 6);
-      for (let j = 0; j < 18; j++)
-        oval(
-          p,
-          pink,
-          dx * (1 + j * 0.009) + 0.004 * Math.sin(j * 2),
-          h + j * 0.0033,
-          dz + 0.004 * Math.cos(j * 2),
-          0.003,
-          0.005,
-          0.003,
-          8,
-        );
-    }
-  }
+  };
+  mesh(p, flowers(), stems).name = "cut-flowers";
   contact(p, 0, 0, 0, 0.158, 0.127);
   batch(p);
   return p;

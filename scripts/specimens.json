@@ -1,15 +1,7 @@
 {
-  "blue-cornflower.glb": {
-    "url": "https://mint.gg/free-3d-models/download/blue-cornflower",
-    "sha256": "9f725a30e7f430e01223d87c0ece8420b5fe5ad2fe4eaf4ed9f7fff2e57c9e2a"
-  },
   "cattail-clump-sparse.glb": {
     "url": "https://tevy.dev/models/cattail-clump-sparse/v1/lod0.glb",
     "sha256": "81fed6c7009e059466f3da372bfd68c9c8595f27bcd06b664e6cd567bbdb751f"
-  },
-  "cattail-reeds-clump.glb": {
-    "url": "https://mint.gg/free-3d-models/download/cattail-reeds-clump",
-    "sha256": "64643ea827f82a3129b960f16852ae140f2c956af7c7bb27e3226719d207f5fe"
   },
   "common-reed.glb": {
     "url": "https://tevy.dev/models/common-reed/v1/lod0.glb",
@@ -55,10 +47,6 @@
     "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/flower_gazania/flower_gazania_nor_gl_1k.jpg",
     "sha256": "802d0f9234ccd778c537b3b5ea3714f219d73a80ab794ea77271ab47dbbc9789"
   },
-  "german-chamomile-flowers.glb": {
-    "url": "https://mint.gg/free-3d-models/download/german-chamomile-flowers",
-    "sha256": "9989087e50b1ae84dab034f8232ea8fad1900d925a5df7e4d948a79c653f057e"
-  },
   "grass_medium_02/grass_medium_02.bin": {
     "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/grass_medium_02/grass_medium_02.bin",
     "sha256": "aa8493bc1544a89e08bf440c7ba361042bfe6ea48b1fefc7e4af2dfff42fdf4a"
@@ -78,10 +66,6 @@
   "grass_medium_02/textures/grass_medium_02_nor_gl_1k.jpg": {
     "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_medium_02/grass_medium_02_nor_gl_1k.jpg",
     "sha256": "0b464550366ed72a6cad9c357e19ac4c83fc9adc87272771479138129853b300"
-  },
-  "oak.glb": {
-    "url": "https://mint.gg/free-3d-models/download/large-green-oak-tree",
-    "sha256": "b58cb6d83743538f7b7a1588539f67b41eb23a66f6a0fd4a39c4d969b87384cb"
   },
   "pink-water-lily.glb": {
     "url": "https://mint.gg/free-3d-models/download/pink-water-lily",
@@ -118,9 +102,5 @@
   "wildflower-patch.glb": {
     "url": "https://tevy.dev/models/wildflower-patch/v1/lod0.glb",
     "sha256": "8fd2262da4a62e4d16c97f4bfd24c0aff1498f08fa34c3245cee13a40aefc096"
-  },
-  "willow.glb": {
-    "url": "https://mint.gg/free-3d-models/download/drooping-willow-tree",
-    "sha256": "9a0100b43759d61f30baf0f82addfc487a30e7393093cf810244e1e2da7e9e14"
   }
 }

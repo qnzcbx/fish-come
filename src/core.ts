@@ -6,6 +6,7 @@ import { tackle, bouquet, frame } from "./objects/keepsakes";
 import { curtains, room } from "./world/room";
 import { white } from "./world/white";
 import { cabin, desk } from "./world/cabin";
+import { loadPlants } from "./world/marsh";
 import { nursery } from "./world/grove/forest";
 import { pond } from "./world/pond";
 import { palette } from "./rendering/palette";
@@ -148,7 +149,7 @@ export function start(
     last = t;
     if (exterior) {
       exterior.time.value = t * 0.001;
-      exterior.wind.value = exterior.time.value;
+      exterior.wind.value = exterior.plantTime.value = exterior.time.value;
     }
     r.info.reset();
     const { x, y, z } = cam.position;
@@ -222,7 +223,11 @@ export function start(
     else {
       r.toneMapping = T.ACESFilmicToneMapping;
       r.toneMappingExposure = 1;
-      const [k, stock] = await Promise.all([palette(), nursery()]);
+      const [k, stock, plants] = await Promise.all([
+        palette(),
+        nursery(),
+        loadPlants(),
+      ]);
       if (disposed) {
         for (const m of [stock.skin.bark, stock.skin.leaves]) {
           for (const t of Object.values(m))
@@ -230,13 +235,14 @@ export function start(
           m.dispose();
         }
         stock.atlas.dispose();
+        plants.dispose();
         for (const o of Object.values(k))
           if (o instanceof T.Material || o instanceof T.Texture) o.dispose();
         return;
       }
       cabin(scene, k);
       desk(scene, k);
-      furniture = room(scene, k);
+      furniture = room(scene, k, plants);
       cloth = curtains(scene, k);
       tea(scene, k);
       journal(scene, k);
@@ -244,7 +250,7 @@ export function start(
       tackle(scene, k);
       frame(scene, k);
       bouquet(scene, k);
-      exterior = pond(scene, k, stock);
+      exterior = pond(scene, k, stock, plants);
       exterior.water.name = "pond";
       rig = lighting(scene, r);
       exterior.setQuality(quality);

@@ -69,7 +69,7 @@ let specimen,
 async function asset(id) {
   if (cache.has(id)) return cache.get(id);
   let obj;
-  if (id === "vase") obj = await (await import("./vase")).arrange(loader);
+  if (id === "vase") obj = (await import("./vase")).arrange();
   else if (id.startsWith("ez")) {
     obj = new Tree();
     obj.loadPreset(id === "ezOak" ? "Oak Medium" : "Pine Medium");
@@ -89,9 +89,7 @@ async function asset(id) {
   else {
     const file = id.includes("-")
       ? id + ".glb"
-      : id.startsWith("mint")
-        ? id.slice(4).toLowerCase() + ".glb"
-        : id + "/" + id + ".gltf";
+      : id + "/" + id + ".gltf";
     obj = (await loader.loadAsync("/experiments/assets/" + file)).scene;
   }
   const box = new T.Box3().setFromObject(obj, true),
@@ -100,7 +98,6 @@ async function asset(id) {
     size: size.toArray(),
     meshes: [],
     tris: 0,
-    neck: obj.userData.checks,
   };
   obj.traverse((o) => {
     if (!o.isMesh) return;

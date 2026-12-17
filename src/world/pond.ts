@@ -1,44 +1,14 @@
 import * as T from "three";
-import {
-  group,
-  random,
-  surface,
-  tau,
-  batch,
-  oval,
-  type V,
-  type P,
-} from "../model";
+import { group, random, surface, batch, oval } from "../model";
 import { paint, type Kit } from "../rendering/palette";
 import { forest, type nursery } from "./grove/forest";
+import { marsh, type Plants } from "./marsh";
 import { lake } from "./water";
-function instances(
-  root: P,
-  geo: T.BufferGeometry,
-  mat: T.Material,
-  count: number,
-  shadow = false,
-) {
-  const o = new T.InstancedMesh(geo, mat, count),
-    tmp = new T.Object3D();
-  o.count = 0;
-  o.castShadow = shadow;
-  o.receiveShadow = true;
-  root.add(o);
-  return (pos: V, scale: V, rot: V, col: T.Color) => {
-    if (o.count >= count) throw Error("instance capacity");
-    tmp.position.set(...pos);
-    tmp.rotation.set(...rot);
-    tmp.scale.set(...scale);
-    tmp.updateMatrix();
-    o.setMatrixAt(o.count, tmp.matrix);
-    o.setColorAt(o.count++, col);
-  };
-}
 export function pond(
   scene: T.Scene,
   k: Kit,
   stock: Awaited<ReturnType<typeof nursery>>,
+  plants: Plants,
 ) {
   const p = group(scene, "valley"),
     mountain = random(814),
@@ -87,7 +57,7 @@ export function pond(
   }
   const trees = forest(p, stock, terrain, hill, slope.geometry);
   // 固定旧版第一块岸石前的随机状态，使树林的改动不会移动花草和石头。
-  const r = random(4206813389);
+  let r = random(4206813389);
   for (let i = 0; i < 105; i++)
     oval(
       fixed,
@@ -100,74 +70,8 @@ export function pond(
       r() * 0.64,
       10,
     );
-  const grass = new T.MeshLambertMaterial({ side: T.DoubleSide });
-  const blade = new T.PlaneGeometry(1, 1, 1, 3),
-    q = blade.attributes.position;
-  for (let i = 0; i < q.count; i++) {
-    const t = q.getY(i) + 0.5;
-    q.setXYZ(i, q.getX(i) * (1.01 - t), t, t * t * 0.28);
-  }
-  blade.computeVertexNormals();
-  const shore = instances(p, blade, grass, 18100),
-    meadowGrass = instances(p, blade, grass, 25100);
-  const petals = instances(p, new T.OctahedronGeometry(1), grass, 6000);
-  for (let i = 0; i < 3800; i++) {
-    const grassAdd = i < 1600 ? shore : meadowGrass;
-    const x = i < 1600 ? r() * 9 - 2.8 : r() * 16 - 5,
-      z = i < 1600 ? -2.85 + r() * 0.99 : r() * 12 - 3;
-    if (
-      (x > -0.3 && x < 6.3 && z > -0.3 && z < 5.4) ||
-      (x > 0.57 && x < 1.64 && z > 5)
-    )
-      continue;
-    const y = terrain(x, z) - 0.057,
-      h = 0.28 + r() ** 2 * (i < 1600 ? 1.25 : 0.319);
-    for (let j = 0; j < 11; j++)
-      grassAdd(
-        [x + r() * 0.081, y, z + r() * 0.081],
-        [0.012 + r() * 0.026, h * (0.45 + r() * 0.63), h],
-        [0, tau * r(), (r() - 0.5) * 0.43],
-        new T.Color().setHSL(0.172 + r() * 0.094, 0.52, 0.123 + r() * 0.26),
-      );
-    if (i % 6 === 0) {
-      const color = new T.Color([0xffedd6, 0xffcc4d, 0xe6aae1][(i % 5) % 3]);
-      grassAdd(
-        [x, y, z],
-        [0.012, h, 0.01],
-        [0, 0, 0],
-        new T.Color(0.12, 0.25, 0.03),
-      );
-      for (let j = 0; j < 6; j++)
-        petals(
-          [
-            x + 0.019 * Math.cos(j * 1.047),
-            y + h,
-            z + 0.019 * Math.sin(j * 1.047),
-          ],
-          [0.023, 0.011, 0.012],
-          [0, -j * 1.047, 0.3],
-          color,
-        );
-    }
-  }
-  const pad = instances(
-      p,
-      new T.CylinderGeometry(1, 1, 1, 24, 1, false, 0, 6.09),
-      grass,
-      150,
-    ),
-    lily = paint(0xffeec9);
-  for (let i = 0; i < 142; i++) {
-    const x = 3.75 + r() * 5,
-      z = -4 - r() * 5;
-    pad(
-      [x, -0.602 + r() * 0.006, z],
-      [0.073 + r() * 0.174, 0.009, 0.14],
-      [0, r() * tau, 0],
-      new T.Color().setHSL(0.203, 0.48, 0.1 + r() * 0.148),
-    );
-    if (i % 9 === 0) oval(fixed, lily, x, -0.557, z, 0.049, 0.045, 0.049, 10);
-  }
+  // 固定 R1 岸石的随机状态，植物抽稀不会挪动石头。
+  r = random(1800547125);
   for (let i = 0; i < 84; i++) {
     const x = r() * 13 - 4,
       z = -2.59 + Math.sin(x * 2.4) * 0.3,
@@ -176,28 +80,24 @@ export function pond(
   }
   batch(fixed);
   const water = lake(p, k);
-  // 轻量档保留草叶两端与花朵的连接。
-  const fine = blade.index!;
-  const coarse = new T.Uint16BufferAttribute([0, 6, 1, 6, 7, 1], 1);
+  const foliage = marsh(p, plants, terrain, water.water.position.y);
   return {
     ...water,
     wind: trees.time,
+    plantTime: plants.time,
     setNight(night: boolean) {
       trees.setNight(night);
       water.setNight(night);
     },
     setQuality(high: boolean) {
-      blade.setIndex(high ? fine : coarse);
+      foliage.quality(high);
       water.water
         .getRenderTarget()
         .setSize(high ? 1024 : 512, high ? 576 : 288);
       water.invalidate();
     },
     release() {
-      // 销毁两档索引缓冲。
-      blade.setIndex(fine);
-      blade.dispose();
-      blade.setIndex(coarse);
+      foliage.release();
     },
   };
 }

@@ -2,7 +2,15 @@ import * as T from "three";
 import type { Hold } from "../phone/hold";
 import type { controller } from "../player";
 import type { Stage } from "../walk/interactions";
-import { motion, isDial, smooth, type Task, type Props } from "./motion";
+import {
+  motion,
+  isDial,
+  reachTime,
+  returnTime,
+  smooth,
+  type Task,
+  type Props,
+} from "./motion";
 import { audio } from "./audio";
 
 const names = {
@@ -64,14 +72,7 @@ export function living(
     shiver = 0,
     age = 0;
   const origin = new T.Vector3(),
-    view = new T.Quaternion(),
-    eye = new T.Vector3(),
-    aim = new T.Vector3(),
-    close = new T.Quaternion(),
-    temp = new T.Vector3();
-  const returning = new T.Quaternion(),
-    up = new T.Vector3(0, 1, 0),
-    look = new T.Matrix4();
+    view = new T.Quaternion();
   const active = () => phase !== "Idle";
   function emit(stage: Stage, name: string = names[id]) {
     walk.use.notify({ id }, name, stage);
@@ -117,26 +118,14 @@ export function living(
       volumeDelta = radio.data.volume === 6 ? -1 : 1;
     if (radio.data.channel === 2 || radio.data.channel === 0)
       channelDelta = radio.data.channel === 2 ? -1 : 1;
+    if (!m.begin(task, cam.position, cam.quaternion, walk.seated))
+      return tell("请再靠近一点");
     id = task;
     from = paper.spread;
     player.suspend(true);
     player.unlock();
     origin.copy(cam.position);
     view.copy(cam.quaternion);
-    if (isDial(id)) {
-      eye.set(5.037, 1.159, 4.043);
-      aim.set(5.54, 0.943, 4.043);
-    } else if (id === "cup") {
-      eye.set(2.146, 1.153, 1.115);
-      aim.set(2.31, 0.838, 0.466);
-    } else if (id === "pot") {
-      eye.set(2.297, 1.184, 1.065);
-      aim.set(2.44, 0.964, 0.419);
-    } else {
-      eye.set(1.906, 1.224, 0.737);
-      aim.set(1.906, 0.836, 0.397);
-    }
-    close.setFromRotationMatrix(look.lookAt(eye, aim, up));
     p.root.add(h.held);
     h.held.visible = true;
     h.device.root.visible = false;
@@ -144,44 +133,25 @@ export function living(
     cancelled = paused = false;
     set("Reach");
     emit("start");
-    sound.play("cloth", eye);
+    sound.play("cloth", origin);
     draw();
   }
   function draw() {
-    const k =
-        phase === "Withdraw" && paper.spread !== from && !cancelled && !after
-          ? 1
-          : smooth(t),
-      lift = smooth(t - 1);
-    cam.position.lerpVectors(origin, eye, k);
-    cam.quaternion.slerpQuaternions(view, close, k);
-    if (id === "cup") {
-      temp.set(walk.seated ? 2.032 : 2.34, walk.seated ? 1.163 : 1.45, 1.241);
-      cam.position.lerp(temp, lift);
-      returning.setFromAxisAngle(
-        temp.set(1, 0, 0),
-        -0.333 - 0.112 * smooth(sipping),
-      );
-      cam.quaternion.slerp(returning, lift);
-    }
-    if (phase === "Read" || !h.held.visible) return 0;
-    const page = id === "prev" || id === "next";
-    const done = page && paper.spread !== from;
-    const task = done ? (id === "next" ? "prev" : "next") : id;
+    const reading =
+      phase === "Read" || (phase === "Withdraw" && paper.spread !== from);
+    const done = (id === "prev" || id === "next") && paper.spread !== from;
     const dial =
       id === "power"
         ? 0
         : (id === "volume" ? -0.66 * volumeDelta : -0.96 * channelDelta) *
           (smooth(u) - 0.5);
-    return m.pose(
-      task,
-      t,
-      cam.position,
-      isDial(id) ? -Math.PI / 2 : 0,
-      sipping,
-      done ? paper.spread : from,
-      dial,
-    );
+    const tilt = h.held.visible
+      ? m.pose(id, t, sipping, from, dial, done, reading)
+      : 0;
+    if (!h.held.visible) m.body.update(t, 0, reading, done);
+    cam.position.copy(m.body.eye);
+    cam.quaternion.copy(m.body.rotation);
+    return tilt;
   }
   const casters = new Set<T.Mesh>();
   function transfer(take: boolean) {
@@ -216,6 +186,7 @@ export function living(
     paper.rest(paper.spread);
     flow = 0;
     drink.flow(m.out, 0, age);
+    drink.liquid.rotation.y = 0;
     drink.update(0);
     h.hand.root.position.setScalar(0);
     h.resetGrip();
@@ -332,7 +303,7 @@ export function living(
     elapsed += dt;
     switch (phase) {
       case "Reach":
-        t = Math.min(1, t + dt / 0.86);
+        t = Math.min(1, t + dt / reachTime(id));
         if (t === 1) {
           draw();
           grab();
@@ -390,6 +361,7 @@ export function living(
       case "Turn":
         if (elapsed - dt < 0.21 && elapsed >= 0.21) sound.play("leaf", m.point);
         t = 1 + Math.min(1, elapsed / 1.35);
+        if (contact && smooth(t - 1) >= m.releaseAt(id)) release();
         if (t === 2) {
           draw();
           paper.rest(from + (id === "next" ? 1 : -1));
@@ -402,16 +374,12 @@ export function living(
         dial();
         break;
       case "Withdraw":
-        t = Math.max(0, t - dt / 0.77);
+        t = Math.max(0, t - dt / returnTime(id));
         if (!t) {
-          if (
-            (id === "next" || id === "prev") &&
-            paper.spread !== from &&
-            !cancelled &&
-            !after
-          ) {
+          if ((id === "next" || id === "prev") && paper.spread !== from) {
             h.held.visible = false;
             set("Read");
+            if (cancelled || after) elapsed = 10;
             t = 1;
           } else finish();
         }

@@ -1,6 +1,6 @@
 """高画质主帧计时和独立的加速循环。计时查询覆盖主渲染和后处理。"""
 import os,sys
-os.environ.setdefault('B_OUT','artifacts/02-C')
+os.environ.setdefault('B_OUT','artifacts/02-C-R1')
 from b_common import p,go,save,finish,url,gpu
 cycles='cycles' in sys.argv
 report={}
@@ -27,8 +27,8 @@ try:
       function advance(dt){step(dt,false)}
       W.tick=()=>{}
       const snap=()=>{
-        const {frames,cpu,phase}=W.life.state(),{ikTime,attached}=W.state(),{calls,triangles,geometries,textures}=cabin.metrics()
-        return {phase,attached,calls,triangles,geometries,textures,programs:r.info.programs.length,frames,cpu,ikTime,...d.ui.stats(),lost:gl.isContextLost()}
+        const {frames,cpu,phase}=W.life.state(),{ikTime,attached,occupied}=W.state(),{calls,triangles,geometries,textures}=cabin.metrics()
+        return {phase,attached,occupied,calls,triangles,geometries,textures,programs:r.info.programs.length,frames,cpu,ikTime,...d.ui.stats(),lost:gl.isContextLost()}
       }
       const events=[]
       addEventListener('fish:interaction',e=>events.push(e.detail))
@@ -76,6 +76,7 @@ try:
             report['cycles'].extend(rows)
             report['listeners'].append(listeners())
             print(len(report['cycles']),rows[-1],flush=True)
+        assert all(not any(row['down']['occupied'].values()) for row in report['cycles'])
         assert report['listeners'][0]==report['listeners'][-1]
         for k in ['geometries','textures','programs']:
             assert len(set(row['down'][k] for row in report['cycles'][6:]))==1,k
@@ -102,6 +103,7 @@ try:
           check(P.paper.spread===1&&!P.paper.moving.visible,'中断')
           const radio=P.radio
           Object.assign(cabin.walk.p,{x:4.84,z:4})
+          cam.position.set(4.84,1.65,4)
           const knobs=[]
           for(let i=0;i<28;i++){
            for(const id of ['power','volume','tune']){

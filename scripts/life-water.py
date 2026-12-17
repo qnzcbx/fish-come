@@ -1,6 +1,6 @@
 """按实际杯壁剖面检查液面网格、重力方向、镜头净空和倒茶轨迹。"""
 import os
-os.environ['B_OUT']='artifacts/02-C/lab'
+os.environ['B_OUT']='artifacts/02-C-R1/lab'
 from b_common import p,save,finish,url
 report={}
 try:
@@ -9,7 +9,7 @@ try:
  report=p.evaluate("""()=>{
  lab.frame(20)
  const {life:{p,m},scene,cam}=lab,{drink,cup,pot}=p,{liquid,state}=drink
- const realCam=cam.clone(),eye=realCam.position.set(2.032,1.163,1.241)
+ const realCam=cam.clone(),eye=m.body.origin.clone(),view=m.body.view.clone()
  realCam.near=.012;realCam.fov=49;realCam.aspect=16/9;realCam.updateProjectionMatrix()
  const profile=[[13,15],[14,22],[19,31],[26,37],[39,41],[56,43],[71,43.5]]
  function radius(y){
@@ -25,10 +25,10 @@ try:
  state.reset();state.sip(300);state.pour(ml)
  let clip=Infinity,edge=-Infinity,top=-Infinity,bottom=Infinity,flat=0,angle
  for(let i=0;i<=20;i++){
- const u=i/20,k=u*u*(3-2*u)
- angle=m.pose('cup',2,eye,0,u)
+ const u=i/20
+ angle=m.pose('cup',2,u)
  drink.update(.01,angle)
- realCam.rotation.set(-.333-.112*k,0,0)
+ realCam.position.copy(m.body.eye);realCam.quaternion.copy(m.body.rotation)
  realCam.updateMatrixWorld(true)
  scene.updateMatrixWorld(true)
  cup.traverse(o=>{
@@ -55,10 +55,10 @@ try:
  }
  m.transfer('cup',false)
  state.reset()
- m.pose('pot',1,eye,0);m.transfer('pot',true)
+ m.begin('pot',eye,view,true);m.pose('pot',1);m.transfer('pot',true)
  let error=0,offset=0
  for(let i=0;i<=40;i++){
- m.pose('pot',2+i/40,eye,0)
+ m.pose('pot',2+i/40)
  pot.getObjectByName('pourLip').getWorldPosition(v)
  error=Math.max(error,v.distanceTo(m.out))
  drink.flow(v,1,i/40)

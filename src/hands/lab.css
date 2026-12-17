@@ -117,3 +117,13 @@ footer {
     font-size: 11px;
   }
 }
+
+#living select {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 3px;
+}
+#legend {
+  color: #665232;
+  font-size: 12px;
+}

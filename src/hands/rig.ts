@@ -213,33 +213,105 @@ function bindArm(
     ikTime += performance.now() - start;
     solves++;
   }
+  // 生活动作使用屈肘平面作前臂零扭转参考。旧实验、腕表及手机保留原绑定参考。
+  const previousPole = new V(),
+    previousAxis = new V(),
+    projected = new V(),
+    travel = new Q();
+  const report = {
+    distance: 0,
+    extension: 0,
+    flex: 0,
+    deviation: 0,
+    twist: 0,
+    elbow: 0,
+    limited: false,
+  };
+  let previousRoll = 0,
+    tracking = false;
+  function resetPlane() {
+    tracking = false;
+    previousRoll = 0;
+  }
   function solve(
     point: T.Vector3,
     side: number,
     drop: number,
     assist = false,
     guide?: T.Vector3,
+    natural = false,
   ) {
     // 辅助触屏时躯干略向后，左肘向外展开，给贴近视线的腕表和手背留出空间。
     if (assist) upper.position.set(-155, -208, 115);
     else upper.position.set(-183, -163, 35);
     dir.subVectors(point, upper.position);
-    const d = dir.length();
+    let d = dir.length();
+    const upperLength = fore.position.length(),
+      lowerLength = -fore.userData.bind.x;
+    if (natural) {
+      report.distance = d;
+      if (d < 1e-5) dir.copy(tracking ? previousAxis : zAxis);
+      // 软组织为屈肘和伸直保留余量，目标越界时也不拉长骨骼。
+      d = T.MathUtils.clamp(d, 145, upperLength + lowerLength - 2);
+      report.extension = report.distance - d;
+      report.elbow =
+        Math.acos(
+          T.MathUtils.clamp(
+            (upperLength ** 2 + lowerLength ** 2 - d * d) /
+              (2 * upperLength * lowerLength),
+            -1,
+            1,
+          ),
+        ) / rad;
+    }
     dir.normalize();
     if (guide) pole.copy(guide);
     else pole.set(side, drop, assist ? 0.17 : 0);
-    pole.addScaledVector(dir, -dir.dot(pole)).normalize();
-    const along = (298 ** 2 - 250 ** 2 + d * d) / (2 * d);
+    pole.addScaledVector(dir, -dir.dot(pole));
+    if (natural) {
+      // 在接近极点时平行移动上一帧的弯曲平面，避免向量退化或肘尖跳到另一侧。
+      if (tracking)
+        projected
+          .copy(previousPole)
+          .applyQuaternion(travel.setFromUnitVectors(previousAxis, dir));
+      else {
+        projected.copy(Math.abs(dir.y) < 0.86 ? yAxis : xAxis).negate();
+        projected.addScaledVector(dir, -projected.dot(dir)).normalize();
+      }
+      const k = T.MathUtils.smoothstep(pole.length(), 0.02, 0.26);
+      pole.normalize();
+      if (tracking && projected.dot(pole) < -0.5) {
+        // 过极点后沿同一侧逐步回到引导方向，不能逐帧把新引导永久取反。
+        const angle = Math.atan2(
+          dir.dot(out.crossVectors(projected, pole)),
+          projected.dot(pole),
+        );
+        pole.copy(projected).applyAxisAngle(dir, Math.sign(angle) * 0.12 * k);
+      } else pole.lerp(projected, 1 - k);
+      previousPole.copy(pole).normalize();
+      previousAxis.copy(dir);
+    }
+    pole.normalize();
+    const along = (upperLength ** 2 - lowerLength ** 2 + d * d) / (2 * d);
     elbow
       .copy(upper.position)
       .addScaledVector(dir, along)
-      .addScaledVector(pole, Math.sqrt(Math.max(0, 298 ** 2 - along * along)));
+      .addScaledVector(
+        pole,
+        Math.sqrt(Math.max(0, upperLength ** 2 - along * along)),
+      );
     upper.quaternion.setFromUnitVectors(
       xAxis,
       a.subVectors(elbow, upper.position).normalize(),
     );
-    dir.subVectors(point, elbow).normalize();
-    up.crossVectors(zAxis, dir).normalize();
+    if (natural) {
+      dir.multiplyScalar(d).add(upper.position).sub(elbow).normalize();
+      up.subVectors(elbow, upper.position);
+      up.addScaledVector(dir, -up.dot(dir)).normalize();
+    } else {
+      dir.subVectors(point, elbow).normalize();
+      up.crossVectors(zAxis, dir).normalize();
+    }
     out.crossVectors(dir, up);
     qt.setFromRotationMatrix(basis.makeBasis(dir, up, out));
     fore.quaternion.copy(upper.quaternion).invert().multiply(qt);
@@ -251,11 +323,59 @@ function bindArm(
     orientation: T.Quaternion,
     right: boolean,
     guide?: T.Vector3,
+    natural = false,
   ) {
     const start = performance.now();
-    solve(point, right ? -0.48 : -0.92, right ? -1 : -0.38, !right, guide);
+    solve(
+      point,
+      right ? -0.48 : -0.92,
+      right ? -1 : -0.38,
+      !right,
+      guide,
+      natural,
+    );
     relative.copy(qt).invert().multiply(orientation);
     let roll = 2 * Math.atan2(relative.x, relative.w);
+    if (natural) {
+      // 在前臂坐标分离旋前和腕部摆动，先连续展开角度，再对摆动分量限幅。
+      const near = tracking ? previousRoll : 35 * rad;
+      roll =
+        near +
+        T.MathUtils.euclideanModulo(roll - near + Math.PI, 2 * Math.PI) -
+        Math.PI;
+      previousRoll = roll;
+      tracking = true;
+      relative.premultiply(travel.setFromAxisAngle(xAxis, -roll));
+      if (relative.w < 0)
+        relative.set(-relative.x, -relative.y, -relative.z, -relative.w);
+      const mag = Math.hypot(relative.y, relative.z);
+      const scale = mag > 1e-7 ? (2 * Math.atan2(mag, relative.w)) / mag : 2;
+      const flex = scale * relative.y,
+        dev = scale * relative.z;
+      report.flex = flex / rad;
+      report.deviation = dev / rad;
+      report.twist = roll / rad;
+      const ratio = Math.max(
+        1,
+        Math.hypot(flex / (70 * rad), dev / (42 * rad)),
+      );
+      const clamped = T.MathUtils.clamp(roll, -95 * rad, 110 * rad);
+      report.limited = ratio > 1 || clamped !== roll;
+      report.flex /= ratio;
+      report.deviation /= ratio;
+      report.twist = clamped / rad;
+      if (ratio > 1)
+        relative.setFromAxisAngle(
+          projected.set(0, flex, dev).normalize(),
+          Math.hypot(flex, dev) / ratio,
+        );
+      roll = clamped;
+      twist(roll);
+      wrist.quaternion.copy(relative);
+      ikTime += performance.now() - start;
+      solves++;
+      return;
+    }
     if (right)
       roll =
         T.MathUtils.euclideanModulo(roll + Math.PI / 2, Math.PI * 2) -
@@ -401,6 +521,8 @@ function bindArm(
     socket,
     pose,
     place,
+    resetPlane,
+    report,
     fingerPose,
     thumbPose,
     binding: { geo, material, j },

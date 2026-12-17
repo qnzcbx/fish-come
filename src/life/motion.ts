@@ -6,6 +6,7 @@ import { tea } from "../objects/tea";
 import { pages } from "./paper";
 import { brew, sipAngle } from "./brew";
 import { controls, type Dial } from "./radio";
+import { posture } from "./posture";
 import { poses } from "./poses";
 const V = T.Vector3,
   Q = T.Quaternion,
@@ -14,6 +15,10 @@ const V = T.Vector3,
 export type Task = "cup" | "pot" | "next" | "prev" | Dial;
 export const isDial = (id: Task): id is Dial =>
   id === "power" || id === "volume" || id === "tune";
+export const reachTime = (id: Task) =>
+  id === "pot" ? 1.18 : id === "cup" ? 0.97 : 0.86;
+export const returnTime = (id: Task) =>
+  id === "pot" ? 1.08 : id === "cup" ? 0.89 : 0.77;
 export const smooth = (t: number) => T.MathUtils.smoothstep(t, 0, 1);
 export function props(root: T.Object3D, k: Kit, body: T.Object3D) {
   const set = tea(root, k),
@@ -44,97 +49,6 @@ export function motion(h: Hold, p: Props) {
   mount.name = "worldGrip";
   mount.scale.set(-1000, 1000, 1000);
   arm.wrist.add(mount);
-  const point = new V(),
-    turn = new Q(),
-    wrist = new V(),
-    target = new V(),
-    elbow = new V(),
-    shoulder = new V();
-  const frame = new M(),
-    local = new M(),
-    rot = new Q(),
-    e = new T.Euler(),
-    q = new Q(),
-    tmp = new V();
-  const thumb = Object.values(poses).map((a) => a.slice(22));
-  const ids = Object.keys(poses) as (keyof typeof poses)[];
-  const finger = [0, 0, 0];
-  const out = new V();
-  function fingers(kind: keyof typeof poses, k: number) {
-    const a = poses[kind];
-    for (let i = 0; i < 4; i++) {
-      for (let j = 0; j < 3; j++)
-        finger[j] = T.MathUtils.lerp(
-          [19, 40, 54][j] + 5 * i,
-          a[6 + i * 3 + j],
-          k,
-        );
-      arm.fingerPose(i, finger, T.MathUtils.lerp((i - 1.5) * 5, a[18 + i], k));
-    }
-    arm.thumbPose(neutral, thumb[ids.indexOf(kind)], k);
-  }
-  // 将物件局部腕位及掌骨基向量映射到世界，再消去右臂镜像。肩随上身前探，肘朝外。
-  function hand(
-    kind: keyof typeof poses,
-    reaching: number,
-    eye: T.Vector3,
-    heading: number,
-  ) {
-    const a = poses[kind],
-      radio = kind === "radio",
-      paper = kind === "paper";
-    const k = smooth(reaching),
-      retreat = 1 - k;
-    wrist.fromArray(a).multiplyScalar(0.001).applyQuaternion(turn).add(point);
-    local
-      .makeRotationFromEuler(e.set(a[4] * rad, a[3] * rad, a[5] * rad, "YXZ"))
-      .multiply(basis);
-    local
-      .premultiply(frame.makeRotationFromQuaternion(turn))
-      .premultiply(reflection);
-    rot.setFromRotationMatrix(local);
-    const yaw = q.setFromAxisAngle(yAxis, heading);
-    tmp.set(0.31, -0.297, -0.06).applyQuaternion(yaw).add(eye);
-    const far = smooth(retreat * 1.45);
-    wrist.lerp(tmp, far);
-    tmp
-      .set(
-        radio ? 0 : paper ? 0 : 0.065,
-        radio ? 0.055 * smooth(retreat * 20) : 0.055,
-        radio ? 0.124 : paper ? 0.085 : 0.03,
-      )
-      .applyQuaternion(yaw);
-    // 把手末段沿柄的外法线靠近，避开指腹扫过细小的弧形瓷耳。
-    if (!radio && !paper)
-      tmp.lerp(
-        target.set(0.089, 0.002, -0.009).applyQuaternion(turn),
-        1 - smooth(retreat * 25),
-      );
-    wrist.addScaledVector(tmp, Math.sin(Math.PI * Math.sqrt(retreat)));
-    const reach = 1 - smooth((retreat - (radio ? 0.047 : 0)) * 2.3);
-    fingers(kind, reach);
-    // 由前臂引导方向选取肘平面，双骨链仍由统一解析解算器驱动。
-    elbow
-      .set(radio ? -0.06 : 0.51, radio ? 0.42 : paper ? 0.25 : 0.09, 1)
-      .applyQuaternion(yaw)
-      .setLength(0.25);
-    elbow.add(wrist);
-    shoulder.set(0.19, -0.18, 0.06).applyQuaternion(yaw).add(eye).sub(elbow);
-    // 俯身越过书脊或探向另一侧旋钮时，肩保持在肘后，避免上臂折回视野。
-    if (paper || radio) {
-      tmp.set(0, 0, 1).applyQuaternion(yaw);
-      shoulder.addScaledVector(tmp, Math.max(0, 0.145 - shoulder.dot(tmp)));
-    }
-    if (shoulder.lengthSq() < 0.00001) shoulder.set(0, 0.16, 0.21);
-    shoulder.setLength(0.298).add(elbow);
-    arm.root.position.copy(shoulder).add(tmp.set(-0.183, 0.163, -0.035));
-    target.subVectors(wrist, arm.root.position).multiplyScalar(1000);
-    target.x *= -1;
-    elbow.sub(shoulder);
-    elbow.x *= -1;
-    arm.place(target, rot, true, elbow);
-    arm.root.updateWorldMatrix(true, true);
-  }
   function transfer(id: "cup" | "pot", take: boolean) {
     const o = p[id],
       holder = take ? mount : root;
@@ -151,62 +65,251 @@ export function motion(h: Hold, p: Props) {
       ...prior.elements.map((x, i) => Math.abs(x - o.matrixWorld.elements[i])),
     );
   }
+  const body = posture(),
+    point = new V(),
+    wrist = new V(),
+    out = new V(),
+    target = new V(),
+    guide = new V();
+  const turn = new Q(),
+    rot = new Q(),
+    restRot = new Q(),
+    tmp = new V(),
+    q = new Q(),
+    e = new T.Euler();
+  const frame = new M(),
+    local = new M(),
+    approach = new V(),
+    contact = new V();
+  const finger = [0, 0, 0];
+  type Grasp = keyof typeof poses;
+  const thumbs = Object.fromEntries(
+    Object.entries(poses).map(([key, a]) => [key, a.slice(22)]),
+  ) as Record<Grasp, number[]>;
+  let closure = 0;
+  const open = [12, 30, 42],
+    relaxed = [22, 49, 60];
+  // 各握法的四指开始收拢、拇指对掌时刻。壶柄先穿指再扣住，杯耳留出后两指。
+  const timing: Record<Grasp, [number, number]> = {
+    cup: [0.65, 0.61],
+    pot: [0.856, 0.56],
+    radio: [0.39, 0.47],
+    next: [0.64, 0.56],
+    prev: [0.64, 0.56],
+  };
+  const ends = [0.993, 0.97, 0.95, 0.95];
+  function fingers(kind: Grasp, t: number) {
+    const pose = poses[kind],
+      [curl, thumb] = timing[kind];
+    const ready = smooth(t / 0.52);
+    closure = smooth((t - 0.78) / 0.22);
+    for (let i = 0; i < 4; i++) {
+      const free = kind === "cup" && i >= 2;
+      const start = free ? 0.5 : curl;
+      const end = kind === "pot" && i < 3 ? 1 : free ? 0.93 : ends[i];
+      const amount = smooth((t - start) / (end - start));
+      for (let j = 0; j < 3; j++) {
+        const rest = relaxed[j] + i * 6;
+        const spread = open[j] + i * 7;
+        finger[j] = T.MathUtils.lerp(
+          T.MathUtils.lerp(rest, spread, ready),
+          pose[6 + 3 * i + j],
+          amount,
+        );
+      }
+      arm.fingerPose(
+        i,
+        finger,
+        T.MathUtils.lerp((i - 1.5) * (2 + 3 * ready), pose[18 + i], amount),
+      );
+    }
+    arm.thumbPose(neutral, thumbs[kind], smooth((t - thumb) / (1 - thumb)));
+  }
+  // 绑定 +X 沿指尖，+Z 朝手背，右臂的镜像只在世界与骨骼交界处消去一次。
+  function orientation(a: number[], turn: T.Quaternion, result: T.Quaternion) {
+    local
+      .makeRotationFromEuler(e.set(a[4] * rad, a[3] * rad, a[5] * rad, "YXZ"))
+      .multiply(basis);
+    local
+      .premultiply(frame.makeRotationFromQuaternion(turn))
+      .premultiply(reflection);
+    result.setFromRotationMatrix(local);
+  }
+  const relax = [0, 0, 0, 14, -2, 32];
+  const coast = new V(),
+    coasting = [0, 0, 0, 24, 17, 61],
+    rotRest = new Q();
+  function hand(kind: Grasp, t: number, free = 0) {
+    const a = poses[kind];
+    wrist.fromArray(a).multiplyScalar(0.001).applyQuaternion(turn).add(point);
+    orientation(a, turn, rot);
+    orientation(relax, body.yaw, restRot);
+    // 先送腕再转掌，末段按局部接近向量作短行程，指腹最后合拢。
+    const k = smooth(t / (kind === "pot" ? 0.85 : 0.89)),
+      close = smooth((t - 0.68) / 0.32);
+    wrist.lerp(body.relaxed, 1 - k);
+    wrist.addScaledVector(approach, (1 - close) * k);
+    // 壶柄开口窄，掌根先绕到外侧，指尖越过外弧后才从远侧扣入。
+    if (kind === "pot")
+      wrist.z += 0.054 * Math.sin(Math.PI * smooth((t - 0.45) / 0.455));
+    wrist.y += (kind === "pot" ? 0.107 : 0.08) * Math.sin(Math.PI * k);
+    rot.slerp(restRot, 1 - smooth((t - 0.08) / 0.72));
+    if (free) {
+      rotRest.copy(restRot);
+      wrist.lerp(coast, free);
+      orientation(coasting, body.yaw, restRot);
+      restRot.slerp(rotRest, 1 - smooth(t));
+      rot.slerp(restRot, free);
+    }
+    fingers(kind, t * (1 - free));
+    arm.root.position.copy(body.shoulder).add(tmp.set(-0.183, 0.163, -0.035));
+    target.subVectors(wrist, arm.root.position).multiplyScalar(1000);
+    target.x *= -1;
+    guide.copy(body.pole);
+    guide.x *= -1;
+    arm.place(target, rot, true, guide, true);
+    arm.root.updateWorldMatrix(true, true);
+  }
+  function begin(
+    id: Task,
+    origin: T.Vector3,
+    view: T.Quaternion,
+    seated: boolean,
+  ) {
+    arm.resetPlane();
+    return body.begin(id, origin, view, seated, radio.body);
+  }
+  const edgeRot = new Q(),
+    pinch = new V(),
+    velocity = new V();
+  function pageGrip(from: number, dir: number, t: number) {
+    // 纸面在松开后继续落下。接触区的局部方向由两条差分切线决定。
+    if (t === 0) paper.atRest(dir);
+    else paper.turn(from, dir, t);
+    const { normal, tangent, corner } = paper.contact;
+    point.copy(corner);
+    const roll = Math.atan2(tangent.y, tangent.x);
+    const edge = Math.atan2(normal.z, Math.hypot(normal.y, normal.x));
+    book.getWorldQuaternion(turn);
+    turn.multiply(
+      edgeRot.setFromAxisAngle(zAxis, Math.tanh(roll * 0.86) * 0.854),
+    );
+    turn.multiply(edgeRot.setFromAxisAngle(xAxis, edge * 0.52));
+    point.addScaledVector(normal, -0.000035);
+  }
+  const releaseAt = (id: Task) => (id === "prev" ? 0.417 : 0.27);
+  const releaseRotation = new Q();
+  let cachedDir = 0;
   function pose(
     id: Task,
     t: number,
-    eye: T.Vector3,
-    heading: number,
     sip = 0,
     from = 0,
     dialAngle = 0,
+    done = false,
+    reading = false,
   ) {
+    body.update(t, sip, reading, done);
+    const letGo = releaseAt(id);
     const reach = Math.min(t, 1),
       lift = smooth(t - 1);
     let tilt = 0;
     if (id === "cup") {
-      const yaw = q.setFromAxisAngle(yAxis, heading);
-      const sipT = smooth(sip);
-      tilt = sipT ? sipT * sipAngle(drink.state.cup) : 0;
-      const dest = tmp.set(0.055, -0.177, -0.319).applyQuaternion(yaw).add(eye);
-      point.copy(home.cup).lerp(dest, lift);
-      point.y += 0.078 * Math.sin(Math.PI * lift);
-      turn.copy(rest.cup).slerp(yaw, lift);
-      if (sipT) {
-        const mouth = tmp.set(0, -0.081, -0.048).applyQuaternion(yaw).add(eye);
-        turn.multiply(rot.setFromAxisAngle(xAxis, tilt));
-        mouth.sub(out.set(0, 0.072, 0.045).applyQuaternion(turn));
-        point.lerp(mouth, sipT);
+      const s = smooth(sip);
+      tilt = s ? s * sipAngle(drink.state.cup) : 0;
+      point
+        .copy(home.cup)
+        .lerp(tmp.set(0.02, -0.19, -0.304).add(body.hold), lift);
+      point.y += 0.06 * Math.sin(Math.PI * lift);
+      const yaw = lift * (0.82 + 0.31 * s);
+      drink.liquid.rotation.y = -yaw;
+      turn.setFromAxisAngle(yAxis, yaw);
+      if (s) {
+        turn.premultiply(q.setFromAxisAngle(xAxis, tilt));
+        const mouth = tmp.set(0, -0.081, -0.048).add(body.hold);
+        mouth.sub(out.set(0, 0.072, 0.045).applyAxisAngle(xAxis, tilt));
+        point.lerp(mouth, s);
       }
-      turn.multiply(rot.setFromAxisAngle(yAxis, -0.28));
-      hand("cup", reach, eye, heading);
+      turn.multiply(q.setFromAxisAngle(yAxis, -0.28));
+      approach.set(0.082, 0.022, 0.016).applyQuaternion(turn);
+      hand("cup", reach);
     } else if (id === "pot") {
       const tip = smooth(t - 2);
-      turn.copy(rest.pot).multiply(rot.setFromAxisAngle(zAxis, 0.98 * tip));
+      turn.copy(rest.pot).multiply(q.setFromAxisAngle(zAxis, 0.98 * tip));
       const top = tmp
         .copy(home.cup)
         .add(out.set(0.021, 0.177, 0.001))
         .sub(out.copy(lip).applyQuaternion(turn));
       point.copy(home.pot).lerp(top, lift);
-      point.y += 0.076 * Math.sin(Math.PI * lift);
-      hand("pot", reach, eye, heading);
+      point.y += 0.067 * Math.sin(Math.PI * lift);
+      approach.set(0.092, 0.046, -0.012).applyQuaternion(turn);
+      hand("pot", reach);
       out.copy(lip).applyQuaternion(turn).add(point);
     } else if (isDial(id)) {
-      const knob = radio[id];
-      knob.getWorldPosition(point);
+      radio[id].getWorldPosition(point);
       radio.body.getWorldQuaternion(turn);
-      turn.multiply(rot.setFromAxisAngle(zAxis, dialAngle));
+      turn.multiply(q.setFromAxisAngle(zAxis, dialAngle));
       if (id === "power")
         point.add(tmp.set(-0.022, 0.034, 0.02865).applyQuaternion(turn));
-      hand("radio", reach, eye, heading);
+      approach.set(0, 0, 0.126).applyQuaternion(body.yaw);
+      hand("radio", reach);
     } else {
       const dir = id === "next" ? 1 : -1;
-      point.copy(t <= 1 ? paper.atRest(dir) : paper.turn(from, dir, lift));
-      point.y += 0.0003;
-      point.z += 0.0006;
-      book.getWorldQuaternion(turn);
-      hand("paper", reach, eye, heading);
+      const u = done ? 1 : lift;
+      const released = smooth((u - letGo) / (1 - letGo));
+      if (!done) {
+        if (u <= letGo) pageGrip(from, dir, u);
+        else {
+          if (cachedDir !== dir) {
+            // 用松开瞬间的页角速度延续指尖轨迹，避免纸动而手突然停住。
+            pageGrip(from, dir, letGo - 0.01);
+            velocity.copy(point);
+            pageGrip(from, dir, letGo);
+            velocity.subVectors(point, velocity).multiplyScalar(100);
+            pinch.copy(point);
+            releaseRotation.copy(turn);
+            cachedDir = dir;
+          }
+          turn.copy(releaseRotation);
+          paper.turn(from, dir, u);
+          point
+            .copy(pinch)
+            .addScaledVector(
+              velocity,
+              (u - letGo) * Math.exp(-9 * (u - letGo)),
+            );
+          // 松手后向近侧撤出页边，给继续弯折的纸张留出空间。
+          point.z += 0.046 * smooth((u - letGo) / 0.13);
+        }
+      }
+      approach.set(0.009, 0.023, 0.088);
+      coast.set(1.97 - dir * 0.087, 0.914, 0.735);
+      if (done) coast.lerp(body.relaxed, 1 - smooth(t));
+      hand(id, reach, released);
     }
     return tilt;
   }
-  return { pose, transfer, home, rest, out, mount, point, wrist, arm };
+  const metrics = () => ({
+    ...arm.report,
+    closure,
+    goal: wrist.toArray(),
+    error: arm.wrist.getWorldPosition(contact).distanceTo(wrist),
+    pole: body.pole.toArray(),
+  });
+  return {
+    pose,
+    transfer,
+    begin,
+    home,
+    rest,
+    out,
+    mount,
+    point,
+    wrist,
+    arm,
+    body,
+    turn,
+    metrics,
+    releaseAt,
+  };
 }

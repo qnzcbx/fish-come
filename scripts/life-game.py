@@ -1,6 +1,6 @@
 """用真实鼠标和按键在正式控制器中完成正常时长的动作。"""
 import os,sys
-os.environ['B_OUT']='artifacts/02-C/'+('prod' if 'prod' in sys.argv else 'game')
+os.environ['B_OUT']='artifacts/02-C-R1/'+('prod' if 'prod' in sys.argv else 'game')
 from b_common import p,go,url,save,finish,shot,out,settle
 log={'steps':[]}
 def wait(s):
@@ -40,8 +40,9 @@ try:
     p.evaluate("""()=>{Object.assign(window,{W:cabin.watch,L:cabin.watch.life,cam:cabin.inspect().cam,actions:[]});addEventListener('fish:interaction',e=>actions.push(e.detail))}""")
     click(1057,488);phase('Hold')
     key('v');check('L.sound.stats().muted');key('v');key('-');key('=')
+    p.evaluate('window.heldEye=cam.position.clone()')
     key('w');p.mouse.move(509,390);p.mouse.down();p.mouse.move(774,257,steps=5);p.mouse.up()
-    check('cam.position.distanceTo(new (cabin.inspect().T.Vector3)(2.032,1.163,1.241))<.001')
+    check('cam.position.distanceTo(heldEye)<.001')
     shot('window')
     key('e');phase('Sip');wait('L.state().sipping>.68');capture('sip');phase('Hold')
     check('Math.abs(L.p.drink.state.cup-147)<1e-5')

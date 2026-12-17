@@ -33,6 +33,37 @@
           value="1000"
         />
       </div>
+      <section id="living" hidden>
+        <div class="row">
+          <select id="version" aria-label="动作版本">
+            <option>新版动作</option>
+            <option>旧版 1cff3fc</option>
+          </select>
+          <select id="seat" aria-label="身体姿势">
+            <option>坐姿</option>
+            <option>站姿</option>
+          </select>
+        </div>
+        <div class="row">
+          <select id="camera" aria-label="观察角度">
+            <option>自由观察</option>
+            <option>第一人称</option>
+            <option>侧面</option>
+            <option>俯视</option>
+          </select>
+          <select id="speed" aria-label="播放速度">
+            <option value="1">正常 1×</option>
+            <option value=".25">慢放 ¼×</option>
+          </select>
+        </div>
+        <div class="row">
+          <button id="prior">上一帧</button><button id="later">下一帧</button
+          ><button id="guides">骨骼</button>
+        </div>
+        <div id="legend" hidden>
+          金色为身体参考，绿色为肩肘腕，蓝色为肘向，粉色为腕目标，橙黄为指腹。纸面绿轴指向法线。
+        </div>
+      </section>
       <small>03　手部与随身物品</small>
       <div id="angles"></div>
       <small>04　光线和结构</small

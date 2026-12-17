@@ -117,7 +117,7 @@ async function init() {
     arms[0].root.scale.x = 0.001;
     watches[0].root.visible = true;
     if (swap) arms[0].pose(8, 1 - 2 * t);
-    else if (!alone)
+    else if (!alone && view < 20)
       grip.pose(
         view === 17 ? 1 - Math.abs(t * 2 - 1) : view === 18 ? 2 * t - 1 : 1,
         view === 14 ? touch(254, 481) : assist ? touch(93, 481) : undefined,
@@ -200,18 +200,55 @@ async function init() {
     else arm.bones[b].rotateY((+angle.value * Math.PI) / 180);
     if (view < 20) life.frame(-1, 0, false);
     phoneView(+time.value / 1000);
-    if (view >= 20) lifeView = life.frame(view - 20, +time.value / 1000, debug);
+    el("living").hidden = view < 20;
+    if (view >= 20) {
+      lifeView = life.frame(
+        view - 20,
+        +time.value / 1000,
+        debug,
+        !!select("version").selectedIndex,
+        !!select("seat").selectedIndex,
+      );
+    }
     el("jointLabel").textContent = "关节微调　" + angle.value + "°";
   }
-  function frame(i = view) {
+  function camera() {
+    const mode = view < 20 ? 0 : select("camera").selectedIndex;
+    ctl.enabled = mode === 0;
+    if (mode === 0) {
+      ctl.update();
+      return;
+    }
+    if (mode === 1) {
+      cam.position.copy(life.eye);
+      cam.quaternion.copy(life.rotation);
+    } else {
+      const x = view === 25 || view === 26 || view === 28 ? 2 : 2.29;
+      ctl.target.set(x, 1.02, 0.805);
+      cam.position
+        .set(
+          ...((mode === 2 ? [1.39, 0.17, 0.12] : [0, 1.53, 0.001]) as [
+            number,
+            number,
+            number,
+          ]),
+        )
+        .add(ctl.target);
+      cam.lookAt(ctl.target);
+    }
+  }
+  function frame(i = view, keep = false) {
     if (view >= 10 && i < 10) right = false;
     view = i;
+    time.step = view >= 20 ? "any" : "1";
+    direction = 1;
     light();
     if (view >= 10) {
       right = true;
       select("asset").selectedIndex = 0;
       select("pose").selectedIndex = 0;
-      time.value = i >= 20 || [14, 15, 17].includes(i) ? "500" : "1000";
+      if (!keep)
+        time.value = i >= 20 || [14, 15, 17].includes(i) ? "500" : "1000";
     }
     if (i === 4) select("pose").selectedIndex = 8;
     else if (select("pose").selectedIndex === 8)
@@ -246,7 +283,13 @@ async function init() {
             [0, 0, -250, 0, 0, 250],
             [14, 0, -223, -62, -55, -428],
           ][i];
-    cam.fov = i === 4 || i === 17 || i === 18 ? 51 : 32;
+    cam.fov =
+      (i >= 20 && select("camera").selectedIndex !== 0) ||
+      i === 4 ||
+      i === 17 ||
+      i === 18
+        ? 51
+        : 32;
     cam.updateProjectionMatrix();
     ctl.target.set(x * s, y, z).multiplyScalar(0.001);
     cam.position
@@ -319,10 +362,24 @@ async function init() {
   };
   el("bones").onclick = () => {
     debug = !debug;
-    if (view >= 20) life.sk.visible = debug;
+    if (view >= 20) update();
+    el("legend").hidden = !debug;
+    el("guides").classList.toggle("on", debug);
     inspect();
     el("bones").classList.toggle("on", debug);
   };
+  el("guides").onclick = () => el("bones").click();
+  for (const id of ["version", "seat"]) select(id).onchange = update;
+  select("camera").onchange = () => frame(view, true);
+  for (const id of ["prior", "later"])
+    el(id).onclick = () => {
+      play(false);
+      time.value = String(
+        +time.value +
+          ((id === "prior" ? -1 : 1) * 1000) / (60 * life.duration[view - 20]),
+      );
+      update();
+    };
   let direction = 1;
   function play(on: boolean) {
     playing = on;
@@ -352,13 +409,18 @@ async function init() {
     count = 0;
   function tick(t: number) {
     if (playing) {
-      const x = +time.value + direction * Math.min(70, t - last) * 0.82;
+      const rate =
+        view >= 20 ? +select("speed").value / life.duration[view - 20] : 0.82;
+      const x = +time.value + direction * Math.min(100, t - last) * rate;
       time.value = String(x);
-      if (x >= 1000 || x <= 0) direction *= -1;
+      if (x >= 1000 || x <= 0) {
+        if (view >= 20) play(false);
+        else direction *= -1;
+      }
       update();
     }
     last = t;
-    ctl.update();
+    camera();
     if (view >= 10 && view < 20) {
       mobile.update(select("light").selectedIndex === 3);
       watches[0].clock.sync();

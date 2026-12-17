@@ -54,6 +54,35 @@ export function pages({ book, sheet }: ReturnType<typeof journal>) {
   );
   shade.frustumCulled = false;
   const corner = new T.Vector3();
+  // 沿近边读出实际切线和跨行差分。正面法线始终朝向原右页，反翻时改用背面。
+  const tangent = new T.Vector3(),
+    normal = new T.Vector3(),
+    inward = new T.Vector3(),
+    tmp = new T.Vector3();
+  const frontPad = new T.Vector3(),
+    backPad = new T.Vector3();
+  const thickness = 0.00024;
+  const contact = {
+    corner,
+    tangent,
+    normal,
+    inward,
+    thickness,
+    front: frontPad,
+    back: backPad,
+  };
+  function world(dir: number) {
+    book.updateWorldMatrix(true, false);
+    tangent.transformDirection(book.matrixWorld);
+    inward.transformDirection(book.matrixWorld);
+    normal.crossVectors(tangent, inward).normalize();
+    inward.crossVectors(normal, tangent);
+    book.localToWorld(corner);
+    frontPad.copy(corner).addScaledVector(normal, dir === 1 ? 0 : thickness);
+    backPad.copy(corner).addScaledVector(normal, dir === 1 ? -thickness : 0);
+    corner.lerpVectors(frontPad, backPad, 0.5);
+    return corner;
+  }
   let spread = 0,
     updates = 0;
   function rest(n: number) {
@@ -97,8 +126,8 @@ export function pages({ book, sheet }: ReturnType<typeof journal>) {
         front.geometry.attributes.position.setXYZ(m, x, h, z);
         back.geometry.attributes.position.setXYZ(
           m,
-          x + 0.00024 * Math.sin(bend),
-          h - 0.00024 * Math.cos(bend),
+          x + thickness * Math.sin(bend),
+          h - thickness * Math.cos(bend),
           z,
         );
         shade.geometry.attributes.position.setXYZ(
@@ -111,8 +140,8 @@ export function pages({ book, sheet }: ReturnType<typeof journal>) {
           edge.geometry.attributes.position.setXYZ(j, x, h, z);
           edge.geometry.attributes.position.setXYZ(
             j + ny + 1,
-            x + 0.00024 * Math.sin(bend),
-            h - 0.00024 * Math.cos(bend),
+            x + thickness * Math.sin(bend),
+            h - thickness * Math.cos(bend),
             z,
           );
         }
@@ -123,19 +152,35 @@ export function pages({ book, sheet }: ReturnType<typeof journal>) {
       o.geometry.attributes.position.needsUpdate = true;
       if (o !== shade) o.geometry.computeVertexNormals();
     }
-    return book.localToWorld(corner);
+    const attr = front.geometry.attributes.position,
+      n = ny * (nx + 1) + nx - 2;
+    tangent
+      .fromBufferAttribute(attr, n + 1)
+      .sub(tmp.fromBufferAttribute(attr, n - 1))
+      .multiplyScalar(dir);
+    inward.fromBufferAttribute(attr, n - nx - 1).sub(corner);
+    return world(dir);
   }
   function atRest(dir: number) {
     const u = 1 - 2 / nx;
-    return book.localToWorld(
-      corner.set(
-        dir * (0.0004 + 0.227 * u),
-        sheet(u, 0) + 0.00045,
-        0.152 + 0.001 * Math.sin(8 * u),
-      ),
+    corner.set(
+      dir * (0.0004 + 0.227 * u),
+      sheet(u, 0) + 0.00045,
+      0.152 + 0.001 * Math.sin(8 * u),
     );
+    const h = 1 / nx;
+    tangent
+      .set(
+        dir * 0.227 * 2 * h,
+        sheet(u + h, 0) - sheet(u - h, 0),
+        0.001 * (Math.sin(8 * (u + h)) - Math.sin(8 * (u - h))),
+      )
+      .multiplyScalar(dir);
+    inward.set(0, sheet(u, 1 / ny) - sheet(u, 0), -0.304 / ny);
+    return world(dir);
   }
   return {
+    contact,
     rest,
     turn,
     atRest,

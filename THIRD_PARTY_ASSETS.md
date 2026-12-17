@@ -1,6 +1,6 @@
 # 《鱼来》植被来源与许可
 
-以下覆盖 01-A-R1 树木和 01-A-R2 植被。生产入口只加载 `public/assets/vegetation/`，实验入口另读 `experiments/assets/`。原有工程自制的 surfaces 仍保留。清单中的 CC0 条目可用于商业游戏、修改与随包再分发，保留来源便于核验。授权只针对相应资产，不涵盖网站、标志或其他用户作品。详见 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)、[Poly Haven 许可](https://polyhaven.com/license) 和 [ambientCG 许可](https://docs.ambientcg.com/license/)。
+以下覆盖 01-A-R1 树木、01-A-R2 植被和 01-B 自然地表。生产入口只加载 `public/assets/vegetation/`，实验入口另读 `experiments/assets/`。原有工程自制的 surfaces 仍保留。清单中的 CC0 条目可用于商业游戏、修改与随包再分发，保留来源便于核验。授权只针对相应资产，不涵盖网站、标志或其他用户作品。详见 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)、[Poly Haven 许可](https://polyhaven.com/license) 和 [ambientCG 许可](https://docs.ambientcg.com/license/)。
 
 ## 生产资产
 
@@ -47,9 +47,9 @@ tevy 文件来自各来源页后缀 `/v1/lod0.glb`。实验页通过 Three.js �
 
 [本地实验文件清单](scripts/specimens.json) 保存现役标本文件的下载地址与 SHA-256。本机历史原件保留在 `experiments/archive/01-A-R1/`，原始清单可查 Git 版本 `b52456a`。执行 `python scripts/specimens.py` 只恢复缺失项，现有文件仅校验。
 
-## 屋外落叶试铺
+## 01-B 屋外落叶
 
-[ambientCG Scattered Leaves 003](https://ambientcg.com/view?id=ScatteredLeaves003)、[006](https://ambientcg.com/view?id=ScatteredLeaves006)、[009](https://ambientcg.com/view?id=ScatteredLeaves009) 均为 CC0。仅在 [试铺脚本](scripts/leaves.py) 中读取 1K JPG。003 用颜色和透明遮罩覆盖墙边，006 用相同通道散落在外围，009 只用颜色在树根处做局部混合。文件放在 `experiments/leaves/`，不进入正式包。
+[ambientCG Scattered Leaves 003](https://ambientcg.com/view?id=ScatteredLeaves003)、[006](https://ambientcg.com/view?id=ScatteredLeaves006)、[009](https://ambientcg.com/view?id=ScatteredLeaves009) 均为 CC0。[原试铺脚本](scripts/leaves.py) 中提供 1K JPG 下载与逐文件校验。003 用颜色和透明遮罩覆盖墙边，006 用相同通道散落在外围，009 只用颜色在树根处做局部混合。原件保留在 `experiments/leaves/`，不打包。正式使用 [litter.webp](public/assets/vegetation/litter.webp)，由 [图集脚本](scripts/litter-atlas.py) 缩小、合成透明度，排列为 1024 × 1024 图集。CC0 允许修改、商业使用和再分发。林缘灌木复用既有 Leaf 001 枝梢图集。独立叶片、叶脉、碎石与小径遮罩由工程生成。
 
 ## 仅供算法研究
 

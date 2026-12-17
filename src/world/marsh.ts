@@ -1,3 +1,4 @@
+import { pathDist } from "../walk/site";
 import { flowers } from "../objects/blossoms";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -158,6 +159,15 @@ export function marsh(
       tmp.position.set(...position);
       tmp.rotation.set(0, angle, 0);
       tmp.scale.set(...scale);
+      if (root === bank) {
+        const d = pathDist(position[0], position[2]);
+        const factor = T.MathUtils.smoothstep(d, 0.19, 0.74);
+        if (d < 0.29 && name !== "grass") return;
+        if (name === "grass") {
+          tmp.scale.y *= 0.035 + 0.965 * factor;
+          tmp.scale.z *= 0.15 + 0.85 * factor;
+        } else tmp.scale.multiplyScalar(0.34 + 0.66 * factor);
+      }
       tmp.updateMatrix();
       mesh.setMatrixAt(mesh.count, tmp.matrix);
       mesh.setColorAt(mesh.count++, tint);

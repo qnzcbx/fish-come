@@ -49,10 +49,33 @@ export function lake(p: P, k: Kit) {
     );
   const update = water.onBeforeRender,
     last = new T.Matrix4();
-  let dirty = true;
+  const lastPos = new T.Vector3(),
+    lastLook = new T.Quaternion();
+  let dirty = true,
+    rendered = -1,
+    count = 0;
+  // 贴岸时让风动进入倒影。转头或大步移动优先，桌前静止不刷新。
+
   water.onBeforeRender = function (...args) {
     const cam = args[2];
-    if (!dirty && last.equals(cam.matrixWorld)) return;
+    const elapsed = time.value - rendered;
+    const near = cam.position.z < -0.48 && cam.position.z > -6;
+    const changed = !last.equals(cam.matrixWorld);
+    if (!dirty) {
+      const urgent =
+        cam.position.distanceToSquared(lastPos) > 0.013 ||
+        cam.quaternion.angleTo(lastLook) > 0.055;
+      if (
+        !urgent &&
+        !(changed && elapsed >= (near ? 0.048 : 0.083)) &&
+        !(near && elapsed >= 0.16)
+      )
+        return;
+    }
+    lastPos.copy(cam.position);
+    lastLook.copy(cam.quaternion);
+    rendered = time.value;
+    count++;
     last.copy(cam.matrixWorld);
     dirty = false;
     update.apply(this, args);
@@ -64,6 +87,7 @@ export function lake(p: P, k: Kit) {
       night.value = Number(n);
       dirty = true;
     },
+    updates: () => count,
     invalidate() {
       dirty = true;
     },

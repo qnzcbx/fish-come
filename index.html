@@ -36,6 +36,23 @@
         padding: 6px;
         cursor: pointer;
       }
+      .action {
+        position: fixed;
+        bottom: max(5vh, env(safe-area-inset-bottom));
+        left: 50%;
+        transform: translateX(-50%);
+        border: 1px solid #ffefd541;
+        background: #17231fbc;
+        border-radius: 2em;
+        padding: 9px 19px;
+        color: #fff8e2;
+        font: 14px system-ui;
+        letter-spacing: 1px;
+      }
+      .action:hover,
+      .action:focus-visible {
+        background: #293e32;
+      }
       .loading {
         position: fixed;
         inset: 0;

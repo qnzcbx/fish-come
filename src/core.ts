@@ -8,10 +8,14 @@ import { white } from "./world/white";
 import { cabin, desk } from "./world/cabin";
 import { loadPlants } from "./world/marsh";
 import { nursery } from "./world/grove/forest";
+import { soil } from "./world/yard";
 import { pond } from "./world/pond";
 import { palette } from "./rendering/palette";
 import { lighting } from "./rendering/light";
 import { finish } from "./rendering/finish";
+import { fixed } from "./walk/collision";
+import * as site from "./walk/site";
+import { wires } from "./walk/debug";
 import { controller } from "./player";
 import { reset } from "./model";
 import { footprints } from "./plan";
@@ -20,6 +24,7 @@ export function start(
   canvas: HTMLCanvasElement,
   panel: HTMLElement,
   stats: HTMLElement,
+  hint: HTMLButtonElement,
   fail: (msg: string) => void,
 ) {
   const r = new T.WebGLRenderer({ canvas, antialias: true });
@@ -43,7 +48,12 @@ export function start(
     disposed = false,
     open = false;
   const post = finish(r, cam),
-    control = controller(cam, canvas, command);
+    control = controller(cam, canvas, command, apply, hint, block);
+  let overlay: ReturnType<typeof wires> | undefined,
+    cpu = 0,
+    ticks = 0,
+    shadows = 0;
+  const walk = control.walk;
   // Future Web Audio sources can follow this transform. Do not start an AudioContext on load.
   cam.add(Object.assign(new T.Object3D(), { name: "listener-anchor" }));
   scene.add(cam);
@@ -73,17 +83,32 @@ export function start(
   }
   function pose(value: boolean, amount = Number(value)) {
     open = value;
-    part("door").rotation.y = (amount * Math.PI) / 2;
-    part("sash-1").rotation.y = amount * 1.44;
-    part("sash1").rotation.y = -amount * 1.44;
-    part("drawer").position.z = 0.825 + amount * 0.315;
-    part("tackle-lid").rotation.x = -amount * 1.62;
-    exterior?.invalidate();
-    r.shadowMap.needsUpdate = true;
+    walk.use.pose(amount);
+  }
+  function apply(kind: string, amount: number, done: boolean) {
+    if (kind === "door") {
+      part("door").rotation.y = (amount * Math.PI) / 2;
+      open = amount > 0;
+    }
+    if (kind === "window") {
+      part("sash-1").rotation.y = amount * 1.44;
+      part("sash1").rotation.y = -amount * 1.44;
+    }
+    if (kind === "drawer") part("drawer").position.z = 0.825 + amount * 0.315;
+    if (kind === "tackle") part("tackle-lid").rotation.x = -amount * 1.62;
+    if (done) {
+      exterior?.invalidate();
+      r.shadowMap.needsUpdate = true;
+    }
   }
   function command(code: string) {
     if (!ready) return;
-    if (code === "KeyR") control.preset(0);
+    if (code === "KeyR" && (dev || walk.seated)) control.preset(0);
+    if (code === "KeyG" && exterior) exterior.fall.toggle();
+    if (code === "KeyC" && dev && !block) {
+      if (!overlay) overlay = wires(scene, walk);
+      overlay.toggle();
+    }
     if (!dev) return;
     if (code === "KeyH") panel.hidden = !panel.hidden;
     if (code === "KeyF") control.toggle();
@@ -95,7 +120,7 @@ export function start(
       on = !on;
       lightingState();
     }
-    if (code === "KeyO" && !block) pose(!open);
+    if (code === "KeyO" && !block && walk.seated) pose(!open);
     if (code === "KeyP") {
       quality = !quality;
       exterior?.setQuality(quality);
@@ -129,6 +154,11 @@ export function start(
       on,
       quality,
       free: control.free,
+      cpu,
+      ticks,
+      shadows,
+      reflections: exterior?.updates(),
+      leaves: exterior?.fall.stats(),
       open,
     };
   }
@@ -145,15 +175,27 @@ export function start(
       count++;
     }
     if (pending.length >= 2) return;
-    control.tick(Math.min(0.064, (t - last) / 1000));
+    const dt = Math.max(0, Math.min(0.1, (t - last) / 1000)),
+      start = performance.now();
+    control.tick(dt);
+    cpu += performance.now() - start;
+    ticks++;
+    overlay?.update();
+    if (r.shadowMap.needsUpdate) shadows++;
     last = t;
     if (exterior) {
       exterior.time.value = t * 0.001;
+      exterior.fall.update(dt, exterior.time.value);
       exterior.wind.value = exterior.plantTime.value = exterior.time.value;
     }
     r.info.reset();
     const { x, y, z } = cam.position;
     const inside = x > 0 && x < 6 && z > 0 && z < 5 && y > 0 && y < 3;
+    // 离开有灯的室内后逐渐适应月光，坐姿仍用原曝光。
+    const outside = Math.max(-x, x - 6, -z, z - 5);
+    r.toneMappingExposure = night
+      ? 1 + 1.28 * T.MathUtils.smoothstep(outside, 0, 1.48)
+      : 1;
     for (const o of roof) o.visible = !inside || r.shadowMap.needsUpdate;
     if (quality && !block) post.draw(scene);
     else r.render(scene, cam);
@@ -167,7 +209,13 @@ export function start(
       count = 0;
       if (!panel.hidden)
         stats.textContent = [
-          control.free ? "自由" : "坐姿",
+          control.free
+            ? "自由"
+            : walk.seated
+              ? "坐姿"
+              : walk.state().posture === "walking"
+                ? "行走"
+                : "站立",
           night ? "夜间" : "白天",
           on ? "灯开" : "灯关",
           quality ? "高" : "轻量",
@@ -180,6 +228,11 @@ export function start(
   }
   const roof: T.Object3D[] = [];
   const debug = {
+    walk,
+    site,
+    fixed,
+    control,
+    inspect: dev ? () => ({ scene, cam, r, T, exterior }) : undefined,
     view(i: number, n = false, l = true, opened = false) {
       control.preset(i);
       night = n;
@@ -223,10 +276,11 @@ export function start(
     else {
       r.toneMapping = T.ACESFilmicToneMapping;
       r.toneMappingExposure = 1;
-      const [k, stock, plants] = await Promise.all([
+      const [k, stock, plants, dirt] = await Promise.all([
         palette(),
         nursery(),
         loadPlants(),
+        soil(),
       ]);
       if (disposed) {
         for (const m of [stock.skin.bark, stock.skin.leaves]) {
@@ -236,6 +290,7 @@ export function start(
         }
         stock.atlas.dispose();
         plants.dispose();
+        dirt.dispose();
         for (const o of Object.values(k))
           if (o instanceof T.Material || o instanceof T.Texture) o.dispose();
         return;
@@ -250,7 +305,7 @@ export function start(
       tackle(scene, k);
       frame(scene, k);
       bouquet(scene, k);
-      exterior = pond(scene, k, stock, plants);
+      exterior = pond(scene, k, stock, plants, dirt);
       exterior.water.name = "pond";
       rig = lighting(scene, r);
       exterior.setQuality(quality);
@@ -274,6 +329,7 @@ export function start(
     disposed = true;
     ready = false;
     r.setAnimationLoop(null);
+    overlay?.dispose();
     control.dispose();
     if (dev) Reflect.deleteProperty(window, "cabin");
     panel.removeEventListener("click", click);

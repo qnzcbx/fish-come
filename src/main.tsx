@@ -5,10 +5,17 @@ function App() {
   const canvas = useRef<HTMLCanvasElement>(null),
     panel = useRef<HTMLElement>(null),
     stats = useRef<HTMLDivElement>(null);
+  const hint = useRef<HTMLButtonElement>(null);
   const [error, fail] = useState("");
   useEffect(() => {
     try {
-      return start(canvas.current!, panel.current!, stats.current!, fail);
+      return start(
+        canvas.current!,
+        panel.current!,
+        stats.current!,
+        hint.current!,
+        fail,
+      );
     } catch (e) {
       fail(String(e));
     }
@@ -21,6 +28,7 @@ function App() {
           鱼来　·　正在载入临水小屋
         </div>
       )}
+      <button className="action" hidden ref={hint} />
       <aside hidden ref={panel}>
         <div ref={stats} />
         {[
@@ -30,13 +38,15 @@ function App() {
           "台灯 L",
           "开合 O",
           "画质 P",
+          "落叶 G",
+          "碰撞 C",
           "隐藏 H",
         ].map((label) => (
           <button key={label} value={"Key" + label.slice(-1)}>
             {label}
           </button>
         ))}
-        <div>拖动环视　1–9 机位　WASD 移动　Q/E 升降　Shift 加速</div>
+        <div>拖动环视　M 锁定鼠标　E 交互　WASD 行走　自由模式 Q/E 升降</div>
       </aside>
       {error && (
         <aside role="alert">

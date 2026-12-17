@@ -1,3 +1,4 @@
+import { trees } from "../../walk/site";
 import * as T from "three";
 import { group, random, tau } from "../../model";
 import { base, treeskin, type Species } from "./material";
@@ -28,22 +29,7 @@ export function forest(
   const woodland = group(parent, "woodland");
   woodland.userData.budget = "woods";
   const tmp = new T.Object3D();
-  const sites: Record<Species, number[][]> = {
-    oak: [
-      [10.95, 1, 0.95],
-      [-7, 8, 0.88],
-      [10, 10, 0.86],
-    ],
-    willow: [
-      [-4.97, -1.4, 0.83],
-      [10.3, -1.65, 0.72],
-    ],
-    alder: [
-      [-4.8, 3, 0.93],
-      [6.3, 11, 0.82],
-      [-0.4, 10, 0.73],
-    ],
-  };
+  const sites = trees;
   for (const type of Object.keys(sites) as Species[]) {
     const tree = grow(skin, type, 419 + type.length, false, true);
     const locations = sites[type];

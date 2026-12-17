@@ -1,0 +1,190 @@
+import * as T from "three";
+import { clear, moving, type Body } from "./collision";
+import { fishing } from "./site";
+import type { V } from "../model";
+
+export type Kind =
+  "chair" | "door" | "window" | "drawer" | "tackle" | "fishing";
+export type Target = {
+  id: string;
+  kind: Kind;
+  anchor: V;
+  range: number;
+  actions: string[];
+  state: string;
+};
+type Stage = "start" | "complete" | "cancel";
+const make = (
+  kind: Kind,
+  anchor: V,
+  range: number,
+  actions: string[],
+  id: string = kind,
+): Target => ({ kind, id, anchor, range, actions, state: "closed" });
+export function interactions(
+  camera: T.PerspectiveCamera,
+  apply: (kind: Kind, value: number, done: boolean) => void,
+) {
+  const chair = make("chair", [1.9, 0.75, 1.38], 1.8, ["起身", "坐下"]);
+  const door = make("door", [1.35, 1.19, 5.03], 2.2, ["开门", "关门"]);
+  const windows = [
+    make("window", [0.84, 1.48, -0.2], 2.68, ["开窗", "关窗"], "left"),
+    make("window", [2.96, 1.48, -0.2], 2.68, ["开窗", "关窗"], "right"),
+  ];
+  const spot = make("fishing", [fishing[0], -0.44, fishing[1]], 1, []);
+  spot.state = "reserved";
+  const targets = [
+    chair,
+    door,
+    ...windows,
+    make("drawer", [1.9, 0.64, 0.87], 1.32, ["拉开抽屉", "合上抽屉"]),
+    make("tackle", [1.5, 0.82, 0.36], 1.55, ["开饵盒", "合饵盒"]),
+    spot,
+  ];
+  const values = { door: 0, drawer: 0, window: 0, tackle: 0 };
+  let parts = moving(0, 0, 0);
+  function set(kind: keyof typeof values, value: number, done: boolean) {
+    values[kind] = value;
+    parts = moving(values.door, values.window, values.drawer);
+    const grip = parts[1];
+    door.anchor = [grip.a, 1.13, grip.b];
+    for (const item of targets)
+      if (item.kind === kind) {
+        item.state = done ? (value ? "open" : "closed") : "moving";
+        if (kind === "drawer") item.anchor[2] = 0.87 + value * 0.315;
+        if (kind === "window") {
+          const win = parts[item === windows[0] ? 2 : 3];
+          item.anchor = [win.c, 1.48, win.d];
+        }
+      }
+    apply(kind, value, done);
+  }
+  const dir = new T.Vector3(),
+    delta = new T.Vector3();
+  function find(seated: boolean, p: Body) {
+    camera.getWorldDirection(dir);
+    let selected: Target | undefined = seated ? chair : undefined,
+      best = 0.87;
+    for (const t of targets) {
+      if (!t.actions.length) continue;
+      if (t === chair && (seated || p.z < 1.8 || p.x < 0.78 || p.x > 3.18))
+        continue;
+      if (
+        t !== door &&
+        t.kind !== "window" &&
+        (p.z < 0 || p.z > 5 || p.x < 0 || p.x > 6)
+      )
+        continue;
+      // 门向室内收起后，屋外视线仍需穿过门洞，不能隔墙操作。
+      if (t === door) {
+        if (p.x < 0 || p.x > 6) continue;
+        if (p.z > 5.25) {
+          const doorX =
+            p.x + ((t.anchor[0] - p.x) * (p.z - 5.2)) / (p.z - t.anchor[2]);
+          if (doorX < 0.65 || doorX > 1.55) continue;
+        }
+      }
+      if (t.kind === "window" && (p.x < -0.2 || p.x > 6.2)) continue;
+      delta.fromArray(t.anchor).sub(camera.position);
+      if (delta.length() > t.range) continue;
+      const score = delta.normalize().dot(dir);
+      const min =
+        t === door
+          ? 0.65
+          : t === chair
+            ? 0.73
+            : t.kind === "window"
+              ? 0.96
+              : 0.981;
+      if (
+        score > min &&
+        (!selected || (selected === chair && seated) || score > best)
+      ) {
+        selected = t;
+        best = score;
+      }
+    }
+    return selected;
+  }
+  const events: { id: string; action: string; stage: Stage }[] = [];
+  function notify(item: Target, action: string, stage: Stage) {
+    const detail = { id: item.id, action, stage };
+    events.push(detail);
+    if (events.length > 48) events.shift();
+    window.dispatchEvent(new CustomEvent("fish:interaction", { detail }));
+  }
+  let job:
+    | {
+        target: Target;
+        kind: keyof typeof values;
+        start: number;
+        end: number;
+        t: number;
+        action: string;
+      }
+    | undefined;
+  function abort() {
+    if (!job) return;
+    notify(job.target, job.action, "cancel");
+    job = undefined;
+  }
+  // 受阻时记录原先的开合方向，退开后提示和实际动作都沿该方向继续。
+  function closing(item: Target) {
+    return item.state === "open" || item.state === "paused-closing";
+  }
+  function run(target: Target) {
+    const kind = target.kind;
+    if (kind === "chair" || kind === "fishing" || job) return;
+    const start = values[kind],
+      end = Number(!closing(target)),
+      action = target.actions[1 - end];
+    job = { target, kind, start, end, t: 0, action };
+    notify(target, action, "start");
+  }
+  function tick(dt: number, p: Body, seated: boolean) {
+    if (!job) return;
+    const { kind, start, end, target, action } = job;
+    job.t = Math.min(1, job.t + dt / (kind === "door" ? 0.76 : 0.48));
+    const t = job.t,
+      next = start + (end - start) * t * t * (3 - 2 * t);
+    const change = { ...values, [kind]: next };
+    if (
+      !seated &&
+      !clear(p, moving(change.door, change.window, change.drawer))
+    ) {
+      set(kind, values[kind], true);
+      for (const item of targets)
+        if (item.kind === kind)
+          item.state = end ? "paused-opening" : "paused-closing";
+      abort();
+      return false;
+    }
+    set(kind, next, t === 1);
+    if (t === 1) {
+      notify(target, action, "complete");
+      job = undefined;
+    }
+  }
+  return {
+    targets,
+    events,
+    values,
+    chair,
+    notify,
+    run,
+    tick,
+    find,
+    closing,
+    get parts() {
+      return parts;
+    },
+    get busy() {
+      return !!job;
+    },
+    pose(v: number) {
+      abort();
+      for (const kind of Object.keys(values) as (keyof typeof values)[])
+        set(kind, v, true);
+    },
+  };
+}

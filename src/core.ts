@@ -1,0 +1,290 @@
+import * as T from "three";
+import { tea } from "./objects/tea";
+import { lamp } from "./objects/lamp";
+import { journal } from "./objects/journal";
+import { tackle, bouquet, frame } from "./objects/keepsakes";
+import { curtains, room } from "./world/room";
+import { white } from "./world/white";
+import { cabin, desk } from "./world/cabin";
+import { pond } from "./world/pond";
+import { palette } from "./rendering/palette";
+import { lighting } from "./rendering/light";
+import { finish } from "./rendering/finish";
+import { controller } from "./player";
+import { reset } from "./model";
+import { footprints } from "./plan";
+
+export function start(
+  canvas: HTMLCanvasElement,
+  panel: HTMLElement,
+  stats: HTMLElement,
+  fail: (msg: string) => void,
+) {
+  const r = new T.WebGLRenderer({ canvas, antialias: true });
+  r.shadowMap.enabled = true;
+  r.shadowMap.type = T.PCFShadowMap;
+  r.shadowMap.autoUpdate = false;
+  const scene = new T.Scene(),
+    cam = new T.PerspectiveCamera(49, 1, 0.012, 300);
+  const opt = new URLSearchParams(location.search),
+    dev = import.meta.env.DEV;
+  const block = dev && opt.has("white");
+  r.info.autoReset = false;
+  let exterior: ReturnType<typeof pond> | undefined,
+    rig: ReturnType<typeof lighting> | undefined;
+  let switchLamp: ReturnType<typeof lamp> | undefined;
+  let furniture: ReturnType<typeof room>, cloth: T.MeshStandardMaterial;
+  let night = false,
+    on = true,
+    quality = opt.get("q") !== "low",
+    ready = false,
+    disposed = false,
+    open = false;
+  const post = finish(r, cam),
+    control = controller(cam, canvas, command);
+  // Future Web Audio sources can follow this transform. Do not start an AudioContext on load.
+  cam.add(Object.assign(new T.Object3D(), { name: "listener-anchor" }));
+  scene.add(cam);
+  function size() {
+    const scale = quality
+      ? Math.min(1.5, devicePixelRatio, 1920 / innerWidth)
+      : Math.min(1, devicePixelRatio, 960 / innerWidth);
+    cam.aspect = innerWidth / innerHeight;
+    cam.updateProjectionMatrix();
+    r.setPixelRatio(scale);
+    r.setSize(innerWidth, innerHeight, false);
+    exterior?.invalidate();
+  }
+  function lightingState() {
+    for (const o of roof) o.visible = true;
+    furniture?.(night);
+    cloth?.emissive.set(night ? 0x131b28 : 0x836642);
+    switchLamp?.(on, night);
+    exterior?.setNight(night);
+    rig?.mode(night);
+    r.shadowMap.needsUpdate = true;
+  }
+  function part(name: string) {
+    const o = scene.getObjectByName(name);
+    if (!o) throw Error(name);
+    return o;
+  }
+  function pose(value: boolean, amount = Number(value)) {
+    open = value;
+    part("door").rotation.y = (amount * Math.PI) / 2;
+    part("sash-1").rotation.y = amount * 1.44;
+    part("sash1").rotation.y = -amount * 1.44;
+    part("drawer").position.z = 0.825 + amount * 0.315;
+    part("tackle-lid").rotation.x = -amount * 1.62;
+    exterior?.invalidate();
+    r.shadowMap.needsUpdate = true;
+  }
+  function command(code: string) {
+    if (!ready) return;
+    if (code === "KeyR") control.preset(0);
+    if (!dev) return;
+    if (code === "KeyH") panel.hidden = !panel.hidden;
+    if (code === "KeyF") control.toggle();
+    if (code === "KeyN") {
+      night = !night;
+      lightingState();
+    }
+    if (code === "KeyL") {
+      on = !on;
+      lightingState();
+    }
+    if (code === "KeyO" && !block) pose(!open);
+    if (code === "KeyP") {
+      quality = !quality;
+      exterior?.setQuality(quality);
+      rig?.shadows(quality);
+      size();
+    }
+    if (/^Digit[1-9]$/.test(code)) control.preset(Number(code.slice(-1)) - 1);
+  }
+  function click(e: MouseEvent) {
+    if (e.target instanceof HTMLButtonElement) command(e.target.value);
+  }
+  panel.addEventListener("click", click);
+  window.addEventListener("resize", size);
+  let last = performance.now(),
+    begin = last,
+    count = 0,
+    fps = 0,
+    frames = 0;
+  function metrics() {
+    return {
+      width: canvas.width,
+      height: canvas.height,
+      fps,
+      frames,
+      completed,
+      calls: r.info.render.calls,
+      triangles: r.info.render.triangles,
+      textures: r.info.memory.textures,
+      geometries: r.info.memory.geometries,
+      night,
+      on,
+      quality,
+      free: control.free,
+      open,
+    };
+  }
+  const gl = r.getContext() as WebGL2RenderingContext;
+  const pending: WebGLSync[] = [];
+  let completed = 0;
+  function tick(t: number) {
+    while (pending.length) {
+      const result = gl.clientWaitSync(pending[0], 0, 0);
+      if (result === gl.TIMEOUT_EXPIRED) break;
+      gl.deleteSync(pending.shift()!);
+      completed++;
+      if (completed === 1) canvas.dataset.ready = "true";
+      count++;
+    }
+    if (pending.length >= 2) return;
+    control.tick(Math.min(0.064, (t - last) / 1000));
+    last = t;
+    if (exterior) exterior.time.value = t * 0.001;
+    r.info.reset();
+    const { x, y, z } = cam.position;
+    const inside = x > 0 && x < 6 && z > 0 && z < 5 && y > 0 && y < 3;
+    for (const o of roof) o.visible = !inside || r.shadowMap.needsUpdate;
+    if (quality && !block) post.draw(scene);
+    else r.render(scene, cam);
+    const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (fence) pending.push(fence);
+    gl.flush();
+    frames++;
+    if (t - begin >= 650) {
+      fps = Math.round((10000 * count) / (t - begin)) / 10;
+      begin = t;
+      count = 0;
+      if (!panel.hidden)
+        stats.textContent = [
+          control.free ? "自由" : "坐姿",
+          night ? "夜间" : "白天",
+          on ? "灯开" : "灯关",
+          quality ? "高" : "轻量",
+          canvas.width + "×" + canvas.height,
+          fps + " FPS",
+          r.info.render.calls + " calls",
+          r.info.render.triangles + " tris",
+        ].join(" · ");
+    }
+  }
+  const roof: T.Object3D[] = [];
+  const debug = {
+    view(i: number, n = false, l = true, opened = false) {
+      control.preset(i);
+      night = n;
+      on = l;
+      lightingState();
+      if (!block) pose(opened);
+    },
+    metrics,
+    footprints,
+    sweep() {
+      const samples = [];
+      for (let i = 0; i <= 36; i++) {
+        pose(i > 0, i / 36);
+        samples.push(
+          ["door", "sash-1", "sash1", "drawer", "tackle-lid"].map((name) =>
+            debug.bounds(name),
+          ),
+        );
+      }
+      pose(false);
+      return samples;
+    },
+    camera: () => [...cam.position.toArray(), ...cam.quaternion.toArray()],
+    bounds(name: string) {
+      const a = new T.Box3(),
+        pt = new T.Vector3();
+      scene.updateMatrixWorld(true);
+      part(name).traverse((o) => {
+        if (!(o instanceof T.Mesh) || o.material.transparent) return;
+        const attr = o.geometry.attributes.position;
+        for (let i = 0; i < attr.count; i++)
+          a.expandByPoint(
+            pt.fromBufferAttribute(attr, i).applyMatrix4(o.matrixWorld),
+          );
+      });
+      return [a.min.toArray(), a.max.toArray()];
+    },
+  };
+  async function load() {
+    if (block) white(scene);
+    else {
+      r.toneMapping = T.ACESFilmicToneMapping;
+      r.toneMappingExposure = 1;
+      const k = await palette();
+      if (disposed) {
+        for (const o of Object.values(k))
+          if (o instanceof T.Material || o instanceof T.Texture) o.dispose();
+        return;
+      }
+      cabin(scene, k);
+      desk(scene, k);
+      furniture = room(scene, k);
+      cloth = curtains(scene, k);
+      tea(scene, k);
+      journal(scene, k);
+      switchLamp = lamp(scene, k);
+      tackle(scene, k);
+      frame(scene, k);
+      bouquet(scene, k);
+      exterior = pond(scene, k);
+      exterior.water.name = "pond";
+      rig = lighting(scene, r);
+      exterior.setQuality(quality);
+      rig.shadows(quality);
+    }
+    size();
+    debug.view(0);
+    scene.children.forEach((o) => {
+      if (o.name === "pitch") roof.push(o);
+    });
+    ready = true;
+    if (dev) Object.assign(window, { cabin: debug });
+
+    r.setAnimationLoop(tick);
+  }
+  load().catch((e) => {
+    console.error(e);
+    fail(String(e));
+  });
+  return () => {
+    disposed = true;
+    ready = false;
+    r.setAnimationLoop(null);
+    control.dispose();
+    if (dev) Reflect.deleteProperty(window, "cabin");
+    panel.removeEventListener("click", click);
+    window.removeEventListener("resize", size);
+    pending.forEach((f) => gl.deleteSync(f));
+    post.dispose();
+    rig?.env.dispose();
+    exterior?.water.dispose();
+    exterior?.release();
+    const resources = new Set<T.BufferGeometry | T.Material | T.Texture>();
+    scene.traverse((o) => {
+      if (o instanceof T.Mesh) {
+        resources.add(o.geometry);
+        for (const m of [o.material].flat()) {
+          resources.add(m);
+          for (const v of Object.values(m))
+            if (v instanceof T.Texture) resources.add(v);
+          if (m instanceof T.ShaderMaterial)
+            for (const u of Object.values(m.uniforms))
+              if (u.value instanceof T.Texture) resources.add(u.value);
+        }
+      }
+      if (o instanceof T.InstancedMesh || o instanceof T.Light) o.dispose();
+    });
+    resources.forEach((o) => o.dispose());
+    scene.clear();
+    reset();
+    r.dispose();
+  };
+}

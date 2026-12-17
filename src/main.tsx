@@ -1,0 +1,49 @@
+import { createRoot } from "react-dom/client";
+import { useEffect, useRef, useState } from "react";
+import { start } from "./core";
+function App() {
+  const canvas = useRef<HTMLCanvasElement>(null),
+    panel = useRef<HTMLElement>(null),
+    stats = useRef<HTMLDivElement>(null);
+  const [error, fail] = useState("");
+  useEffect(() => {
+    try {
+      return start(canvas.current!, panel.current!, stats.current!, fail);
+    } catch (e) {
+      fail(String(e));
+    }
+  }, []);
+  return (
+    <>
+      <canvas ref={canvas} aria-label="临水小屋 · 拖动环视，R 复位" />
+      {!error && (
+        <div className="loading" role="status">
+          鱼来　·　正在载入临水小屋
+        </div>
+      )}
+      <aside hidden ref={panel}>
+        <div ref={stats} />
+        {[
+          "复位 R",
+          "自由 F",
+          "昼夜 N",
+          "台灯 L",
+          "开合 O",
+          "画质 P",
+          "隐藏 H",
+        ].map((label) => (
+          <button key={label} value={"Key" + label.slice(-1)}>
+            {label}
+          </button>
+        ))}
+        <div>拖动环视　1–9 机位　WASD 移动　Q/E 升降　Shift 加速</div>
+      </aside>
+      {error && (
+        <aside role="alert">
+          场景加载失败，请检查 WebGL2 和本地资源。{error}
+        </aside>
+      )}
+    </>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);

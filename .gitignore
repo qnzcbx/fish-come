@@ -1,0 +1,6 @@
+tasks/
+artifacts/
+node_modules/
+dist/
+.cache/
+*.tsbuildinfo

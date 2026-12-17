@@ -2,7 +2,7 @@
 import json,os,sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-out=Path('artifacts/01-B')
+out=Path(os.getenv('B_OUT','artifacts/01-B'))
 out.mkdir(parents=True,exist_ok=True)
 url=os.getenv('B_URL','http://127.0.0.1:5293/')
 pw=sync_playwright().start()
@@ -16,6 +16,7 @@ p.on('console',lambda m: (errors.append(m.text), print(m.text[:600],flush=True))
 p.on('response',lambda r:errors.append(str(r.status)+' '+r.url) if r.status>=400 else None)
 def go(link=url):
     p.goto(link,timeout=120000)
+    p.wait_for_load_state('networkidle')
     p.wait_for_function('window.cabin?.metrics().completed>=4',timeout=120000)
     renderer=p.evaluate("()=>{const g=document.querySelector('canvas').getContext('webgl2');return g.getParameter(g.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)}")
     print(renderer,flush=True)

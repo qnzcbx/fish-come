@@ -1,3 +1,4 @@
+import { sectors } from "./sectors";
 import * as T from "three";
 import { group, random, tau, type P } from "../model";
 import type { Kit } from "../rendering/palette";
@@ -96,14 +97,13 @@ export async function soil() {
  vec3 soil=vec3(.365,.237,.129)*(.33+.83*speck+.4*fine);
  vec3 base=diffuseColor.rgb*(.64+.58*speck.g);
  base=mix(base,soil,worn*(.85+.14*fine));
- vec4 roots=leavesAt(p*.53,vec2(0.,.5));
- vec4 loose=leavesAt(mat2(.56,.83,-.83,.56)*p*.49,vec2(.5,0.));
- vec2 w=abs(p-vec2(3.,2.5))-vec2(3.2,2.7);
+ if(m.g>0.) base=mix(base,leavesAt(p*.53,vec2(0.,.5)).rgb*.71,m.g);
+ if(m.b>0.){vec4 loose=leavesAt(mat2(.56,.83,-.83,.56)*p*.49,vec2(.5,0.));
+ base=mix(base,loose.rgb*vec3(.46,.65,.58),loose.a*m.b*(.59+.24*sin(p.x*3.+p.y)));}
+ if(m.a>0.){ vec2 w=abs(p-vec2(3.,2.5))-vec2(3.2,2.7);
  vec4 heap=leavesAt(vec2(clamp(.99-.28*max(w.x,w.y),.1,.993),
  (w.x>w.y?p.y:p.x)*.27),vec2(0.));
- base=mix(base,roots.rgb*.71,m.g);
- base=mix(base,heap.rgb*.84,m.a*heap.a);
- base=mix(base,loose.rgb*vec3(.46,.65,.58),loose.a*m.b*(.59+.24*sin(p.x*3.+p.y)));
+ base=mix(base,heap.rgb*.84,m.a*heap.a);}
  diffuseColor.rgb=mix(diffuseColor.rgb,base,details);
  }
  `,
@@ -143,11 +143,12 @@ export function yard(parent: P, k: Kit, sprays: T.Texture) {
       obj.rotation.set(tilt, rng() * tau, (rng() - 0.5) * 0.28);
       obj.scale.set(w, h, d);
       obj.updateMatrix();
+      if (mesh.count === max) throw Error(name + " 实例超过容量");
       mesh.setMatrixAt(mesh.count, obj.matrix);
       mesh.setColorAt(mesh.count++, tint);
     };
   }
-  const rock = batch(new T.IcosahedronGeometry(1, 0), k.stone, 670, "stones");
+  const rock = batch(new T.IcosahedronGeometry(1, 0), k.stone, 920, "stones");
   for (const [x, z, s] of boulders)
     rock(
       x,
@@ -179,86 +180,219 @@ export function yard(parent: P, k: Kit, sprays: T.Texture) {
       new T.Color().setScalar(0.37 + rng() * 0.54),
     );
   }
-  // 高矮三排叶簇与坡面相交。每簇由斜向展开的枝梢组成，借用树木图集。
-  const v = [],
-    uv = [],
-    index = [];
-  for (let j = 0; j < 21; j++) {
+  // 内侧为低矮、向外舒展的枝梢，林下随坡稀疏布置幼灌木。下层偏暖，叶尖受天光。
+  const v: number[] = [],
+    uv: number[] = [],
+    index: number[] = [],
+    colors: number[] = [],
+    normals: number[] = [];
+  for (let j = 0; j < 12; j++) {
     const a = j * 2.4,
-      h = j / 21,
-      rad = 0.46 * (1 - h * h),
+      h = j / 12,
       dx = Math.sin(a),
-      dz = Math.cos(a),
-      w = 0.38 + rng() * 0.12;
-    const x = rad * dx,
-      z = rad * dz,
-      y = 0.15 + h * 0.78,
-      lean = 0.45 * (1 - h) - 0.18;
-    const col = (j % 3) + 1;
+      dz = Math.cos(a);
+    const spread = 0.47 * (1 - h) + 0.05,
+      col = 1 + (j % 3);
+    const w = 0.23 + rng() * 0.12,
+      lum = 0.59 + rng() * 0.29;
     for (const t of [0, 1])
       for (const side of [-1, 1]) {
-        v.push(
-          x + dz * w * side + dx * lean * t,
-          y - 0.39 + t * 0.78,
-          z - dx * w * side + dz * lean * t,
-        );
-        uv.push((col + (side + 1) / 2) * 0.25, 0.5 + t * 0.5);
+        const d = spread * (0.32 + t * 0.97),
+          y = -0.065 + h * 0.39 + t * (0.41 + h * 0.32);
+        v.push(dx * d + dz * w * side, y, dz * d - dx * w * side);
+        uv.push((col + (side + 1) * 0.5) * 0.25, 0.5 + t * 0.5);
+        normals.push(dx * 0.51, 0.72 + h * 0.25, dz * 0.51);
+        const light = lum * (0.33 + h * 0.3 + t * 0.71);
+        colors.push(light * (0.92 + 0.21 * t), light, light * 0.92);
       }
-    const i = 4 * j;
+    const i = j * 4;
     index.push(i, i + 1, i + 2, i + 2, i + 1, i + 3);
   }
   const geo = new T.BufferGeometry();
-  geo.setAttribute("position", new T.Float32BufferAttribute(v, 3));
-  geo.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+  for (const [key, data] of Object.entries({
+    position: v,
+    uv,
+    color: colors,
+    normal: normals,
+  }))
+    geo.setAttribute(
+      key,
+      new T.Float32BufferAttribute(data, key === "uv" ? 2 : 3),
+    );
   geo.setIndex(index);
-  geo.computeVertexNormals();
-  const shrub = batch(
-    geo,
-    new T.MeshLambertMaterial({
-      map: sprays,
-      side: T.DoubleSide,
-      alphaTest: 0.32,
-      alphaToCoverage: true,
-    }),
-    450,
-    "shrubs",
+  const leaves = new T.MeshLambertMaterial({
+    map: sprays,
+    side: T.DoubleSide,
+    alphaTest: 0.39,
+    alphaToCoverage: true,
+    vertexColors: true,
+  });
+  leaves.onBeforeCompile = (s) => {
+    // 双面薄叶的背光透射随主光变化，保留夜间色温。
+    s.fragmentShader = s.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `
+    #if NUM_DIR_LIGHTS > 0
+      outgoingLight+=diffuseColor.rgb*directionalLights[0].color*vec3(.12,.14,.085)*(.55+.45*max(0.,-dot(normal,directionalLights[0].direction)));
+    #endif
+    #include <opaque_fragment>`,
+    );
+  };
+  const bush = batch(geo, leaves, 1250, "shrubs");
+  const blades: number[] = [],
+    fade: number[] = [];
+  for (let i = 0; i < 10; i++) {
+    const a = i * 2.4,
+      x = Math.sin(a),
+      z = Math.cos(a),
+      s = 0.24 + rng() * 0.6;
+    for (const side of [-1, 1])
+      blades.push(
+        0.19 * x + 0.021 * z * side,
+        -0.09,
+        0.19 * z - 0.021 * x * side,
+      );
+    blades.push(x * s, 0.56 + rng() * 0.55, z * s);
+    fade.push(0.21, 0.26, 0.12, 0.21, 0.26, 0.12, 1.25, 1.12, 0.75);
+  }
+  const grass = new T.BufferGeometry();
+  grass.setAttribute("position", new T.Float32BufferAttribute(blades, 3));
+  grass.setAttribute("color", new T.Float32BufferAttribute(fade, 3));
+  grass.computeVertexNormals();
+  const tuft = batch(
+    grass,
+    new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true }),
+    3200,
+    "tufts",
   );
+  const leafTint = (warm: number) =>
+    new T.Color(
+      0.48 + 0.35 * warm,
+      0.61 + rng() * 0.39,
+      0.75 + 0.59 * (1 - warm),
+    );
+  function clump(x: number, z: number, w: number, h: number, warm: number) {
+    bush(
+      x,
+      ground(x, z) - 0.04,
+      z,
+      w,
+      h,
+      w * (0.63 + 0.42 * rng()),
+      leafTint(warm),
+      (rng() - 0.5) * 0.52,
+    );
+  }
+  const field = (x: number, z: number) =>
+    0.5 +
+    0.27 * Math.sin(x * 1.31 + z * 0.42) +
+    0.23 * Math.cos(z * 1.87 - x * 0.73);
   for (let i = 1; i < hedge.length; i++) {
     const [a, b] = hedge[i - 1],
       [c, d] = hedge[i],
       len = Math.hypot(c - a, d - b);
-    for (let j = 0; j < len; j += 0.39 + rng() * 0.19)
-      for (const row of [0, 1, 2]) {
-        const off = row * 0.69 + rng() * 0.32 - 0.13;
-        const x = a + ((c - a) * j - (d - b) * off) / len,
-          z = b + ((d - b) * j + (c - a) * off) / len;
-        if (z < shore(x) + 0.24) continue;
-        const s = 0.6 + rng() * 0.53 + row * 0.13,
-          h = (row === 0 ? 0.32 : row === 1 ? 0.74 : 1.36) + rng() * 0.59;
-        // 门前外坡用低灌木衔接高差，保留从坡顶向下看台阶的视线。
-        const height =
-          z > 8
-            ? T.MathUtils.lerp(
-                0.54,
-                h,
-                T.MathUtils.smoothstep(Math.abs(x - 3.2), 1.7, 3.35),
-              )
-            : h;
-        shrub(
+    for (let j = 0; j < len; j += 0.36 + rng() * 0.4) {
+      const off = rng() * 0.45 - 0.21,
+        x = a + ((c - a) * j - (d - b) * off) / len,
+        z = b + ((d - b) * j + (c - a) * off) / len;
+      if (z < shore(x) + 0.21) continue;
+      const f = field(x, z),
+        scale = 0.56 + 0.5 * rng(),
+        gap = f < 0.24;
+      if (gap || rng() < 0.11) {
+        const s = 0.23 + rng() * 0.44;
+        rock(
           x,
-          ground(x, z) - 0.04,
+          ground(x, z) + s * 0.12,
           z,
           s,
-          height,
-          s,
-          new T.Color().setHSL(
-            0.204 + 0.07 * rng(),
-            0.31 + rng() * 0.36,
-            0.14 + rng() * 0.18,
-          ),
-          0.61 * (rng() - 0.5),
+          s * (0.54 + rng() * 0.5),
+          s * 0.87,
+          new T.Color(0.74, 0.79, 0.63),
         );
       }
+      clump(
+        x,
+        z,
+        scale * (0.72 + 0.51 * f),
+        (0.36 + f * f * 1.39) * (0.76 + rng() * 0.51),
+        f,
+      );
+      if (!gap && rng() < 0.74)
+        clump(
+          x - ((d - b) * 0.59) / len,
+          z + ((c - a) * 0.59) / len,
+          scale * 1.29,
+          0.62 + f * rng() * 1.69,
+          1 - f,
+        );
+    }
   }
+  // 用散布的林下斑块跨过碰撞线，留出回看入口和朝水面观察的视廊。
+  for (let i = 0; i < 560; i++) {
+    const x = rng() * 31 - 13,
+      z = rng() * 19 - 2.25;
+    if (Math.max(Math.abs(x - 2) - 6.95, z - 8.9) < 0.35) continue;
+    const f = field(x, z),
+      lane = z > 8 && Math.abs(x - 3.2) < 1.95;
+    if (!lane && rng() < 0.19 + f * 0.87) {
+      const w = 0.42 + rng() * 1.22;
+      clump(x, z, w, 0.46 + rng() * 1.36 + f * 0.39, f);
+      if (f > 0.67)
+        clump(x - 0.43, z + 0.36, w * 0.71, 0.4 + rng() * 0.59, 1 - f);
+    }
+    if (rng() < 0.14 && !lane) {
+      const s = 0.27 + 0.76 * rng();
+      rock(
+        x,
+        ground(x, z),
+        z,
+        s,
+        s * 0.79,
+        s * 0.85,
+        new T.Color(0.74, 0.77, 0.65),
+      );
+    }
+    for (let k = 0; k < 4 + f * 5; k++) {
+      const a = x + rng() * 1.64 - 0.82,
+        b = z + rng() * 1.64 - 0.82;
+      if (b < -2.13 || pathDist(a, b) < 0.9) continue;
+      const h = 0.11 + rng() ** 2 * 0.41;
+      tuft(
+        a,
+        ground(a, b),
+        b,
+        0.15 + rng() * 0.29,
+        h,
+        0.28,
+        new T.Color().setHSL(
+          0.17 + 0.09 * rng(),
+          0.31 + 0.31 * rng(),
+          0.18 + 0.19 * rng(),
+        ),
+      );
+    }
+  }
+  // 屋后把林下灌丛向纵深铺开。较高的树丛留在后排，侧向的小簇穿插到前方。
+  for (let i = 0; i < 104; i++) {
+    const x = -6 + rng() * 18,
+      z = 10.25 + rng() * 5.9;
+    const f = field(x, z);
+    const height =
+      z < 12.25 && Math.abs(x - 3.2) < 2.4 ? 0.68 + f * 0.51 : 1.22 + f * 1.07;
+    clump(x, z, 1.08 + rng() * 0.95, height * (0.84 + rng() * 0.46), f);
+    if (f > 0.42)
+      clump(x + 0.49, z - 0.67, 0.78 + rng() * 0.54, height * 0.61, 1 - f);
+  }
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 51; i++) {
+      const x = 2 + side * (8.82 + rng() * 4.1),
+        z = -0.84 + rng() * 12.3;
+      const f = field(x, z);
+      clump(x, z, 1 + rng() * 0.89, 0.98 + f * 1.38, f);
+    }
+  }
+  for (const part of [...g.children])
+    if (part instanceof T.InstancedMesh) sectors(part, 8);
   return g;
 }

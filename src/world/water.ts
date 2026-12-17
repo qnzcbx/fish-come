@@ -56,6 +56,21 @@ export function lake(p: P, k: Kit) {
     count = 0;
   // 贴岸时让风动进入倒影。转头或大步移动优先，桌前静止不刷新。
 
+  // 大水面的包围球延伸到屋后。先用窗洞及分段水面做保守检查，背向池塘时保留缓存。
+  const frustum = new T.Frustum(),
+    projection = new T.Matrix4();
+  const windowBox = new T.Box3(
+    new T.Vector3(0.39, 0.81, -0.23),
+    new T.Vector3(3.41, 2.74, 0),
+  );
+  const strips = Array.from(
+    { length: 12 },
+    (_, i) =>
+      new T.Box3(
+        new T.Vector3(-59 + 10 * i, -0.62, -45),
+        new T.Vector3(-49 + 10 * i, -0.6, -1),
+      ),
+  );
   water.onBeforeRender = function (...args) {
     const cam = args[2];
     const elapsed = time.value - rendered;
@@ -72,6 +87,21 @@ export function lake(p: P, k: Kit) {
       )
         return;
     }
+    const { x, y, z } = cam.position;
+    frustum.setFromProjectionMatrix(
+      projection.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
+    );
+    if (
+      x > 0 &&
+      x < 6 &&
+      z > 0 &&
+      z < 5 &&
+      y > 0 &&
+      y < 3 &&
+      !frustum.intersectsBox(windowBox)
+    )
+      return;
+    if (!strips.some((box) => frustum.intersectsBox(box))) return;
     lastPos.copy(cam.position);
     lastLook.copy(cam.quaternion);
     rendered = time.value;

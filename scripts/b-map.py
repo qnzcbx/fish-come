@@ -2,7 +2,8 @@
 import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-out=Path('artifacts/01-B')
+import os
+out=Path(os.getenv('B_OUT','artifacts/01-B'))
 def read(name):
     return json.loads((out/(name+'.json')).read_text(encoding='utf8'))
 plan=read('plan')
@@ -24,7 +25,7 @@ def dot(a,b,r,color):
 def rect(a,b,c,d,color):
     add(f'<rect x="{x(a)}" y="{y(b)}" width="{(c-a)*62:.2f}" height="{(d-b)*62:.2f}" fill="{color}"/>')
 text(42,57,'鱼来   /   环屋小径与活动范围',32,weight=700)
-text(830,54,'01.B     ·     北 ↑     /     单位为米',16)
+text(830,54,('01.B.R1' if out.name=='01-B-R1' else '01.B')+'     ·     北 ↑     /     单位为米',16)
 add('<clipPath id="frame"><rect x="40" y="90" width="1100" height="866" rx="10"/></clipPath><g clip-path="url(#frame)">')
 rect(-8,-5,12,12,'#8d9f7b')
 coast=[[-8,-3.4],*s['coast'],[12,-3.4]]

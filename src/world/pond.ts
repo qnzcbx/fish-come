@@ -20,7 +20,7 @@ export function pond(
   const meadow = paint(0x92a258, 1, 0, k.fleck);
   meadow.side = T.DoubleSide;
 
-  surface(fixed, meadow, 132, 60, (u, v) => {
+  const lawn = surface(fixed, meadow, 132, 60, (u, v) => {
     const x = u * 58 - 26,
       z = 20 - v * 24;
     return [x, terrain(x, z), z];
@@ -33,6 +33,35 @@ export function pond(
       0.13 * Math.sin(2 * x)) *
       Math.min(1, Math.abs(z + 34) * 0.18);
   const hillside = meadow.clone();
+  // 用网格顶点给林下铺苔色、泥斑与散射暗部，保留原有小径和水岸色调。
+  meadow.vertexColors = true;
+  const vertices = lawn.geometry.attributes.position,
+    shade = [];
+  for (let i = 0; i < vertices.count; i++) {
+    const x = vertices.getX(i),
+      z = vertices.getZ(i);
+    const edge = T.MathUtils.smoothstep(
+      Math.max(Math.abs(x - 2) - 4.6, z - 6.55),
+      0.1,
+      3.5,
+    );
+    const moss =
+      0.5 +
+      0.31 * Math.sin(x * 1.7 + z * 2.1) +
+      0.19 * Math.cos(z * 3.6 - x * 0.81);
+    const canopy =
+      0.44 +
+      0.25 * Math.sin(x * 0.91 + z * 0.34) +
+      0.22 * Math.cos(x * 0.71 - z * 1.32) +
+      0.19 * moss;
+    for (const value of [
+      0.14 + canopy * (0.45 - moss * 0.23),
+      0.14 + canopy * (0.22 + moss * 0.44),
+      0.18 + canopy * 0.54,
+    ])
+      shade.push(1 - edge + edge * Math.max(0.2, value));
+  }
+  lawn.geometry.setAttribute("color", new T.Float32BufferAttribute(shade, 3));
   dirt.coat(meadow);
   hillside.vertexColors = true;
   const slope = surface(fixed, hillside, 200, 42, (u, v) => {
@@ -78,11 +107,13 @@ export function pond(
   batch(fixed);
   const water = lake(p, k);
   const foliage = marsh(p, plants, terrain, water.water.position.y);
+  const fall = falling(p, stock.skin.leaves);
+  trees.partition();
   return {
     ...water,
     hedge: yard(p, k, stock.skin.leaves.map!),
     dirt,
-    fall: falling(p, stock.skin.leaves),
+    fall,
     wind: trees.time,
     plantTime: plants.time,
     setNight(night: boolean) {

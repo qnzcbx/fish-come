@@ -1,10 +1,11 @@
+import { picking } from "./picking";
 import * as T from "three";
 import { clear, moving, type Body } from "./collision";
 import { fishing } from "./site";
 import type { V } from "../model";
 
 export type Kind =
-  "chair" | "door" | "window" | "drawer" | "tackle" | "fishing";
+  "chair" | "door" | "window" | "drawer" | "tackle" | "lamp" | "fishing";
 export type Target = {
   id: string;
   kind: Kind;
@@ -25,18 +26,24 @@ export function interactions(
   camera: T.PerspectiveCamera,
   apply: (kind: Kind, value: number, done: boolean) => void,
 ) {
-  const chair = make("chair", [1.9, 0.75, 1.38], 1.8, ["起身", "坐下"]);
+  const chair = make("chair", [1.9, 0.823, 1.486], 1.8, ["起身", "坐下"]);
   const door = make("door", [1.35, 1.19, 5.03], 2.2, ["开门", "关门"]);
   const windows = [
     make("window", [0.84, 1.48, -0.2], 2.68, ["开窗", "关窗"], "left"),
     make("window", [2.96, 1.48, -0.2], 2.68, ["开窗", "关窗"], "right"),
   ];
+  const lamp = make("lamp", [1.32, 1.05, 0.314], 1.85, [
+    "打开台灯",
+    "关闭台灯",
+  ]);
+  lamp.state = "open";
   const spot = make("fishing", [fishing[0], -0.44, fishing[1]], 1, []);
   spot.state = "reserved";
   const targets = [
     chair,
     door,
     ...windows,
+    lamp,
     make("drawer", [1.9, 0.64, 0.87], 1.32, ["拉开抽屉", "合上抽屉"]),
     make("tackle", [1.5, 0.82, 0.36], 1.55, ["开饵盒", "合饵盒"]),
     spot,
@@ -54,57 +61,37 @@ export function interactions(
         if (kind === "drawer") item.anchor[2] = 0.87 + value * 0.315;
         if (kind === "window") {
           const win = parts[item === windows[0] ? 2 : 3];
-          item.anchor = [win.c, 1.48, win.d];
+          // 锚点按把手局部坐标随窗扇转动，遮挡另由射线检测。
+          const sign = item === windows[0] ? -1 : 1;
+          const angle = value * 1.44;
+          item.anchor = [
+            win.a - sign * (0.51 * Math.cos(angle) + 0.069 * Math.sin(angle)),
+            1.66,
+            win.b - 0.51 * Math.sin(angle) + 0.069 * Math.cos(angle),
+          ];
         }
       }
     apply(kind, value, done);
+    if (done) picker?.sync();
   }
-  const dir = new T.Vector3(),
-    delta = new T.Vector3();
-  function find(seated: boolean, p: Body) {
-    camera.getWorldDirection(dir);
-    let selected: Target | undefined = seated ? chair : undefined,
-      best = 0.87;
-    for (const t of targets) {
-      if (!t.actions.length) continue;
-      if (t === chair && (seated || p.z < 1.8 || p.x < 0.78 || p.x > 3.18))
-        continue;
-      if (
-        t !== door &&
-        t.kind !== "window" &&
-        (p.z < 0 || p.z > 5 || p.x < 0 || p.x > 6)
-      )
-        continue;
-      // 门向室内收起后，屋外视线仍需穿过门洞，不能隔墙操作。
-      if (t === door) {
-        if (p.x < 0 || p.x > 6) continue;
-        if (p.z > 5.25) {
-          const doorX =
-            p.x + ((t.anchor[0] - p.x) * (p.z - 5.2)) / (p.z - t.anchor[2]);
-          if (doorX < 0.65 || doorX > 1.55) continue;
-        }
-      }
-      if (t.kind === "window" && (p.x < -0.2 || p.x > 6.2)) continue;
-      delta.fromArray(t.anchor).sub(camera.position);
-      if (delta.length() > t.range) continue;
-      const score = delta.normalize().dot(dir);
-      const min =
-        t === door
-          ? 0.65
-          : t === chair
-            ? 0.73
-            : t.kind === "window"
-              ? 0.96
-              : 0.981;
-      if (
-        score > min &&
-        (!selected || (selected === chair && seated) || score > best)
-      ) {
-        selected = t;
-        best = score;
-      }
-    }
-    return selected;
+  let picker: ReturnType<typeof picking> | undefined;
+  function bind(scene: T.Scene) {
+    picker = picking(scene, camera, targets);
+  }
+  function find(seated: boolean, p: Body, point?: T.Vector2) {
+    if (job) return;
+    const item = picker?.pick(point?.x, point?.y);
+    if (item === chair && !seated && (p.z < 1.8 || p.x < 0.78 || p.x > 3.18))
+      return;
+    if (
+      item &&
+      item.kind !== "window" &&
+      item.kind !== "door" &&
+      (p.z < 0 || p.z > 5 || p.x < 0 || p.x > 6)
+    )
+      return;
+    // 起身是坐姿的键盘默认动作。点空白区域或锁定后点击空处不触发。
+    return item ?? (!point && seated ? chair : undefined);
   }
   const events: { id: string; action: string; stage: Stage }[] = [];
   function notify(item: Target, action: string, stage: Stage) {
@@ -135,6 +122,13 @@ export function interactions(
   function run(target: Target) {
     const kind = target.kind;
     if (kind === "chair" || kind === "fishing" || job) return;
+    if (kind === "lamp") {
+      const action = lamp.actions[Number(closing(lamp))];
+      notify(lamp, action, "start");
+      apply(kind, Number(!closing(lamp)), true);
+      notify(lamp, action, "complete");
+      return;
+    }
     const start = values[kind],
       end = Number(!closing(target)),
       action = target.actions[1 - end];
@@ -167,9 +161,17 @@ export function interactions(
   }
   return {
     targets,
+    bind,
+    get picker() {
+      return picker;
+    },
+    syncLamp(on: boolean) {
+      lamp.state = on ? "open" : "closed";
+    },
     events,
     values,
     chair,
+    lamp,
     notify,
     run,
     tick,

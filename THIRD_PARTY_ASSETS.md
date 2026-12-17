@@ -51,6 +51,10 @@ tevy 文件来自各来源页后缀 `/v1/lod0.glb`。实验页通过 Three.js �
 
 [ambientCG Scattered Leaves 003](https://ambientcg.com/view?id=ScatteredLeaves003)、[006](https://ambientcg.com/view?id=ScatteredLeaves006)、[009](https://ambientcg.com/view?id=ScatteredLeaves009) 均为 CC0。[原试铺脚本](scripts/leaves.py) 中提供 1K JPG 下载与逐文件校验。003 用颜色和透明遮罩覆盖墙边，006 用相同通道散落在外围，009 只用颜色在树根处做局部混合。原件保留在 `experiments/leaves/`，不打包。正式使用 [litter.webp](public/assets/vegetation/litter.webp)，由 [图集脚本](scripts/litter-atlas.py) 缩小、合成透明度，排列为 1024 × 1024 图集。CC0 允许修改、商业使用和再分发。林缘灌木复用既有 Leaf 001 枝梢图集。独立叶片、叶脉、碎石与小径遮罩由工程生成。
 
+## 01-B-R1 林缘
+
+本轮未新增外部文件。灌木沿用上表 ambientCG Leaf 001 的 CC0 颜色和遮罩，使用项目生成的枝梢图集。背坡疏林复用 woodland.webp 和随附的 EZ-Tree MIT 声明。地表沿用本地 fleck 和上节落叶图集，低草、石块、明暗斑和地形由代码生成。未重新引入归档的标本。
+
 ## 仅供算法研究
 
 [tree-gen](https://github.com/friggog/tree-gen)、[Sapling](https://projects.blender.org/extensions/add_curve_sapling) 及 [Modular Tree](https://extensions.blender.org/add-ons/modular-tree/) 均未引入源代码、插件或生成资产。不得将插件许可直接当作自带图库的授权。

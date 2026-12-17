@@ -97,11 +97,13 @@ export function pathDist(x: number, z: number) {
 }
 export function terrain(x: number, z: number) {
   const rise = Math.max(0, Math.abs(x - 2) - 7.25, z - 9.1);
+  // 院外延续原地面，去掉高坡。留出玩家脚下及相邻网格插值所需的原始高程。
+  const hill = 0.21 * Math.min(1, rise) ** 2;
   return (
     -0.43 -
     0.12 * Math.sin(0.9 * x) * Math.exp(-Math.abs(z + 2)) -
     0.34 * Math.max(0, -z - 2.35) +
-    Math.min(2.4, rise * rise * 0.21) * Math.min(1, Math.max(0, (z + 3) * 0.48))
+    hill * Math.min(1, Math.max(0, (z + 3) * 0.48))
   );
 }
 // 地形网格的两个三角面分别按重心坐标取高，与渲染的折面一致。

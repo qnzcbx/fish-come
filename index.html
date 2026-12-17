@@ -19,6 +19,25 @@
         width: 100%;
         height: 100dvh;
       }
+      canvas.aimed {
+        cursor: pointer;
+      }
+      canvas.locked ~ .reticle {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: #fffbe8cf;
+        box-shadow: 0 0 3px #14241c;
+        pointer-events: none;
+      }
+      canvas.aimed.locked ~ .reticle {
+        outline: 1px solid #fff6c5;
+        outline-offset: 3px;
+      }
       aside {
         position: fixed;
         top: 16px;

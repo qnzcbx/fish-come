@@ -10,7 +10,9 @@ def wait(expr):
 def aim(anchor):
     p.evaluate('a=>cabin.inspect().cam.lookAt(...a)',anchor)
 def action(id):
-    aim(p.evaluate('id=>cabin.walk.use.targets.find(t=>t.id===id).anchor',id))
+    # 坐姿下把手被窗框遮挡，瞄准玻璃露出的部分。
+    if id=='left':aim([.536,1.39,-.42] if p.evaluate('cabin.walk.state().values.window') else [.82,1.68,-.199])
+    else:aim(p.evaluate('id=>cabin.walk.use.targets.find(t=>t.id===id).anchor',id))
     assert p.evaluate("cabin.walk.state().target")==id,p.evaluate('cabin.walk.state()')
     p.keyboard.press("e")
     wait('!cabin.walk.state().busy&&!cabin.walk.busy')

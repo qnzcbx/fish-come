@@ -33,9 +33,17 @@ export function walker(
     velocity.set(0, 0);
     use.chair.state = "seated";
   }
-  function act() {
+  let hover: T.Vector2 | undefined;
+  function focus(point?: T.Vector2) {
     if (transition || use.busy) return;
-    const t = use.find(seated, p);
+    return use.find(seated, p, point);
+  }
+  function current() {
+    return (hover && focus(hover)) || focus();
+  }
+  function act(point?: T.Vector2) {
+    if (transition || use.busy) return;
+    const t = point ? focus(point) : current();
     if (!t) return;
     if (t !== use.chair) {
       use.run(t);
@@ -99,13 +107,11 @@ export function walker(
       if (transition) posture(dt);
       else if (!seated) input(x, z, dt);
     }
-    const item =
-      free || transition || use.busy ? undefined : use.find(seated, p);
+    const aimed = free || !hover ? undefined : focus(hover);
+    const item = free ? undefined : (aimed ?? focus());
     warning -= dt;
     const action =
-      item?.actions[
-        Number(item === use.chair ? !seated : use.closing(item))
-      ];
+      item?.actions[Number(item === use.chair ? !seated : use.closing(item))];
     const text = free
       ? ""
       : warning > 0
@@ -115,6 +121,7 @@ export function walker(
           : "";
     if (hint.textContent !== text) hint.textContent = text;
     if (hint.hidden !== !text) hint.hidden = !text;
+    return aimed;
   }
   const state = () => ({
     x: p.x,
@@ -131,7 +138,7 @@ export function walker(
         : velocity.length() > 0.02
           ? "walking"
           : "standing",
-    target: use.find(seated, p)?.id,
+    target: current()?.id,
     values: { ...use.values },
     busy: use.busy,
   });
@@ -141,6 +148,10 @@ export function walker(
     reset,
     tick,
     act,
+    focus,
+    hover(point?: T.Vector2) {
+      hover = point;
+    },
     state,
     get seated() {
       return seated;

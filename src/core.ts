@@ -72,6 +72,7 @@ export function start(
     furniture?.(night);
     cloth?.emissive.set(night ? 0x131b28 : 0x836642);
     switchLamp?.(on, night);
+    walk.use.syncLamp(on);
     exterior?.setNight(night);
     rig?.mode(night);
     r.shadowMap.needsUpdate = true;
@@ -86,6 +87,11 @@ export function start(
     walk.use.pose(amount);
   }
   function apply(kind: string, amount: number, done: boolean) {
+    if (kind === "lamp") {
+      on = !!amount;
+      walk.use.syncLamp(on);
+      switchLamp?.(on, night);
+    }
     if (kind === "door") {
       part("door").rotation.y = (amount * Math.PI) / 2;
       open = amount > 0;
@@ -117,8 +123,7 @@ export function start(
       lightingState();
     }
     if (code === "KeyL") {
-      on = !on;
-      lightingState();
+      walk.use.run(walk.use.lamp);
     }
     if (code === "KeyO" && !block && walk.seated) pose(!open);
     if (code === "KeyP") {
@@ -305,6 +310,7 @@ export function start(
       tackle(scene, k);
       frame(scene, k);
       bouquet(scene, k);
+      walk.use.bind(scene);
       exterior = pond(scene, k, stock, plants, dirt);
       exterior.water.name = "pond";
       rig = lighting(scene, r);

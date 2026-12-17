@@ -1,3 +1,4 @@
+import * as T from "three";
 import { box, group, rod, oval, batch, pi, random, type P } from "../model";
 import { contact, paint, type Kit } from "../rendering/palette";
 import { deskY, center } from "../plan";
@@ -214,6 +215,13 @@ export function cabin(root: P, k: Kit) {
   box(p, trim, 1.1, 2.375, 5.583, 1.63, 0.103, 0.87, 0.006).rotation.x = 0.29;
   for (const x of [0.492, 1.708])
     rod(p, trim, [x, 1.75, 5.201], [x, 2.23, 5.795], 0.043);
+  // 合并前单独保存木板、玻璃、门框的包围盒，避免鼠标每动一次就遍历整栋小屋。
+  p.updateWorldMatrix(true, true);
+  const blockers: T.Box3[] = [];
+  p.traverse((o) => {
+    if (o instanceof T.Mesh) blockers.push(new T.Box3().setFromObject(o));
+  });
+  p.userData.blockers = blockers;
   batch(p);
 }
 export function desk(root: P, k: Kit) {

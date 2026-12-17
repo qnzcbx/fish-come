@@ -8,10 +8,11 @@ from playwright.sync_api import sync_playwright
 
 cli = argparse.ArgumentParser()
 cli.add_argument('--url', default='http://127.0.0.1:5291/')
+cli.add_argument('--mx', action='store_true',help='Windows 下请求高性能显卡')
 cli.add_argument('--smoke', action='store_true', help='production startup and drag')
 cli.add_argument('--white', action='store_true')
 cli.add_argument('--layout', action='store_true')
-cli.add_argument('--out',default='artifacts/01-B/regression')
+cli.add_argument('--out',default='artifacts/01-B-R1/regression')
 args = cli.parse_args()
 out = pathlib.Path(args.out)
 out.mkdir(parents=True, exist_ok=True)
@@ -122,7 +123,7 @@ def record(p):
     report['tests'].append('Lightweight mode and 390x844 resize')
 
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(headless=True,args=['--enable-gpu','--use-angle=d3d11'] if os.name=='nt' else [])
+    browser=pw.chromium.launch(headless=True,args=['--enable-gpu','--use-angle=d3d11']+(['--force-high-performance-gpu'] if args.mx else []) if os.name=='nt' else [])
     try:
         report['browser']='Chromium '+browser.version
         p=browser.new_page(viewport=dict(width=1440,height=810),has_touch=True)
@@ -145,6 +146,11 @@ with sync_playwright() as pw:
             p.wait_for_timeout(1200)
             p.screenshot(path=out/'production.png')
             assert p.evaluate("!window.cabin")
+            p.mouse.move(287,284)
+            p.wait_for_function("document.querySelector('button.action').textContent.includes('关闭台灯')")
+            p.mouse.click(287,284)
+            p.wait_for_function("document.querySelector('button.action').textContent.includes('打开台灯')")
+            report['tests'].append('生产构建点击灯罩关灯，开发接口未挂载')
         elif args.white:
             for i in (0,1,5,4):
                 p.evaluate('i=>cabin.view(i)',i)

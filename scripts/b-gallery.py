@@ -1,7 +1,8 @@
 """本地离线验收页，对比原始帧并按时间回放玩家中心位置。"""
 from pathlib import Path
 import json
-out=Path('artifacts/01-B')
+import os
+out=Path(os.getenv('B_OUT','artifacts/01-B'))
 route=json.loads((out/'route.json').read_text(encoding='utf8'))
 trace=[[round(row[0]),round(476+62*row[1],2),round(313+62*row[2],2)] for leg in route['legs'] for row in leg['track']]
 tabs=[
@@ -15,6 +16,11 @@ tabs=[
     ['钓位','fishing-night','fishing','夜间','白天'],['东侧小径','east'],['返程','return'],['夜间入口','moon-door'],['坐回书桌','reseated'],
     ['环屋俯瞰','overview'],['碰撞','debug'],['活动边界','debug-top']
 ]
+revision=out.name=='01-B-R1'
+if revision:
+    views={'bounds':'灌木边界','steps':'门外林缘','east':'东侧小径','west':'西侧林下','trail':'走向池塘','light':'枝梢逆光','close':'灌木近景','house':'屋外站姿','back':'入口远看','top':'外围俯瞰','return':'岸边回看','shore':'岸边钓位','window':'坐姿窗景','lamp':'夜间台灯','night':'夜间林缘','moon':'月下小屋'}
+    tabs=[[label,'before/'+name,'after/'+name,'01.B','01.B.R1'] for name,label in views.items()]
+    tabs += [['指向台灯','hover','off','关灯前','关灯后'],['锁定准星','lock'],['饵盒','tackle'],['窗把手','handle'],['窗扇','sash'],['座椅','chair'],['抽屉','drawer'],['门扇','open'],['拾取代理','picking'],['碰撞边界','boundary']]
 for row in tabs:
     for name in row[1:3]:
         assert (out/(name+'.png')).is_file(),name
@@ -65,6 +71,17 @@ for (const [title,a,b,l='R2',r='01.B'] of TABS){
 }
 buttons[0].click()
 $('#split').oninput=e=>$('figure').style.setProperty('--pos',e.target.value+'%')
+const figure=$('figure'),split=$('#split')
+function slide(e){
+ if(split.hidden)return
+ const rect=figure.getBoundingClientRect()
+ split.value=(e.clientX-rect.left)*100/rect.width
+ split.dispatchEvent(new Event('input'))
+}
+figure.style.touchAction='pan-y'
+figure.ondragstart=()=>false
+figure.onpointerdown=e=>{figure.setPointerCapture(e.pointerId);slide(e)}
+figure.onpointermove=e=>{if(figure.hasPointerCapture(e.pointerId))slide(e)}
 const track=TRACE,clock=$('#clock'),play=$('#play'),first=track[0][0]
 clock.max=track.at(-1)[0]-first
 let timer=0
@@ -85,4 +102,8 @@ play.onclick=()=>{
 }
 display()
 </script></html>"""
+if revision:
+    page=page.replace('01.B　　临水小屋','01.B.R1　　临水小屋').replace('从窗前走到水边','林缘与物件交互').replace('鱼来 · 环屋小径','鱼来 · 林缘与物件交互')
+    page=page.replace('<footer>','<footer><a href="input.json">鼠标与触屏</a>　<a href="bench-xe.json">分项计时</a>　')
+    page=page.replace('<h1>林缘与物件交互</h1>','<h1>林缘与物件交互</h1><p>拖动图片或下方滑块查看同机位变化。点画面上方的版本名可打开原图。</p>')
 (out/'compare.html').write_text(page.replace('TABS',json.dumps(tabs,ensure_ascii=False)).replace('TRACE',json.dumps(trace)),encoding='utf8')

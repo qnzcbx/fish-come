@@ -1,3 +1,4 @@
+import { sectors } from "../sectors";
 import { trees } from "../../walk/site";
 import * as T from "three";
 import { group, random, tau } from "../../model";
@@ -153,13 +154,26 @@ export function forest(
       plant(off, hill(off, z + 1), z + 1, h * 0.46, species % 3);
     }
   }
-  for (let i = 0; i < 78; i++) {
-    const a = r() * Math.PI,
-      x = 3 + Math.cos(a) * (15 + r() * 6),
-      z = 4 + Math.sin(a) * (10 + r() * 5);
-    plant(x, terrain(x, z), z, 4 + r() * 5, r() < 0.55 ? 1 : 0);
+  // 屋后疏林分散在几处林窗两侧，树脚随地势起伏，避免在屋后排成一圈。
+  for (let i = 0; i < 165; i++) {
+    const x = 3 + (r() - 0.5) * 47,
+      z = r() * 19 - 1.6;
+    const side = Math.abs(x - 2);
+    if (side < 10.6 && z < 12.6) continue;
+    const grove =
+      0.56 * Math.sin(x * 0.61 + z * 0.27) +
+      0.43 * Math.cos(z * 0.7 - x * 0.52);
+    if (grove < -0.29 && r() < 0.78) continue;
+    const h = (2.18 + r() * 4.7 + grove) * (z < 14 && side < 14 ? 0.68 : 1);
+    plant(x, terrain(x, z) - 0.08, z, h, r() < 0.22 ? 3 : r() < 0.5 ? 1 : 0);
+  }
+  // 在取完落叶种子后拆分树组，以免打乱采样顺序。
+  function partition() {
+    for (const m of [...woodland.children])
+      if (m instanceof T.InstancedMesh && m !== stand) sectors(m, 7);
   }
   return {
+    partition,
     time: skin.time,
     setNight(night: boolean) {
       leaves.color.set(night ? 0x344864 : 0xffffff);

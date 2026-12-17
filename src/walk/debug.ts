@@ -106,6 +106,26 @@ export function wires(scene: T.Scene, walk: ReturnType<typeof walker>) {
       point(x, y - 0.23, z);
       point(x, y + 0.23, z);
     }
+    color.set(0x52ceff);
+    for (const box of walk.use.picker?.groups.values() ?? []) {
+      const a = box.min,
+        b = box.max;
+      for (const x of [a.x, b.x])
+        for (const y of [a.y, b.y]) {
+          point(x, y, a.z);
+          point(x, y, b.z);
+        }
+      for (const z of [a.z, b.z]) {
+        for (const y of [a.y, b.y]) {
+          point(a.x, y, z);
+          point(b.x, y, z);
+        }
+        for (const x of [a.x, b.x]) {
+          point(x, a.y, z);
+          point(x, b.y, z);
+        }
+      }
+    }
     g.setDrawRange(0, n);
     positions.needsUpdate = colors.needsUpdate = true;
   }

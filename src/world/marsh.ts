@@ -1,3 +1,4 @@
+import { sectors } from "./sectors";
 import { pathDist } from "../walk/site";
 import { flowers } from "../objects/blossoms";
 import * as T from "three";
@@ -374,6 +375,9 @@ export function marsh(
   }
   const fine = blade.index!,
     coarse = new T.Uint16BufferAttribute([0, 4, 1, 4, 5, 1], 1);
+  const grassBatch = batches.find((o) => o.name === "grass")!;
+  batches.splice(batches.indexOf(grassBatch), 1);
+  sectors(grassBatch, 5);
   const fullCounts = batches.map((o) => o.count);
   return {
     quality(high: boolean) {

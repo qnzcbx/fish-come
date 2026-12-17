@@ -201,15 +201,10 @@ try {
         +((i - a + 1) * scale).toFixed(2),
       ]);
     }
-  mkdirSync("artifacts/01-B", { recursive: true });
-  writeFileSync(
-    "artifacts/01-B/collision.json",
-    JSON.stringify(summary, null, 2),
-  );
-  writeFileSync(
-    "artifacts/01-B/plan.json",
-    JSON.stringify({ site, parts, runs }),
-  );
+  const output = process.env.B_OUT ?? "artifacts/01-B";
+  mkdirSync(output, { recursive: true });
+  writeFileSync(output + "/collision.json", JSON.stringify(summary, null, 2));
+  writeFileSync(output + "/plan.json", JSON.stringify({ site, parts, runs }));
 } finally {
   await server.close();
 }

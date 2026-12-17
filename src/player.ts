@@ -1,3 +1,4 @@
+import { gestures } from "./walk/gesture";
 import * as T from "three";
 import { walker } from "./walk/walker";
 import type { Kind } from "./walk/interactions";
@@ -37,56 +38,19 @@ export function controller(
     },
     options,
   );
-  el.addEventListener(
-    "dblclick",
-    () => {
-      if (!locked()) el.requestPointerLock?.()?.catch(() => {});
-    },
-    options,
-  );
-  let free = false,
-    pointer = -1,
-    x = 0,
-    y = 0;
+  let free = false;
   cam.rotation.order = "YXZ";
-  el.addEventListener(
-    "pointerdown",
-    (e) => {
-      if (pointer !== -1 || locked()) return;
-      pointer = e.pointerId;
-      x = e.clientX;
-      y = e.clientY;
-      el.setPointerCapture(pointer);
-    },
-    options,
-  );
-  el.addEventListener(
-    "pointermove",
-    (e) => {
-      if ((!locked() && e.pointerId !== pointer) || walk.busy) return;
-      const scale = (cam.fov * Math.PI) / 180 / el.clientHeight;
-      cam.rotation.y -= (locked() ? e.movementX : e.clientX - x) * scale;
-      cam.rotation.x = T.MathUtils.clamp(
-        cam.rotation.x - (locked() ? e.movementY : e.clientY - y) * scale,
-        -1.53,
-        1.53,
-      );
-      x = e.clientX;
-      y = e.clientY;
-    },
-    options,
-  );
-  el.addEventListener("lostpointercapture", () => (pointer = -1), options);
+  const gesture = gestures(el, cam, walk, () => !free && !block, abort.signal);
   window.addEventListener(
     "keydown",
     (e) => {
       if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
         keys.add(e.code);
-        if (e.code === "KeyE" && !free && !block) walk.act();
-        if (e.code === "KeyM") {
-          if (locked()) unlock();
-          else el.requestPointerLock?.()?.catch(() => {});
+        if (e.code === "KeyE" && !free && !block) {
+          gesture.cancelClick();
+          walk.act();
         }
+        if (e.code === "KeyM") gesture.lock();
         if (e.code === "KeyH") unlock();
         key(e.code);
       }
@@ -112,6 +76,7 @@ export function controller(
       return free;
     },
     toggle() {
+      gesture.clear();
       if (walk.busy) return;
       if (!free) save();
       else {
@@ -123,6 +88,7 @@ export function controller(
       free = !free;
     },
     preset(i: number) {
+      gesture.clear();
       const [x, y, z, a, b, c, f] = views[i];
       if (!i) walk.reset();
       else if (!free) {
@@ -138,12 +104,15 @@ export function controller(
     tick(dt: number) {
       const axis = (a: string, b: string) =>
         Number(keys.has(a)) - Number(keys.has(b));
-      walk.tick(
+      gesture.update();
+      const aimed = walk.tick(
         dt,
         axis("KeyD", "KeyA") + axisX,
         axis("KeyS", "KeyW") + axisZ,
         free || block,
       );
+      el.classList.toggle("aimed", !!aimed);
+      el.classList.toggle("locked", locked() && !free && !block);
       if (!free || !keys.size) return;
       vector
         .set(axis("KeyD", "KeyA"), 0, axis("KeyS", "KeyW"))

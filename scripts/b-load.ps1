@@ -1,6 +1,6 @@
 # 每次保留两块 GPU 的 3D 引擎占用，按进程区分验收浏览器与其他程序。
-param([int]$Samples=180,[string]$Name='load')
-$target=Join-Path $PSScriptRoot "../artifacts/01-B/$Name.csv"
+param([int]$Samples=180,[string]$Name='load',[string]$Folder='01-B',[int]$Interval=3)
+$target=Join-Path $PSScriptRoot "../artifacts/$Folder/$Name.csv"
 for ($i=0;$i -lt $Samples;$i++){
   $time=[DateTimeOffset]::Now.ToUnixTimeMilliseconds()
   $engines=Get-CimInstance Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine
@@ -14,5 +14,5 @@ for ($i=0;$i -lt $Samples;$i++){
   }
   if(!$rows){$rows=[PSCustomObject]@{ms=$time;card='';id=0;name='idle';percent=0}}
   $rows|Export-Csv -LiteralPath $target -Append -Encoding UTF8
-  Start-Sleep -Seconds 3
+  Start-Sleep -Seconds $Interval
 }

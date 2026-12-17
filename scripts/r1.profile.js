@@ -1,5 +1,5 @@
 // 仅由 Playwright 注入，正式渲染器不挂载分析代码。
-async ({ refresh }) => {
+async ({ refresh, groups = ["near", "woods"] }) => {
   const { r, scene, cam, T, exterior } = window.measure,
     gl = r.getContext();
   const ext = gl.getExtension("EXT_disjoint_timer_query_webgl2");
@@ -76,7 +76,7 @@ async ({ refresh }) => {
       textureBytes +=
         t.image.width * t.image.height * 4 * (t.generateMipmaps ? 4 / 3 : 1);
     }
-    if (o.material.alphaTest > 0 && ["woods", "near"].includes(k))
+    if (o.material.alphaTest > 0 && groups.includes(k))
       alpha.push(o);
   });
   const orig = r.renderBufferDirect,
@@ -154,7 +154,7 @@ async ({ refresh }) => {
   // 关闭深度测试进行加法混合，估计裁切前后的像素覆盖上界。
   const coverage = {};
   if (!refresh)
-    for (const k of ["near", "woods"]) {
+    for (const k of groups) {
       const s = new T.Scene(),
         list = [];
       for (const o of alpha.filter((o) => classify(o) === k)) {

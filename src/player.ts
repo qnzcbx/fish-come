@@ -33,20 +33,28 @@ export function controller(
   hint.addEventListener(
     "click",
     () => {
-      if (!free && !block) walk.act();
+      if (!free && !block && !suspended) walk.act();
       hint.blur();
     },
     options,
   );
-  let free = false;
+  let free = false,
+    suspended = false;
   cam.rotation.order = "YXZ";
-  const gesture = gestures(el, cam, walk, () => !free && !block, abort.signal);
+  const gesture = gestures(
+    el,
+    cam,
+    walk,
+    () => !free && !block && !suspended,
+    abort.signal,
+    () => suspended,
+  );
   window.addEventListener(
     "keydown",
     (e) => {
       if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
         keys.add(e.code);
-        if (e.code === "KeyE" && !free && !block) {
+        if (e.code === "KeyE" && !free && !block && !suspended) {
           gesture.cancelClick();
           walk.act();
         }
@@ -68,6 +76,11 @@ export function controller(
   );
   return {
     walk,
+    suspend(value: boolean) {
+      suspended = value;
+      gesture.clear();
+      if (value) walk.stop();
+    },
     axes(x: number, z: number) {
       axisX = x;
       axisZ = z;
@@ -109,10 +122,10 @@ export function controller(
         dt,
         axis("KeyD", "KeyA") + axisX,
         axis("KeyS", "KeyW") + axisZ,
-        free || block,
+        free || block || suspended,
       );
       el.classList.toggle("aimed", !!aimed);
-      el.classList.toggle("locked", locked() && !free && !block);
+      el.classList.toggle("locked", locked() && !free && !block && !suspended);
       if (!free || !keys.size) return;
       vector
         .set(axis("KeyD", "KeyA"), 0, axis("KeyS", "KeyW"))

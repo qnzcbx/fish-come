@@ -136,5 +136,33 @@ export function picking(
     }
     return record.item;
   }
-  return { pick, sync, groups };
+  // 将手臂扫过的三个区域投到世界空间，复用室内拾取包围盒作动作前净空检查。
+  const spaces = [
+    new T.Box3(
+      new T.Vector3(-0.32, -0.38, -0.31),
+      new T.Vector3(-0.12, -0.04, 0.03),
+    ),
+    new T.Box3(
+      new T.Vector3(-0.2, -0.34, -0.345),
+      new T.Vector3(0.07, 0.056, -0.12),
+    ),
+    new T.Box3(
+      new T.Vector3(-0.055, -0.33, -0.423),
+      new T.Vector3(0.227, 0.09, -0.17),
+    ),
+  ];
+  const sweep = new T.Box3();
+  function blocked(seated: boolean) {
+    camera.updateMatrixWorld();
+    for (const box of spaces) {
+      sweep.copy(box).applyMatrix4(camera.matrixWorld);
+      for (const wall of walls) if (sweep.intersectsBox(wall)) return true;
+      for (const [mesh, b] of bounds) {
+        if (seated && owners.get(mesh)?.kind === "chair") continue;
+        if (sweep.intersectsBox(b)) return true;
+      }
+    }
+    return false;
+  }
+  return { pick, sync, groups, blocked };
 }

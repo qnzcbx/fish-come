@@ -94,7 +94,7 @@ export function interactions(
     return item ?? (!point && seated ? chair : undefined);
   }
   const events: { id: string; action: string; stage: Stage }[] = [];
-  function notify(item: Target, action: string, stage: Stage) {
+  function notify(item: Pick<Target, "id">, action: string, stage: Stage) {
     const detail = { id: item.id, action, stage };
     events.push(detail);
     if (events.length > 48) events.shift();

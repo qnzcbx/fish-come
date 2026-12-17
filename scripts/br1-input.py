@@ -1,6 +1,6 @@
 """普通鼠标、指针锁定、键盘和触屏复用一组物件。测试只用实际输入触发动作。"""
 import os
-os.environ['B_OUT']='artifacts/01-B-R1'
+os.environ.setdefault('B_OUT','artifacts/01-B-R1')
 from b_common import p,go,settle,shot,pose,save,finish
 log={'gpu':go(),'checks':[]}
 def note(name):

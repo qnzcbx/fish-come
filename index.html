@@ -55,6 +55,37 @@
         padding: 6px;
         cursor: pointer;
       }
+      .watch,
+      .notice:not(:empty) {
+        position: fixed;
+        top: max(18px, env(safe-area-inset-top));
+        right: max(20px, env(safe-area-inset-right));
+        color: #fff9e8;
+        background: #17231f55;
+        border: 1px solid #fff4d82b;
+        border-radius: 50%;
+        width: 44px;
+        height: 44px;
+        filter: drop-shadow(0 1px 3px #1d1a1799);
+      }
+      .watch svg {
+        display: block;
+        margin: auto;
+      }
+      .watch:hover,
+      .watch:focus-visible,
+      .watch[aria-pressed="true"] {
+        background: #17231fbb;
+      }
+      .notice:not(:empty) {
+        top: 72px;
+        border-radius: 20px;
+        padding: 8px 14px;
+        width: auto;
+        height: auto;
+        background: #17231fcc;
+        font: 14px system-ui;
+      }
       .action {
         position: fixed;
         bottom: max(5vh, env(safe-area-inset-bottom));

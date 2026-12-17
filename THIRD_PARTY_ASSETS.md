@@ -1,6 +1,6 @@
-# 《鱼来》植被来源与许可
+# 《鱼来》资产来源与许可
 
-以下覆盖 01-A-R1 树木、01-A-R2 植被和 01-B 自然地表。生产入口只加载 `public/assets/vegetation/`，实验入口另读 `experiments/assets/`。原有工程自制的 surfaces 仍保留。清单中的 CC0 条目可用于商业游戏、修改与随包再分发，保留来源便于核验。授权只针对相应资产，不涵盖网站、标志或其他用户作品。详见 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)、[Poly Haven 许可](https://polyhaven.com/license) 和 [ambientCG 许可](https://docs.ambientcg.com/license/)。
+以下植被部分覆盖 01-A-R1 树木、01-A-R2 植被和 01-B 自然地表。正式场景的植被只加载 `public/assets/vegetation/`，实验入口另读 `experiments/assets/`。原有工程自制的 surfaces 仍保留。清单中的 CC0 条目可用于商业游戏、修改与随包再分发，保留来源便于核验。授权只针对相应资产，不涵盖网站、标志或其他用户作品。详见 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)、[Poly Haven 许可](https://polyhaven.com/license) 和 [ambientCG 许可](https://docs.ambientcg.com/license/)。
 
 ## 生产资产
 
@@ -58,3 +58,16 @@ tevy 文件来自各来源页后缀 `/v1/lod0.glb`。实验页通过 Three.js �
 ## 仅供算法研究
 
 [tree-gen](https://github.com/friggog/tree-gen)、[Sapling](https://projects.blender.org/extensions/add_curve_sapling) 及 [Modular Tree](https://extensions.blender.org/add-ons/modular-tree/) 均未引入源代码、插件或生成资产。不得将插件许可直接当作自带图库的授权。
+
+## 02.A 手部
+
+[离线加工](scripts/hand-bake.py)校验原件 SHA-256。[实测清单](artifacts/02-A/sources.json)记录源文件尺寸、摘要、骨骼和几何统计。原件留在本机 .cache/hands，发布文件在 public/assets/hands。游戏只请求 arm.bin，独立实验室还请求 study.bin 和 study.png。
+
+| 资源 | 来源与许可 | 处理 |
+|---|---|---|
+| arm.bin | [MakeHuman 社区核心资产](https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data)，Data Collection AB、Joel Palmius、Jonas Hauquier 等，CC0 1.0 | 取 3dobjs/base.obj、rigs/default.mhskel 和 rigs/default_weights.mhw 的左手及部分前臂。提取绑定关节和权重，曲面细分，添加肌腱、褶线和甲床颜色，重做扭转区。右手以镜像复用。|
+| study.bin、study.png | para 的 [FPS Arms (rigged only)](https://opengameart.org/content/fps-arms-rigged-only)，[原始压缩包](https://opengameart.org/sites/default/files/fps%20arms.7z)，条目标注 CC0 | [FBX 读取](scripts/hand-fbx.mjs)提取左侧皮肤、关节、权重与 UV，并转换到同一腕部接口。new_diff.png 原样改名。未打包作者的动作、工程文件及 FBX。|
+
+[MakeHuman / MPFB 许可说明](https://static.makehumancommunity.org/about/license.html)明确区分 MakeHuman 的 AGPL 代码、MPFB 的 GPL 代码与 CC0 核心资产。[生成物和附加素材说明](https://static.makehumancommunity.org/mpfb/faq/can_i_sell_models.html)要求分别核对第三方素材。本工程仅加工以上 CC0 图形数据，允许商业使用、修改和再分发，未引入生成工具代码或社区附加模型。
+
+[MPFB2](https://github.com/makehumancommunity/mpfb2/tree/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data)、[WRAD ARMS](https://github.com/wwwriks/wrad-arms/tree/f3987244176c33d2c20d4f9e139980af12684d87)（CC0）、[WebXR Generic Hand](https://github.com/immersive-web/webxr-input-profiles/tree/f4992299601614adbfefd398dc8e281556bb7444/packages/assets/profiles/generic-hand)（[包内 MIT 声明](https://github.com/immersive-web/webxr-input-profiles/blob/f4992299601614adbfefd398dc8e281556bb7444/packages/assets/LICENSE.md)）只做离线分析，未分发。衣袖、织物纹理、表壳、皮带、表盘图案和指针由项目自制，表盘文字用设备字体绘制，未随包分发字体。

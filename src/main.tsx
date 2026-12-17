@@ -5,6 +5,8 @@ function App() {
   const canvas = useRef<HTMLCanvasElement>(null),
     panel = useRef<HTMLElement>(null),
     stats = useRef<HTMLDivElement>(null);
+  const watch = useRef<HTMLButtonElement>(null),
+    notice = useRef<HTMLSpanElement>(null);
   const hint = useRef<HTMLButtonElement>(null);
   const [error, fail] = useState("");
   useEffect(() => {
@@ -14,6 +16,8 @@ function App() {
         panel.current!,
         stats.current!,
         hint.current!,
+        watch.current!,
+        notice.current!,
         fail,
       );
     } catch (e) {
@@ -30,6 +34,30 @@ function App() {
       )}
       <span className="reticle" aria-hidden="true" />
       <button className="action" hidden ref={hint} />
+      <button
+        ref={watch}
+        className="watch"
+        hidden
+        title="查看腕表 · T"
+        aria-label="查看腕表 · T"
+        aria-pressed="false"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="25"
+          height="25"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="7.2" />
+          <path d="M7.7 6.2 8.6 1.5h6.8l.9 4.7m0 11.6-.9 4.7H8.6l-.9-4.7M12 8v4l2.7 1.6M21 11v2" />
+        </svg>
+      </button>
+      <span className="notice" ref={notice} role="status" />
       <aside hidden ref={panel}>
         <div ref={stats} />
         {[
@@ -47,7 +75,9 @@ function App() {
             {label}
           </button>
         ))}
-        <div>点击物件　拖动环视　M 锁定鼠标　E 交互　WASD 行走　自由模式 Q/E 升降</div>
+        <div>
+          点击物件　拖动环视　M 锁定鼠标　E 交互　WASD 行走　自由模式 Q/E 升降
+        </div>
       </aside>
       {error && (
         <aside role="alert">

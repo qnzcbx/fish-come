@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>鱼来 · 手部实验室</title>
+  </head>
+  <body>
+    <main>
+      <canvas aria-label="手部模型"></canvas>
+      <header>鱼来　 /　 手部实验室</header>
+      <div id="info"></div>
+    </main>
+    <aside>
+      <small>01　标本</small
+      ><select id="asset">
+        <option>MakeHuman　·　精修</option>
+        <option>FPS Arms　·　原始拓扑</option>
+      </select>
+      <div class="row">
+        <button id="left">左手</button><button id="right">右手</button>
+      </div>
+      <small>02　动作</small
+      ><select id="pose"></select>
+      <div class="row">
+        <button id="play">播放</button
+        ><input
+          id="time"
+          aria-label="动作进度"
+          type="range"
+          min="0"
+          max="1000"
+          value="1000"
+        />
+      </div>
+      <small>03　观察角度</small>
+      <div id="angles"></div>
+      <small>04　光线和结构</small
+      ><select id="light">
+        <option>窗边顺光</option>
+        <option>林间逆光</option>
+        <option>室内暖光</option>
+      </select>
+      <div class="row">
+        <button id="bones">显示骨骼</button
+        ><button id="weight">蒙皮权重</button>
+      </div>
+      <select id="joint" aria-label="关节"></select>
+      <label id="jointLabel">关节微调　0°</label
+      ><input
+        id="angle"
+        aria-labelledby="jointLabel"
+        type="range"
+        min="-10"
+        max="40"
+        value="0"
+      />
+      <footer>拖动旋转　滚轮缩放　右键平移</footer>
+    </aside>
+    <script type="module" src="/src/hands/lab.ts"></script>
+  </body>
+</html>

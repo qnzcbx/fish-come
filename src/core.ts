@@ -1,4 +1,5 @@
 import * as T from "three";
+import { watchAction } from "./hands/action";
 import { tea } from "./objects/tea";
 import { lamp } from "./objects/lamp";
 import { journal } from "./objects/journal";
@@ -25,6 +26,8 @@ export function start(
   panel: HTMLElement,
   stats: HTMLElement,
   hint: HTMLButtonElement,
+  watchButton: HTMLButtonElement,
+  notice: HTMLElement,
   fail: (msg: string) => void,
 ) {
   const r = new T.WebGLRenderer({ canvas, antialias: true });
@@ -54,6 +57,13 @@ export function start(
     ticks = 0,
     shadows = 0;
   const walk = control.walk;
+  const watch = watchAction(
+    cam,
+    control,
+    watchButton,
+    notice,
+    () => ready && !block,
+  );
   // Future Web Audio sources can follow this transform. Do not start an AudioContext on load.
   cam.add(Object.assign(new T.Object3D(), { name: "listener-anchor" }));
   scene.add(cam);
@@ -109,6 +119,16 @@ export function start(
   }
   function command(code: string) {
     if (!ready) return;
+    if (code === "KeyT") return watch.toggle();
+    if (code === "Escape") return watch.cancel();
+    if (watch.active()) {
+      if (
+        code === "KeyR" ||
+        (dev && (code === "KeyF" || /^Digit[1-9]$/.test(code)))
+      )
+        watch.cancel(true);
+      else if (code === "KeyO") return;
+    }
     if (code === "KeyR" && (dev || walk.seated)) control.preset(0);
     if (code === "KeyG" && exterior) exterior.fall.toggle();
     if (code === "KeyC" && dev && !block) {
@@ -185,6 +205,7 @@ export function start(
     control.tick(dt);
     cpu += performance.now() - start;
     ticks++;
+    watch.tick(dt, night);
     overlay?.update();
     if (r.shadowMap.needsUpdate) shadows++;
     last = t;
@@ -233,12 +254,14 @@ export function start(
   }
   const roof: T.Object3D[] = [];
   const debug = {
+    watch,
     walk,
     site,
     fixed,
     control,
     inspect: dev ? () => ({ scene, cam, r, T, exterior }) : undefined,
     view(i: number, n = false, l = true, opened = false) {
+      watch.cancel(true);
       control.preset(i);
       night = n;
       on = l;
@@ -323,6 +346,7 @@ export function start(
       if (o.name === "pitch") roof.push(o);
     });
     ready = true;
+    if (!block) watch.prepare();
     if (dev) Object.assign(window, { cabin: debug });
 
     r.setAnimationLoop(tick);
@@ -336,6 +360,7 @@ export function start(
     ready = false;
     r.setAnimationLoop(null);
     overlay?.dispose();
+    watch.dispose();
     control.dispose();
     if (dev) Reflect.deleteProperty(window, "cabin");
     panel.removeEventListener("click", click);

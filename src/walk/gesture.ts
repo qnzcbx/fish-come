@@ -7,6 +7,7 @@ export function gestures(
   walk: ReturnType<typeof walker>,
   enabled: () => boolean,
   signal: AbortSignal,
+  suspended: () => boolean,
 ) {
   const opts = { signal },
     center = new T.Vector2(),
@@ -41,7 +42,7 @@ export function gestures(
     );
   }
   function turn(dx: number, dy: number) {
-    if (walk.busy) return;
+    if (walk.busy || suspended()) return;
     const scale = (cam.fov * Math.PI) / 180 / el.clientHeight;
     cam.rotation.y -= dx * scale;
     cam.rotation.x = T.MathUtils.clamp(

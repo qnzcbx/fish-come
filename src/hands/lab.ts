@@ -1,0 +1,324 @@
+import * as T from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { createArm, poses, limits, type Arm } from "./rig";
+import { watch } from "./watch";
+import { sleeve } from "./sleeve";
+import "./lab.css";
+
+const canvas = document.querySelector("canvas")!;
+const el = (id: string) => document.getElementById(id)!;
+const select = (id: string) => el(id) as HTMLSelectElement;
+const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
+renderer.toneMapping = T.ACESFilmicToneMapping;
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+const scene = new T.Scene(),
+  cam = new T.PerspectiveCamera(32, 1, 0.001, 4);
+const ctl = new OrbitControls(cam, canvas);
+ctl.minDistance = 0.032;
+ctl.maxDistance = 1.8;
+const gen = new T.PMREMGenerator(renderer),
+  room = new RoomEnvironment(),
+  env = gen.fromScene(room);
+scene.environment = env.texture;
+scene.environmentIntensity = 0.34;
+gen.dispose();
+room.dispose();
+const key = new T.DirectionalLight(),
+  fill = new T.HemisphereLight(0xe9efff, 0xffdbc0, 0.68);
+scene.add(key, fill);
+const angles = [
+  "手背",
+  "掌心",
+  "侧面",
+  "前臂",
+  "第一人称",
+  "袖口",
+  "表带",
+  "表盘",
+  "表背",
+  "表冠",
+];
+let right = false,
+  view = 0,
+  playing = false,
+  weight = false,
+  debug = false,
+  arm: Arm;
+const angle = el("angle") as HTMLInputElement;
+const time = el("time") as HTMLInputElement;
+const add = (id: string, s: string) => select(id).add(new Option(s));
+poses.forEach((s) => add("pose", s));
+async function init() {
+  const arms = await Promise.all([createArm(), createArm(true)]);
+  arms.forEach(sleeve);
+  const display = watch();
+  const watches = arms.map((a) => {
+    const w = watch();
+    a.socket.add(w.root);
+    return w;
+  });
+  display.root.scale.setScalar(0.001);
+  scene.add(display.root);
+  const helpers = arms.map((a) => {
+    scene.add(a.root);
+    const sk = new T.SkeletonHelper(a.upper);
+    (sk.material as T.Material).depthTest = false;
+    sk.renderOrder = 5;
+    scene.add(sk);
+    const axes = new T.AxesHelper(36);
+    axes.material.depthTest = false;
+    axes.renderOrder = 6;
+    a.socket.add(axes);
+    return {
+      sk,
+      axes,
+      colors: a.skin.geometry.getAttribute("color").array.slice(),
+      mat: a.skin.material,
+    };
+  });
+  const heat = new T.MeshBasicMaterial({ vertexColors: true });
+  const labels = [
+    "前臂",
+    "旋转 Ⅰ",
+    "旋转 Ⅱ",
+    "旋转 Ⅲ",
+    "腕",
+    "第二掌骨",
+    "第三掌骨",
+    "第四掌骨",
+    "第五掌骨",
+    ...["拇指", "食指", "中指", "无名指", "小指"].flatMap((s) =>
+      [1, 2, 3].map((n) => s + " " + n),
+    ),
+    "上臂",
+  ];
+  arms[0].bones.forEach((b, i) => add("joint", labels[i] + " · " + b.name));
+  select("joint").selectedIndex = 12;
+  function inspect() {
+    for (const [i, a] of arms.entries()) {
+      const h = helpers[i];
+      h.sk.visible = h.axes.visible = debug && arm === a && view < 7;
+      (a.skin as T.Mesh).material = weight ? heat : h.mat;
+      const g = a.skin.geometry;
+      const color = g.getAttribute("color") as T.BufferAttribute;
+      if (!weight) {
+        color.copyArray(h.colors);
+        color.needsUpdate = true;
+        continue;
+      }
+      const idx = g.getAttribute("skinIndex"),
+        w = g.getAttribute("skinWeight");
+      for (let j = 0; j < idx.count; j++) {
+        let value = 0;
+        for (let m = 0; m < 4; m++)
+          if (idx.getComponent(j, m) === select("joint").selectedIndex)
+            value += w.getComponent(j, m);
+        color.setXYZ(j, value, 0.08 + value * 0.42, 0.22 * (1 - value));
+      }
+      color.needsUpdate = true;
+    }
+  }
+  function update() {
+    arm = arms[select("asset").selectedIndex];
+    const pose = select("pose").selectedIndex;
+    display.root.visible = view >= 7;
+    for (const a of arms) {
+      a.root.visible = a === arm && view < 7;
+      a.root.scale.x = right ? -0.001 : 0.001;
+    }
+    for (const w of watches) w.root.visible = !right && view >= 3;
+    arm.pose(pose, +time.value / 1000);
+    const b = select("joint").selectedIndex;
+    if (b < 4) arm.bones[b].rotateX((+angle.value * Math.PI) / 180);
+    else arm.bones[b].rotateY((+angle.value * Math.PI) / 180);
+    el("jointLabel").textContent = "关节微调　" + angle.value + "°";
+  }
+  function frame(i = view) {
+    view = i;
+    if (i === 4) select("pose").selectedIndex = 8;
+    else if (select("pose").selectedIndex === 8)
+      select("pose").selectedIndex = 0;
+    update();
+    inspect();
+    const s = right && view < 7 ? -1 : 1;
+    const flex = select("pose").selectedIndex === 3;
+    const distance = flex ? 450 : 322;
+    const [x, y, z, dx, dy, dz] = [
+      [72, 0, -20, 0, 0, 295],
+      [72, 0, -20, 0, 0, -296],
+      [65, 0, -20, 0, -distance, 0],
+      [-60, 0, 0, 0, -290, 540],
+      [0, 0, -300, 0, 0, 300],
+      [-105, 0, -3, 38, -126, 234],
+      [-42, 0, 0, 85, -94, 100],
+      [0, 0, 10, 0, 0, 157],
+      [0, 0, 0, 44, 14, -161],
+      [0, 0, 0, 126, 22, 85],
+    ][i];
+    cam.fov = i === 4 ? 51 : 32;
+    cam.updateProjectionMatrix();
+    ctl.target.set(x * s, y, z).multiplyScalar(0.001);
+    cam.position
+      .set(dx * s, dy, dz)
+      .multiplyScalar(0.001)
+      .add(ctl.target);
+    ctl.update();
+    el("left").classList.toggle("on", !right);
+    el("right").classList.toggle("on", right);
+    el("weight").classList.toggle("on", weight);
+    el("bones").classList.toggle("on", debug);
+    Array.from(el("angles").children).forEach((b, j) =>
+      b.classList.toggle("on", j === i),
+    );
+  }
+  angles.forEach((s, i) => {
+    const b = document.createElement("button");
+    b.textContent = s;
+    b.onclick = () => frame(i);
+    el("angles").append(b);
+  });
+  function light() {
+    const i = select("light").selectedIndex;
+    key.position.set(-2, 3, i === 1 ? -5 : 5);
+    key.color.set(i === 2 ? 0xffbc7e : 0xfff6e9);
+    key.intensity = i === 1 ? 5 : 2.25;
+    fill.intensity = i === 2 ? 0.26 : 0.68;
+  }
+  select("light").onchange = light;
+  light();
+  el("left").onclick = () => {
+    right = false;
+    frame();
+  };
+  el("right").onclick = () => {
+    right = true;
+    frame();
+  };
+  el("asset").onchange = () => frame();
+  el("pose").onchange = () =>
+    frame(select("pose").selectedIndex === 8 ? 4 : view >= 4 ? 0 : view);
+  angle.oninput = update;
+  el("joint").onchange = () => {
+    const [min, max] = limits(select("joint").selectedIndex);
+    angle.min = String(min);
+    angle.max = String(max);
+    angle.value = "0";
+    update();
+    weight = true;
+    inspect();
+    el("weight").classList.add("on");
+  };
+  el("weight").onclick = () => {
+    weight = !weight;
+    inspect();
+    el("weight").classList.toggle("on", weight);
+  };
+  el("bones").onclick = () => {
+    debug = !debug;
+    inspect();
+    el("bones").classList.toggle("on", debug);
+  };
+  let direction = 1;
+  function play(on: boolean) {
+    playing = on;
+    el("play").textContent = on ? "暂停" : "播放";
+  }
+  el("play").onclick = () => {
+    if (+time.value === 1000) {
+      direction = 1;
+      time.value = "0";
+    }
+    play(!playing);
+  };
+  time.oninput = () => {
+    play(false);
+    update();
+  };
+  function resize() {
+    cam.aspect = canvas.clientWidth / canvas.clientHeight;
+    cam.updateProjectionMatrix();
+    renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+  }
+  const obs = new ResizeObserver(resize);
+  obs.observe(canvas);
+  resize();
+  frame();
+  let last = 0,
+    count = 0;
+  function tick(t: number) {
+    if (playing) {
+      const x = +time.value + direction * Math.min(70, t - last) * 0.82;
+      time.value = String(x);
+      if (x >= 1000 || x <= 0) direction *= -1;
+      update();
+    }
+    last = t;
+    ctl.update();
+    if (view >= 7) display.clock.sync();
+    else if (view >= 3 && !right) watches[arms.indexOf(arm)].clock.sync();
+    renderer.render(scene, cam);
+    const r = renderer.info;
+    const info =
+      r.render.triangles.toLocaleString() +
+      " 面　" +
+      (view >= 7 ? 0 : arm.bones.length) +
+      " 骨　" +
+      r.render.calls +
+      " 次绘制　" +
+      (view < 7 && (right || view < 3) && arm === arms[0]
+        ? "128²"
+        : "1024² + 128²") +
+      " 纹理";
+    if (el("info").textContent !== info) el("info").textContent = info;
+    canvas.dataset.frame = String(++count);
+  }
+  renderer.setAnimationLoop(tick);
+  if (import.meta.env.DEV)
+    Object.assign(window, {
+      lab: {
+        arms,
+        scene,
+        cam,
+        renderer,
+        ctl,
+        frame,
+        display,
+        watches,
+        get arm() {
+          return arm;
+        },
+      },
+    });
+  window.addEventListener("pagehide", (e) => {
+    if (e.persisted) return;
+    renderer.setAnimationLoop(null);
+    obs.disconnect();
+    ctl.dispose();
+    for (const h of helpers) {
+      h.sk.dispose();
+      h.axes.dispose();
+      h.mat.map?.dispose();
+      h.mat.bumpMap?.dispose();
+      h.mat.dispose();
+    }
+    for (const a of arms) a.skeleton.dispose();
+    scene.traverse((o) => {
+      if (o instanceof T.Mesh) {
+        o.geometry.dispose();
+        for (const m of [o.material].flat()) {
+          for (const tex of Object.values(m))
+            if (tex instanceof T.Texture) tex.dispose();
+          m.dispose();
+        }
+      }
+    });
+    heat.dispose();
+    env.dispose();
+    renderer.dispose();
+  });
+}
+init().catch((e) => {
+  el("info").textContent = String(e);
+  console.error(e);
+});

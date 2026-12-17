@@ -144,6 +144,9 @@ export function walker(
   });
   return {
     use,
+    stop() {
+      velocity.set(0, 0);
+    },
     p,
     reset,
     tick,

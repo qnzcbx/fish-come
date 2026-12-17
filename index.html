@@ -104,7 +104,8 @@
         background: #17231fcc;
         font: 14px system-ui;
       }
-      .action {
+      .action,
+      .tea-actions button {
         position: fixed;
         bottom: max(5vh, env(safe-area-inset-bottom));
         left: 50%;
@@ -117,6 +118,22 @@
         font: 14px system-ui;
         letter-spacing: 1px;
       }
+      .tea-actions:not([hidden]) {
+        display: flex;
+        position: fixed;
+        bottom: max(5vh, env(safe-area-inset-bottom));
+        left: 50%;
+        transform: translateX(-50%);
+        gap: 8px;
+        white-space: nowrap;
+      }
+      .tea-actions button {
+        position: static;
+        transform: none;
+        cursor: pointer;
+      }
+      .tea-actions button:hover,
+      .tea-actions button:focus-visible,
       .action:hover,
       .action:focus-visible {
         background: #293e32;

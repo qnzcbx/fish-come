@@ -15,6 +15,13 @@ export function picking(
     drawer: "drawer",
     tackle: "tackle",
     lamp: "lamp",
+    cup: "cup",
+    pot: "pot",
+    "page-1": "prev",
+    page1: "next",
+    volume: "volume",
+    power: "power",
+    tune: "tune",
   };
   const owners = new Map<T.Object3D, Target>();
   const walls: T.Box3[] = [];
@@ -33,6 +40,7 @@ export function picking(
     root.traverseVisible((o) => {
       if (
         !(o instanceof T.Mesh) ||
+        o.name === "teaSurface" ||
         (o.material.transparent &&
           !o.material.isMeshPhysicalMaterial &&
           root.name !== "curtains")

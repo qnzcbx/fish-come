@@ -81,6 +81,10 @@ function App() {
           <path d="M10 4.5h4M10.5 19.35h3" />
         </svg>
       </button>
+      <div className="tea-actions" hidden>
+        <button>喝一口 · E</button>
+        <button>放回 · Esc</button>
+      </div>
       <span className="notice" ref={notice} role="status" />
       <aside hidden ref={panel}>
         <div ref={stats} />

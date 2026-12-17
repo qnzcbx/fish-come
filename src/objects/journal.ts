@@ -14,7 +14,7 @@ import {
 } from "../model";
 import { contact, canvasMap, paint, type Kit } from "../rendering/palette";
 import { deskY } from "../plan";
-function leafPrint(left: boolean) {
+export function leafPrint(left: boolean, spread = 0) {
   return canvasMap(896, 1152, (c) => {
     const r = random(left ? 31 : 17);
     const grad = c.createLinearGradient(0, 0, 896, 0);
@@ -107,6 +107,81 @@ function leafPrint(left: boolean) {
     }
     c.fillStyle = "#423429";
     c.font = "36px KaiTi, serif";
+    if (spread) {
+      const plants = spread === 1;
+      c.font = "43px KaiTi,serif";
+      c.fillText(
+        (plants
+          ? ["六月  ·  睡莲", "午后的芦苇"]
+          : ["七月  ·  阵雨", "岸边  /  随记"])[left ? 0 : 1],
+        86,
+        108,
+      );
+      draw("M82 136 L798 133");
+      if (plants && left) {
+        c.fillStyle = "#a8ad84";
+        draw(
+          "M435 488L236 647 C-126 389 397 86 677 289 C933 501 496 796 284 678Z",
+          true,
+        );
+        for (let a = -2.1; a < 3.1; a += 0.28) {
+          c.beginPath();
+          c.moveTo(435, 488);
+          c.lineTo(435 + Math.sin(a) * 252, 488 + Math.cos(a) * 177);
+          c.stroke();
+        }
+        c.translate(530, 369);
+        for (let j = 0; j < 22; j++) {
+          c.rotate(2.4);
+          c.scale(0.96, 0.96);
+          c.fillStyle = j > 17 ? "#e7c177" : "#f7eadc";
+          draw("M0 0Q-81 -72 0 -171Q75 -88 0 0Z", true);
+        }
+        c.resetTransform();
+      } else if (plants) {
+        for (let j = 0; j < 6; j++) {
+          c.save();
+          c.translate(410 + j * 24, 708);
+          c.rotate((j - 2.5) * 0.21);
+          draw("M0 0Q-10 -155 0 -390");
+          c.fillStyle = "#adb38a";
+          draw("M-4 -126 Q-45 -282 -134 -304 Q-41 -221 -4 -126", true);
+          c.fillStyle = "#b49c76";
+          draw("M0 -375Q-39 -417 7 -496Q28 -410 0 -375", true);
+          for (let h = 0; h < 18; h++)
+            draw("M0 " + (-373 - h * 6) + "l" + (h % 2 ? 22 : -23) + " -25");
+          c.restore();
+        }
+      } else if (left) {
+        for (let j = 0; j < 25; j++) {
+          const x = 182 + r() * 537,
+            y = 310 + r() * 350;
+          c.beginPath();
+          c.ellipse(x, y, 30 + r() * 74, 7 + r() * 14, 0, 0, pi * 2);
+          c.stroke();
+          c.beginPath();
+          c.moveTo(x, y - 10);
+          c.lineTo(x + 29, y - 108);
+          c.stroke();
+        }
+      } else {
+        c.strokeStyle = "#b49c76";
+        for (let j = 0; j < 13; j++) draw("M96 " + (245 + 60 * j) + "h700");
+      }
+      c.fillStyle = "#423429";
+      c.font = "38px KaiTi,serif";
+      const lines = plants
+        ? left
+          ? ["花瓣次第展开，叶尖还沾着露。", "一阵风过，水珠滚进叶心。"]
+          : ["风从东岸来，苇梢倒向窗前。", "听见翅膀拂过芦叶的声音。"]
+        : left
+          ? ["骤雨敲在水面上。", "圈纹一层追一层，直到天晴。"]
+          : [];
+      lines.forEach((line, i) => c.fillText(line, 91, 838 + 78 * i));
+      c.font = "italic 24px Georgia";
+      c.fillText("—  " + (24 + spread * 2 + Number(!left)) + "  —", 383, 1109);
+      return;
+    }
     c.fillText(left ? "芦湾水记   ·   五月" : "浅水岸边   /   清晨", 91, 112);
     draw("M82 136 L798 133");
     if (left) {
@@ -262,23 +337,11 @@ export function journal(scene: P, k: Kit) {
     0.0012,
   );
   group(pen, "grip", 0, -0.038, 0);
-  // Settle the rigid barrel on the curved sheet, including nib and gold bands.
+  // 钢笔置于书本近侧桌面，保留笔尖、笔夹和独立抓点。
   batch(pen);
-  pen.updateMatrix();
-  let gap = Infinity;
-  const q = new T.Vector3();
-  for (const o of pen.children)
-    if (o instanceof T.Mesh) {
-      const attr = o.geometry.attributes.position;
-      o.updateMatrix();
-      for (let i = 0; i < attr.count; i++) {
-        q.fromBufferAttribute(attr, i)
-          .applyMatrix4(o.matrix)
-          .applyMatrix4(pen.matrix);
-        const u = (q.x - 0.0004) / 0.227,
-          v = 0.5 - (q.z - 0.001 * Math.sin(u * 8)) / 0.304;
-        gap = Math.min(gap, q.y - sheet(u, v));
-      }
-    }
-  pen.position.y += 0.00008 - gap;
+  pen.rotation.set(0, -0.06, -pi / 2, "YXZ");
+  pen.position.set(0.016, 0, 0.197);
+  book.updateWorldMatrix(true, true);
+  pen.position.y = deskY - new T.Box3().setFromObject(pen, true).min.y;
+  return { book, sheet };
 }

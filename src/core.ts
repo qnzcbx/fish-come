@@ -1,8 +1,8 @@
 import * as T from "three";
 import { watchAction } from "./hands/action";
-import { tea } from "./objects/tea";
+import { props } from "./life/motion";
 import { lamp } from "./objects/lamp";
-import { journal } from "./objects/journal";
+
 import { tackle, bouquet, frame } from "./objects/keepsakes";
 import { curtains, room } from "./world/room";
 import { white } from "./world/white";
@@ -125,13 +125,15 @@ export function start(
     if (code === "KeyB") return watch.toggle("phone");
     if (code === "KeyT") return watch.toggle();
     if (code === "Escape") return watch.cancel();
+    if (watch.life?.active() && code === "KeyE") return watch.life.sip();
     if (watch.active()) {
       if (
         code === "KeyR" ||
         (dev && (code === "KeyF" || /^Digit[1-9]$/.test(code)))
       )
         watch.cancel(true);
-      else if (code === "KeyO") return;
+      else if (code === "KeyO" || (code === "KeyL" && watch.life?.active()))
+        return;
     }
     if (code === "KeyR" && (dev || walk.seated)) control.preset(0);
     if (code === "KeyG" && exterior) exterior.fall.toggle();
@@ -292,7 +294,8 @@ export function start(
       const a = new T.Box3(),
         pt = new T.Vector3();
       scene.updateMatrixWorld(true);
-      part(name).traverse((o) => {
+      // 未翻起的动态页不占据空间，只测量当前参与显示的实体。
+      part(name).traverseVisible((o) => {
         if (!(o instanceof T.Mesh) || o.material.transparent) return;
         const attr = o.geometry.attributes.position;
         for (let i = 0; i < attr.count; i++)
@@ -331,8 +334,10 @@ export function start(
       desk(scene, k);
       furniture = room(scene, k, plants);
       cloth = curtains(scene, k);
-      tea(scene, k);
-      journal(scene, k);
+      watch.bind(props(scene, k, part("radio")), () => {
+        r.shadowMap.needsUpdate = true;
+        exterior?.invalidate();
+      });
       switchLamp = lamp(scene, k);
       tackle(scene, k);
       frame(scene, k);

@@ -18,6 +18,27 @@ import {
 import { paint, contact, canvasMap, type Kit } from "../rendering/palette";
 import { plantFern, type Plants } from "./marsh";
 import { bouquet } from "../objects/keepsakes";
+export function radioBody(radio: P, k: Kit) {
+  const { dark, brass, trim, bronze } = k;
+  box(radio, dark, 0, 0.17, 0, 0.495, 0.34, 0.244, 0.032);
+  box(radio, brass, 0, 0.176, 0.119, 0.454, 0.285, 0.017, 0.01);
+  box(radio, trim, 0, 0.174, 0.13, 0.444, 0.273, 0.017, 0.01);
+  box(radio, k.fabric(0xd3ac76), 0, 0.218, 0.143, 0.41, 0.152, 0.012, 0.006);
+  for (let i = 0; i < 39; i++)
+    box(radio, bronze, (i - 19) * 0.0103, 0.217, 0.151, 0.0019, 0.151, 0.003);
+  box(radio, k.ink, 0, 0.091, 0.143, 0.241, 0.044, 0.014);
+  for (let i = 0; i < 23; i++)
+    box(
+      radio,
+      brass,
+      (i - 11) * 0.009,
+      0.094,
+      0.152,
+      0.001,
+      i % 5 ? 0.01 : 0.022,
+      0.003,
+    );
+}
 export function curtains(root: P, k: Kit) {
   const p = group(root, "curtains");
   rod(p, k.bronze, [0.21, 2.805, 0.129], [3.59, 2.805, 0.129], 0.015);
@@ -333,26 +354,7 @@ export function room(root: P, k: Kit, plants: Plants) {
   aqua.position.set(0, 0.42, 0);
   tank.add(aqua);
   const radio = group(unit, "radio", 0.418, 0.82, 0.018);
-  box(radio, dark, 0, 0.17, 0, 0.495, 0.34, 0.244, 0.032);
-  box(radio, brass, 0, 0.176, 0.119, 0.454, 0.285, 0.017, 0.01);
-  box(radio, trim, 0, 0.174, 0.13, 0.444, 0.273, 0.017, 0.01);
-  box(radio, k.fabric(0xd3ac76), 0, 0.218, 0.143, 0.41, 0.152, 0.012, 0.006);
-  for (let i = 0; i < 39; i++)
-    box(radio, bronze, (i - 19) * 0.0103, 0.217, 0.151, 0.0019, 0.151, 0.003);
-  box(radio, k.ink, 0, 0.091, 0.143, 0.241, 0.044, 0.014);
-  for (let i = 0; i < 23; i++)
-    box(
-      radio,
-      brass,
-      (i - 11) * 0.009,
-      0.094,
-      0.152,
-      0.001,
-      i % 5 ? 0.01 : 0.022,
-      0.003,
-    );
-  for (const x of [-0.166, 0.166])
-    rod(radio, brass, [x, 0.09, 0.136], [x, 0.09, 0.182], 0.031, 0.028, 32);
+  radioBody(radio, k);
   const rack = group(p, "rod rack", 0.134, 0, 2.31);
   for (const y of [0.157, 1.19])
     box(rack, oak, -0.048, y, 0, 0.171, 0.042, 0.867, 0.004);

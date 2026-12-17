@@ -213,14 +213,21 @@ function bindArm(
     ikTime += performance.now() - start;
     solves++;
   }
-  function solve(point: T.Vector3, side: number, drop: number, assist = false) {
+  function solve(
+    point: T.Vector3,
+    side: number,
+    drop: number,
+    assist = false,
+    guide?: T.Vector3,
+  ) {
     // 辅助触屏时躯干略向后，左肘向外展开，给贴近视线的腕表和手背留出空间。
     if (assist) upper.position.set(-155, -208, 115);
     else upper.position.set(-183, -163, 35);
     dir.subVectors(point, upper.position);
     const d = dir.length();
     dir.normalize();
-    pole.set(side, drop, assist ? 0.17 : 0);
+    if (guide) pole.copy(guide);
+    else pole.set(side, drop, assist ? 0.17 : 0);
     pole.addScaledVector(dir, -dir.dot(pole)).normalize();
     const along = (298 ** 2 - 250 ** 2 + d * d) / (2 * d);
     elbow
@@ -239,9 +246,14 @@ function bindArm(
   }
   // 先定位手腕，再分解相对前臂的旋转。轴向分量分给三段扭转骨，余量由腕关节承担。
   const relative = new Q();
-  function place(point: T.Vector3, orientation: T.Quaternion, right: boolean) {
+  function place(
+    point: T.Vector3,
+    orientation: T.Quaternion,
+    right: boolean,
+    guide?: T.Vector3,
+  ) {
     const start = performance.now();
-    solve(point, right ? -0.48 : -0.92, right ? -1 : -0.38, !right);
+    solve(point, right ? -0.48 : -0.92, right ? -1 : -0.38, !right, guide);
     relative.copy(qt).invert().multiply(orientation);
     let roll = 2 * Math.atan2(relative.x, relative.w);
     if (right)

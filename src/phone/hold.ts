@@ -85,7 +85,10 @@ export function hold(left: Arm, device: Phone) {
   const held = new T.Group();
   held.name = "heldPhone";
   held.add(hand.root);
-  for (let i = 0; i < 4; i++) hand.fingerPose(i, fingers[i], spread[i]);
+  function resetGrip() {
+    for (let i = 0; i < 4; i++) hand.fingerPose(i, fingers[i], spread[i]);
+  }
+  resetGrip();
   function pose(t: number, tap?: Tap, phase = 0, breath = 0) {
     const k = smooth(t, 0.09, 1),
       s = 1 - k;
@@ -128,6 +131,6 @@ export function hold(left: Arm, device: Phone) {
       left.place(goal, indexRotation, false);
     }
   }
-  return { hand, held, pose, socket, tip, device };
+  return { hand, held, pose, socket, tip, device, resetGrip };
 }
 export type Hold = ReturnType<typeof hold>;

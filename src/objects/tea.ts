@@ -7,10 +7,9 @@ import {
   tube,
   tau,
   oval,
-  cyl,
   type P,
 } from "../model";
-import { contact, paint, type Kit } from "../rendering/palette";
+import { contact, type Kit } from "../rendering/palette";
 import { deskY } from "../plan";
 export function tea(p: P, k: Kit) {
   const { brass, celadon: c } = k;
@@ -88,10 +87,8 @@ export function tea(p: P, k: Kit) {
     16,
   );
   group(handle, "grip", 0.064, 0.044, 0);
-  const brew = paint(0x77441b, 0.23, 0.13);
-  cyl(cup, brew, 0, 0.057, 0, 0.04315, 0.002);
-  ring(cup, brew, 0, 0.058, 0, 0.0427, 0.00071);
-  contact(cup, 0, 0, 0, 0.09, 0.09);
+  // 接触阴影留在承托面，不随杯子飞走。
+  contact(saucer, 0, 0.009, 0, 0.09, 0.09);
   batch(cup);
   batch(saucer);
   const pot = group(p, "pot", 2.518, deskY, 0.277);
@@ -200,5 +197,9 @@ export function tea(p: P, k: Kit) {
   ]);
   ring(lid, brass, 0, 0.017, 0, 0.006, 0.0009);
   oval(lid, k.ink, -0.024, 0.0126, 0.008, 0.0017, 0.0006, 0.0017);
-  contact(pot, 0, 0, 0, 0.255, 0.229);
+  const mat = group(p, "potShadow", pot.position.x, deskY, pot.position.z);
+  contact(mat, 0, 0, 0, 0.255, 0.229);
+  group(pot, "pourLip", -0.12, 0.122, 0);
+  group(pot, "handleGrip", 0.119, 0.078, 0);
+  return { cup, pot, saucer, mat };
 }

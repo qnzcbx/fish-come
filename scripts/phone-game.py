@@ -1,6 +1,6 @@
 """正式游戏里的真实输入、视口、姿态和连续动作采样。"""
 import os,sys,time,math
-os.environ['B_OUT']='artifacts/02-B/game'
+os.environ['B_OUT']=os.getenv('PHONE_OUT','artifacts/02-B/game')
 from b_common import p,go,save,finish,url,out,settle
 report={'wall':[],'points':[]}
 def check(expr):

@@ -8,6 +8,7 @@ import { phone } from "../phone/model";
 import { hold, touch } from "../phone/hold";
 import { screenInput } from "../phone/input";
 import "./lab.css";
+import { study, studies } from "../life/study";
 
 const canvas = document.querySelector("canvas")!;
 const el = (id: string) => document.getElementById(id)!;
@@ -51,6 +52,7 @@ const angles = [
   "取出收回",
   "手表换手机",
   "握持反面",
+  ...studies,
 ];
 let right = false,
   view = 0,
@@ -73,6 +75,8 @@ async function init() {
   });
   const mobile = phone(watches[0].clock.now, () => {});
   const grip = hold(arms[0], mobile);
+  const life = await study(scene, grip);
+  let lifeView: number[] | undefined;
   const stand = new T.Group();
   stand.scale.setScalar(0.001);
   scene.add(stand, grip.held);
@@ -194,7 +198,9 @@ async function init() {
     const b = select("joint").selectedIndex;
     if (b < 4) arm.bones[b].rotateX((+angle.value * Math.PI) / 180);
     else arm.bones[b].rotateY((+angle.value * Math.PI) / 180);
+    if (view < 20) life.frame(-1, 0, false);
     phoneView(+time.value / 1000);
+    if (view >= 20) lifeView = life.frame(view - 20, +time.value / 1000, debug);
     el("jointLabel").textContent = "关节微调　" + angle.value + "°";
   }
   function frame(i = view) {
@@ -205,7 +211,7 @@ async function init() {
       right = true;
       select("asset").selectedIndex = 0;
       select("pose").selectedIndex = 0;
-      time.value = [14, 15, 17].includes(i) ? "500" : "1000";
+      time.value = i >= 20 || [14, 15, 17].includes(i) ? "500" : "1000";
     }
     if (i === 4) select("pose").selectedIndex = 8;
     else if (select("pose").selectedIndex === 8)
@@ -215,28 +221,31 @@ async function init() {
     const s = right && view < 7 ? -1 : 1;
     const flex = select("pose").selectedIndex === 3;
     const distance = flex ? 450 : 322;
-    const [x, y, z, dx, dy, dz] = [
-      [72, 0, -20, 0, 0, 295],
-      [72, 0, -20, 0, 0, -296],
-      [65, 0, -20, 0, -distance, 0],
-      [-60, 0, 0, 0, -290, 540],
-      [0, 0, -300, 0, 0, 300],
-      [-105, 0, -3, 38, -126, 234],
-      [-42, 0, 0, 85, -94, 100],
-      [0, 0, 10, 0, 0, 157],
-      [0, 0, 0, 44, 14, -161],
-      [0, 0, 0, 126, 22, 85],
-      [0, 0, 0, 0, 0, 322],
-      [0, 0, 0, 25, 0, -330],
-      [0, 0, 0, 310, 0, 68],
-      [14, 0, -223, 0, 0, 327],
-      [14, 0, -223, 0, 0, 303],
-      [14, 0, -223, 0, 0, 351],
-      [0, 0, 0, 56, 0, 335],
-      [0, 0, -250, 0, 0, 250],
-      [0, 0, -250, 0, 0, 250],
-      [14, 0, -223, -62, -55, -428],
-    ][i];
+    const [x, y, z, dx, dy, dz] =
+      view >= 20
+        ? lifeView!.map((x) => 1000 * x)
+        : [
+            [72, 0, -20, 0, 0, 295],
+            [72, 0, -20, 0, 0, -296],
+            [65, 0, -20, 0, -distance, 0],
+            [-60, 0, 0, 0, -290, 540],
+            [0, 0, -300, 0, 0, 300],
+            [-105, 0, -3, 38, -126, 234],
+            [-42, 0, 0, 85, -94, 100],
+            [0, 0, 10, 0, 0, 157],
+            [0, 0, 0, 44, 14, -161],
+            [0, 0, 0, 126, 22, 85],
+            [0, 0, 0, 0, 0, 322],
+            [0, 0, 0, 25, 0, -330],
+            [0, 0, 0, 310, 0, 68],
+            [14, 0, -223, 0, 0, 327],
+            [14, 0, -223, 0, 0, 303],
+            [14, 0, -223, 0, 0, 351],
+            [0, 0, 0, 56, 0, 335],
+            [0, 0, -250, 0, 0, 250],
+            [0, 0, -250, 0, 0, 250],
+            [14, 0, -223, -62, -55, -428],
+          ][i];
     cam.fov = i === 4 || i === 17 || i === 18 ? 51 : 32;
     cam.updateProjectionMatrix();
     ctl.target.set(x * s, y, z).multiplyScalar(0.001);
@@ -310,6 +319,7 @@ async function init() {
   };
   el("bones").onclick = () => {
     debug = !debug;
+    if (view >= 20) life.sk.visible = debug;
     inspect();
     el("bones").classList.toggle("on", debug);
   };
@@ -349,7 +359,7 @@ async function init() {
     }
     last = t;
     ctl.update();
-    if (view >= 10) {
+    if (view >= 10 && view < 20) {
       mobile.update(select("light").selectedIndex === 3);
       watches[0].clock.sync();
     } else if (view >= 7) display.clock.sync();
@@ -367,12 +377,14 @@ async function init() {
       " 骨　" +
       r.render.calls +
       " 次绘制　" +
-      (view >= 10
-        ? "680×1440"
-        : view < 7 && (right || view < 3) && arm === arms[0]
-          ? "128²"
-          : "1024² + 128²") +
-      " 纹理";
+      (view >= 20
+        ? Math.round(life.p.drink.state.cup) + " ml"
+        : view >= 10
+          ? "680×1440"
+          : view < 7 && (right || view < 3) && arm === arms[0]
+            ? "128²"
+            : "1024² + 128²") +
+      (view >= 20 ? "" : " 纹理");
     if (el("info").textContent !== info) el("info").textContent = info;
     canvas.dataset.frame = String(++count);
   }
@@ -388,6 +400,7 @@ async function init() {
         frame,
         display,
         mobile,
+        life,
         grip,
         watches,
         get arm() {
@@ -399,6 +412,7 @@ async function init() {
     if (e.persisted) return;
     renderer.setAnimationLoop(null);
     input.dispose();
+    life.dispose();
     grip.hand.skeleton.dispose();
     obs.disconnect();
     ctl.dispose();

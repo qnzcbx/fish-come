@@ -1,4 +1,6 @@
 import * as T from "three";
+import { living } from "../life/action";
+import type { Props } from "../life/motion";
 import { createArm } from "./rig";
 import { watch } from "./watch";
 import { sleeve } from "./sleeve";
@@ -48,7 +50,10 @@ export function watchAction(
     timer = 0,
     press: { tap: Tap; key: string; t: number } | undefined,
     input: ReturnType<typeof screenInput> | undefined;
-  const active = () => phase !== "Idle";
+  let props: Props | undefined,
+    refresh: () => void,
+    life: ReturnType<typeof living> | undefined;
+  const active = () => phase !== "Idle" || !!life?.active();
   const lowering = () =>
     phase === "Cancel" || phase === "LowerWatch" || phase === "LowerPhone";
   const signal = new AbortController();
@@ -107,6 +112,21 @@ export function watchAction(
           return;
         }
         model = m;
+        if (props) {
+          life = living(
+            m.grip,
+            props,
+            player,
+            cam,
+            canvas,
+            tell,
+            refresh,
+            signal.signal,
+          );
+          walk.use.setLife((id) => {
+            if (!active() && enabled()) life?.begin(id);
+          });
+        }
         cam.layers.enable(2);
         input = screenInput(
           m.device,
@@ -195,6 +215,10 @@ export function watchAction(
   }
   function toggle(next: Item = "watch") {
     if (!model || !enabled()) return;
+    if (life?.active())
+      return life.cancel(false, () => {
+        if (enabled()) start(next);
+      });
     if (!active()) return start(next);
     // 切换只排队一件物品，当前手臂完全退到画外后再做空间检测。
     if (next !== item) {
@@ -217,6 +241,7 @@ export function watchAction(
   }
   function cancel(immediate = false) {
     queued = undefined;
+    if (life?.active()) return life.cancel(immediate);
     if (!active()) return;
     if (phase !== "Cancel") change("Cancel");
     if (immediate) {
@@ -233,9 +258,12 @@ export function watchAction(
       },
       { signal: signal.signal },
     );
-  window.addEventListener("blur", () => cancel(), { signal: signal.signal });
+  window.addEventListener("blur", () => cancel(!!life?.active()), {
+    signal: signal.signal,
+  });
   function tick(dt: number, night: boolean) {
-    if (!model || !active()) return;
+    life?.tick(dt);
+    if (!model || phase === "Idle") return;
     const startTime = performance.now();
     const { arm, piece, grip, device } = model;
     if (lowering()) {
@@ -285,13 +313,25 @@ export function watchAction(
     cpu += performance.now() - startTime;
   }
   return {
+    bind(p: Props, cb: () => void) {
+      props = p;
+      refresh = cb;
+    },
+    get life() {
+      return life;
+    },
     prepare,
     tick,
     toggle,
     cancel,
     active,
     state: () => ({
-      phase,
+      phase: life?.active() ? life.state().phase : phase,
+      occupied: {
+        left: !!model?.arm.root.visible,
+        right: !!model?.grip.held.visible,
+      },
+      world: life?.active() ? life.state().id : undefined,
       progress,
       item,
       queued,
@@ -315,6 +355,10 @@ export function watchAction(
     inspect: () => model,
     dispose() {
       cancel(true);
+      walk.use.setLife(undefined);
+      life?.dispose();
+      props?.paper.dispose();
+      props?.drink.dispose();
       signal.abort();
       input?.dispose();
       clearTimeout(timer);

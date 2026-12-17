@@ -5,7 +5,14 @@ import { fishing } from "./site";
 import type { V } from "../model";
 
 export type Kind =
-  "chair" | "door" | "window" | "drawer" | "tackle" | "lamp" | "fishing";
+  | "chair"
+  | "door"
+  | "window"
+  | "drawer"
+  | "tackle"
+  | "lamp"
+  | "life"
+  | "fishing";
 export type Target = {
   id: string;
   kind: Kind;
@@ -14,7 +21,8 @@ export type Target = {
   actions: string[];
   state: string;
 };
-type Stage = "start" | "complete" | "cancel";
+export type Stage =
+  "contact" | "grab" | "release" | "start" | "complete" | "cancel";
 const make = (
   kind: Kind,
   anchor: V,
@@ -46,6 +54,13 @@ export function interactions(
     lamp,
     make("drawer", [1.9, 0.64, 0.87], 1.32, ["拉开抽屉", "合上抽屉"]),
     make("tackle", [1.5, 0.82, 0.36], 1.55, ["开饵盒", "合饵盒"]),
+    make("life", [2.318, 0.81, 0.421], 1.54, ["拿起茶杯"], "cup"),
+    make("life", [2.518, 0.84, 0.277], 1.61, ["倒茶"], "pot"),
+    make("life", [1.79, 0.79, 0.385], 1.54, ["向前翻"], "prev"),
+    make("life", [2.02, 0.79, 0.385], 1.54, ["向后翻"], "next"),
+    make("life", [5.54, 0.858, 4.043], 1.42, ["收音机开关"], "power"),
+    make("life", [5.53, 0.91, 3.877], 1.42, ["调整音量"], "volume"),
+    make("life", [5.53, 0.91, 4.209], 1.42, ["调整频率"], "tune"),
     spot,
   ];
   const values = { door: 0, drawer: 0, window: 0, tackle: 0 };
@@ -119,9 +134,11 @@ export function interactions(
   function closing(item: Target) {
     return item.state === "open" || item.state === "paused-closing";
   }
+  let life: ((id: string) => void) | undefined;
   function run(target: Target) {
     const kind = target.kind;
     if (kind === "chair" || kind === "fishing" || job) return;
+    if (kind === "life") return life?.(target.id);
     if (kind === "lamp") {
       const action = lamp.actions[Number(closing(lamp))];
       notify(lamp, action, "start");
@@ -161,6 +178,9 @@ export function interactions(
   }
   return {
     targets,
+    setLife(cb: typeof life) {
+      life = cb;
+    },
     bind,
     get picker() {
       return picker;

@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>鱼来 · 人物校样 01–15</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0 auto;
+      background: #f3f2ee;
+      color: #232c29;
+      font:
+        15px/1.65 system-ui,
+        sans-serif;
+      max-width: 1380px;
+      padding: 2vw;
+    }
+    header,
+    nav,
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      font-size: 22px;
+      letter-spacing: 1px;
+    }
+    nav[hidden] {
+      display: none;
+    }
+    nav {
+      justify-content: flex-start;
+      margin: 0 0 16px;
+    }
+    button,
+    a {
+      font: inherit;
+      text-decoration: none;
+      color: #225d54;
+      background: none;
+      cursor: pointer;
+      padding: 6px 13px;
+      border: 1px solid #a3b8b1;
+      border-radius: 5px;
+    }
+    button[aria-pressed="true"],
+    a:hover {
+      background: #23564e;
+      color: white;
+    }
+    figure {
+      position: relative;
+      margin: 0;
+      background: #bab8bc;
+      overflow: hidden;
+      touch-action: pan-y;
+      cursor: ew-resize;
+      --pct: 0%;
+    }
+    figure img {
+      display: block;
+      width: 100%;
+      pointer-events: none;
+    }
+    #old {
+      position: absolute;
+      inset: 0;
+      clip-path: inset(0 calc(100% - var(--pct)) 0 0);
+    }
+    figure:after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: var(--pct);
+      width: 2px;
+      background: #fff;
+    }
+    footer {
+      margin: 12px 0;
+    }
+    input {
+      flex: 1;
+      accent-color: #23564e;
+    }
+    summary {
+      padding: 10px 0;
+      cursor: pointer;
+    }
+    details img {
+      width: 100%;
+    }
+    p {
+      color: #485853;
+      margin: 14px 0;
+    }
+    small {
+      color: #56645f;
+    }
+  </style>
+  <header>
+    <h1>鱼来　<span>人物校样</span></h1>
+    <a id="live">进入人物实验室 ↗</a>
+  </header>
+  <nav></nav>
+  <nav id="poses" hidden></nav>
+  <nav id="angles" aria-label="肩背机位" hidden></nav>
+  <nav id="phases" aria-label="肩背动作" hidden></nav>
+  <nav id="arm" hidden></nav>
+  <nav id="detail" hidden></nav>
+  <nav id="neck" hidden></nav>
+  <nav id="neckpose" hidden></nav>
+  <nav id="body12" hidden></nav>
+  <nav id="action12" hidden></nav>
+  <nav id="stages" aria-label="前伸分层对照" hidden></nav>
+  <figure>
+    <img id="now" alt="本轮实拍" /><img id="old" alt="修改前实拍" />
+  </figure>
+  <footer>
+    <button id="after">本轮</button
+    ><input
+      aria-label="修改前画面占比"
+      type="range"
+      min="0"
+      max="100"
+      value="0"
+    /><button id="before">修改前</button>
+  </footer>
+  <small
+    >拖动画面分界或滑杆，左侧是修改前，右侧是本轮。两次实拍使用相同机位，肩颈专项固定灯光，其余对照包含中性灯光调整。</small
+  >
+  <p></p>
+  <nav id="sides" hidden>
+    <a href="arms/final/upper-arm.jpg">红圈局部</a>
+    <a href="arms/final/circles.jpg">红圈全身侧视</a>
+    <a href="arms/angler-side.jpg">12 号 · 侧面并排</a>
+    <a href="arms/standing-side.jpg">01 号 · 正面腰线</a>
+    <a href="arms/base-side.jpg">15 号 · 侧面并排</a>
+    <a href="arms/angler-front.jpg">12 号 · 正面并排</a>
+  </nav>
+  <details open>
+    <summary>美术参考</summary>
+    <nav id="extra" hidden>
+      <a href="../../tasks/assets/character/06-clothing.png">06　服装</a
+      ><a href="../../tasks/assets/character/01-character.png">01　人物</a
+      ><a href="back/before/rest-28.jpg">早期肩背校样（画幅稍宽）</a>
+    </nav>
+    <img id="source" alt="美术参考" />
+  </details>
+  <details id="reachfilm" hidden>
+    <summary>前伸与收臂全过程</summary>
+    <img loading="lazy" src="reach/final/up.jpg" alt="抬起至保持" /><img
+      loading="lazy"
+      src="reach/final/down.jpg"
+      alt="放下至垂臂"
+    />
+  </details>
+  <details id="more">
+    <summary>第一人称和动作分解</summary>
+    <img id="eye" alt="第一人称" /><img id="strip" alt="连续姿势" />
+  </details>
+  <script>
+    const rows = [
+      [
+        15,
+        "白模前伸与袖口",
+        "15-bilateral-reach-clay",
+        "model=base&pose=1&view=40&clean",
+        "",
+      ],
+      [
+        14,
+        "上臂外展",
+        "14-arm-abduction",
+        "pose=2&view=33&clean",
+        "四格共用同一尺度，左列白模，右列衬衣。上排正面，下排背面。旧版仅支持接近水平的外展，旧帧按行程比例配对。",
+      ],
+      [
+        6,
+        "领座与翻领",
+        "06-clothing",
+        "model=angler&view=35&clean",
+        "对比折线、领座、解开的领扣与肩缝。俯视中头部遮住部分领圈，进入实验室可看隐藏头部的剖检。",
+      ],
+      [
+        13,
+        "俯视肩线",
+        "13-overhead-clay-vs-shirt",
+        "model=angler&view=28",
+        "同一副骨架、同一帧。左侧白模，右侧衬衣。滑杆对比这次改版前后的衣片与袖山。早期白模见下方校样。",
+      ],
+      [
+        10,
+        "肩颈与上臂",
+        "10-shoulder-clay",
+        "model=base&view=29&clean",
+        "肩颈专项 · 同光照、同尺度。正侧背同时观察锁骨、前后腋襞与肩峰，向左拖动查看精修后。全身比例参照 07。",
+      ],
+      [
+        11,
+        "下肢与垂臂",
+        "11-lower-body-clay",
+        "model=base&view=22",
+        "观察指尖与大腿之间的空隙、膝窝和足底。短裤与人体共用一层表面。",
+      ],
+      [
+        9,
+        "抬腕看表",
+        "09-watch-check",
+        "pose=16&view=25",
+        "左肘留在身体左侧，表面朝向眼点。右手保持放松。",
+      ],
+      [
+        12,
+        "双臂前伸",
+        "12-bilateral-reach",
+        "pose=1&view=26",
+        "观察肩胛前送、肘部微弯与掌面相对。",
+      ],
+    ];
+    const q = (s) => document.querySelector(s),
+      range = q("input"),
+      f = q("figure");
+    function slide(i) {
+      range.value = i;
+      f.style.setProperty("--pct", range.value + "%");
+    }
+    range.oninput = () => slide(range.value);
+    q("#after").onclick = () => slide(0);
+    q("#before").onclick = () => slide(100);
+    function drag(e) {
+      const r = f.getBoundingClientRect();
+      slide(((e.clientX - r.left) * 100) / r.width);
+    }
+    f.onpointerdown = (e) => {
+      f.setPointerCapture(e.pointerId);
+      drag(e);
+    };
+    f.onpointermove = (e) => {
+      if (f.hasPointerCapture(e.pointerId)) drag(e);
+    };
+    const subjects = [
+      ["0", "自然垂臂"],
+      ["mid", "抬臂途中"],
+      ["2", "抬臂"],
+      ["14", "屈肘"],
+      ["16", "看表"],
+      ["1", "前伸"],
+      ["light", "侧光"],
+      ["full", "全身"],
+      ["training", "训练服"],
+      ["three", "斜前方"],
+    ];
+    let selected = "0";
+    for (const [id, name] of subjects) {
+      const b = document.createElement("button");
+      b.textContent = name;
+      b.value = id;
+      b.onclick = () => {
+        selected = id;
+        render();
+      };
+      q("#poses").appendChild(b);
+    }
+    let angle = "28",
+      phase = "rest";
+    const movement = {
+      rest: [0, 0],
+      reach: [1, 0],
+      raise: [2, 0],
+      return: [1, 1.5],
+      watch: [16, 0],
+    };
+    function choices(id, items, select) {
+      for (const [value, name] of items) {
+        const b = document.createElement("button");
+        b.value = value;
+        b.textContent = name;
+        b.onclick = () => {
+          select(value);
+          render();
+        };
+        q(id).appendChild(b);
+      }
+    }
+    choices(
+      "#angles",
+      [
+        ["28", "正上方"],
+        ["30", "后上方 45°"],
+        ["31", "正背面"],
+        ["32", "侧面"],
+      ],
+      (v) => (angle = v),
+    );
+    choices(
+      "#phases",
+      [
+        ["rest", "垂臂"],
+        ["reach", "前伸"],
+        ["return", "收臂途中"],
+        ["raise", "抬臂"],
+        ["watch", "看表"],
+      ],
+      (v) => (phase = v),
+    );
+    let deg = "90",
+      detail = "33",
+      neck = "0",
+      gesture = "stand";
+    choices(
+      "#arm",
+      [0, 30, 45, 60, 90, 120].map((v) => [String(v), v + "°"]),
+      (v) => (deg = v),
+    );
+    choices(
+      "#detail",
+      [
+        ["33", "四视图"],
+        ["34", "肩腋放大"],
+        ["up", "抬起分解"],
+        ["down", "放下分解"],
+      ],
+      (v) => (detail = v),
+    );
+    choices(
+      "#neck",
+      [
+        ["0", "正面"],
+        ["1", "侧面"],
+        ["2", "背面"],
+        ["3", "前侧 45°"],
+        ["4", "俯视"],
+      ],
+      (v) => (neck = v),
+    );
+    choices(
+      "#neckpose",
+      [
+        ["stand", "站立"],
+        ["bow", "低头看表"],
+        ["turn", "转头 55°"],
+        ["raise", "外展"],
+        ["lean", "坐姿俯身"],
+      ],
+      (v) => (gesture = v),
+    );
+    let outfit = "angler",
+      armPose = "hold";
+    choices(
+      "#body12",
+      [
+        ["base", "白模"],
+        ["angler", "亚麻衬衣"],
+      ],
+      (v) => (outfit = v),
+    );
+    choices(
+      "#action12",
+      [
+        ["rest", "垂臂"],
+        ["rising", "抬起"],
+        ["hold", "接物"],
+        ["lower", "放下"],
+        ["detail", "肩肘放大"],
+      ],
+      (v) => (armPose = v),
+    );
+    let stage = "base";
+    const steps = [
+      ["base", "白模三视图"],
+      ["base41", "肩腋"],
+      ["base42", "肘窝与前臂"],
+      ["angler", "衬衣三视图"],
+      ["angler42", "卷袖与手腕"],
+      ["angler43", "严格侧视"],
+      ["waist", "腰线"],
+      ["standing", "全身正面"],
+      ["bind", "原始绑定"],
+      ["fk", "IK 关 · 修正关"],
+      ["ik", "IK 开 · 修正关"],
+      ["roll", "仅辅助骨"],
+      ["keys", "IK 关 · 修正开"],
+      ["rest", "垂臂"],
+      ["mid", "途中"],
+      ["abduct", "外展"],
+      ["bend", "屈肘"],
+      ["check", "抬腕"],
+    ];
+    choices("#stages", steps, (v) => (stage = v));
+    function render() {
+      const [n, title, file, url, note] =
+        rows.find((a) => a[0] === +location.hash.slice(1)) || rows[0];
+      for (const b of q("nav").children)
+        b.setAttribute("aria-pressed", +b.value === n);
+      q("#sides").hidden = ![12,15].includes(n);
+      q("#poses").hidden = n !== 10;
+      const study = n === 10;
+      for (const b of q("#poses").children)
+        b.setAttribute("aria-pressed", b.value === selected);
+      const full = study && ["training", "full", "three"].includes(selected);
+      f.style.maxWidth = full ? "620px" : "";
+      f.style.margin = "0 auto";
+      q("#live").href =
+        "../../body-lab.html?" +
+        (study
+          ? "model=base&clean&view=" +
+            (full ? (selected === "three" ? 8 : 0) : 29) +
+            "&pose=" +
+            (selected === "mid" ? 2 : +selected || 0)
+          : url);
+      q("#now").src = study
+        ? "shoulder/final/" + selected + ".jpg"
+        : "final/" + n + ".jpg";
+      q("#old").src = study
+        ? "shoulder/before/" + selected + ".jpg"
+        : "before/" + n + ".jpg";
+      for (const id of ["#angles", "#phases", "#extra"])
+        q(id).hidden = n !== 13;
+      if (study) {
+        if (selected === "light") q("#live").href += "&light=4";
+        if (selected === "training") q("#live").href += "&mode=2";
+        if (selected === "mid") q("#live").href += "&angle=45";
+      }
+      if (n === 13) {
+        for (const b of q("#angles").children)
+          b.setAttribute("aria-pressed", b.value === angle);
+        for (const b of q("#phases").children)
+          b.setAttribute("aria-pressed", b.value === phase);
+        const [pose, t] = movement[phase],
+          image = phase + "-" + angle + ".jpg";
+        q("#live").href =
+          "../../body-lab.html?model=angler&clean&view=" +
+          angle +
+          "&pose=" +
+          pose +
+          "&t=" +
+          t;
+        q("#now").src = "back/final/" + image;
+        q("#old").src = "back/tailoring/" + image;
+      }
+      for (const [id, value, group] of [
+        ["stages", stage, 15],
+        ["body12", outfit, 12],
+        ["action12", armPose, 12],
+        ["arm", deg, 14],
+        ["detail", detail, 14],
+        ["neck", neck, 6],
+        ["neckpose", gesture, 6],
+      ]) {
+        const nav = q("#" + id);
+        nav.hidden = n !== group;
+        for (const b of nav.children)
+          b.setAttribute("aria-pressed", b.value === value);
+      }
+      let msg = note;
+      const film = n === 14 && ["up", "down"].includes(detail);
+      const single = n === 14 && (deg === "120" || film);
+      f.style.pointerEvents = single ? "none" : "";
+      q("footer").style.display = single ? "none" : "";
+      q("small").hidden = single;
+      if (single) slide(0);
+      if (n === 14 || n === 6) {
+        const image =
+          n === 6 ? gesture + "-" + neck : film ? detail : deg + "-" + detail;
+        const dir = n === 6 ? "collar/" : "abduction/";
+        q("#now").src = dir + "final/" + image + ".jpg";
+        q("#old").src = single
+          ? q("#now").src
+          : dir + "before/" + image + ".jpg";
+        if (n === 14) {
+          q("#arm").hidden = film;
+          q("#live").href =
+            "../../body-lab.html?model=angler&pose=2&clean&view=" +
+            (film ? "33" : detail) +
+            "&angle=" +
+            (film ? (detail === "up" ? 0 : 120) : deg);
+          if (single)
+            msg = film
+              ? "按从左到右、从上到下的顺序，每隔 0.25 秒取一帧。进入实验室后按 H 展开时间轴可连续播放。"
+              : "120° 为新增行程，旧版无同角度对照。";
+        } else {
+          const pose = { stand: 0, bow: 16, turn: 0, raise: 2, lean: 5 }[
+            gesture
+          ];
+          q("#live").href =
+            "../../body-lab.html?model=angler&clean&view=" +
+            (35 + Number(neck)) +
+            "&pose=" +
+            pose +
+            "&turn=" +
+            (gesture === "turn" ? 55 : 0);
+          f.style.maxWidth = "900px";
+        }
+      }
+      if (n === 12) {
+        const file = outfit + "-" + armPose + ".jpg";
+        q("#now").src = "reach/final/" + file;
+        q("#old").src = "reach/before/" + file;
+        q("#live").href =
+          "../../body-lab.html?pose=1&clean&model=" +
+          outfit +
+          "&t=" +
+          { rest: 3, rising: 4.5, hold: 0, lower: 1.5, detail: 0 }[armPose] +
+          "&view=" +
+          (armPose === "detail" ? 41 : 40);
+        msg =
+          "第 12 张的三组半身镜头。白模和衬衣共用机位，下方附完整往返动作采样与第一人称实拍。";
+      }
+      let ref = file;
+      if (n === 15) {
+        const shirt =
+          stage.startsWith("angler") || ["waist", "standing"].includes(stage);
+        ref = shirt
+          ? stage.startsWith("angler")
+            ? "12-bilateral-reach"
+            : "01-character"
+          : file;
+        const pose =
+          {
+            bind: 22,
+            rest: 0,
+            waist: 0,
+            standing: 0,
+            abduct: 2,
+            bend: 14,
+            check: 16,
+          }[stage] ?? 1;
+        const view =
+          stage === "standing" ? 0 : Number(stage.match(/4[123]$/)?.[0] || 40);
+        q("#now").src = "arms/final/" + stage + ".jpg";
+        q("#old").src = "arms/baseline/" + stage + ".jpg";
+        q("#live").href =
+          "../../body-lab.html?clean&model=" +
+          (shirt ? "angler" : "base") +
+          "&view=" +
+          view +
+          "&pose=" +
+          pose +
+          "&t=" +
+          (stage === "mid" ? 4.5 : 0);
+        if (["fk", "keys", "bind", "roll"].includes(stage))
+          q("#live").href += "&ik=0";
+        if (["fk", "ik", "bind"].includes(stage))
+          q("#live").href += "&correct=0";
+        if (stage === "roll") q("#live").href += "&keys=0";
+        msg =
+          stage === "angler43"
+            ? "严格侧轴，方形像素。三视图中栏单独标定横纵取景，便于比对参考图。"
+            : ["fk", "ik", "roll", "keys", "base", "bind"].includes(stage)
+              ? "白模三视图默认两项全开。前伸无接触目标，切换 IK 不改变结果。仅辅助骨保留肘部和前臂分段旋转，关闭形态键。"
+              : "对照 01、12、15 号原图。局部机位跟随同侧关节。三视图中栏按参考图横纵取景，另有等比例严格侧视。";
+      }
+      q("#source").src =
+        "../../tasks/assets/character/" +
+        (full ? "07-base-mesh" : ref) +
+        ".png";
+      q("p").textContent = msg;
+      q("#reachfilm").hidden = n !== 12;
+      q("#more").hidden = [6, 10, 11, 13, 14, 15].includes(n);
+      if (!q("#more").hidden) {
+        q("#eye").src = "final/eye" + n + ".jpg";
+        q("#strip").src = "final/strip" + n + ".jpg";
+      }
+    }
+    for (const [n, name] of rows) {
+      const b = document.createElement("button");
+      b.textContent = String(n).padStart(2, "0") + "　" + name;
+      b.value = n;
+      b.onclick = () => (location.hash = n);
+      q("nav").appendChild(b);
+    }
+    onhashchange = render;
+    render();
+  </script>
+</html>

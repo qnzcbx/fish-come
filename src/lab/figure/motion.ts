@@ -1,0 +1,406 @@
+import {
+  V,
+  Q,
+  axis,
+  down,
+  up,
+  X,
+  front,
+  swing,
+  step,
+  hinge,
+  frame,
+  palm,
+  type Rig,
+} from "./rig";
+import { targets } from "./contacts";
+import { fingers } from "./digits";
+import { bench } from "../../walk/site";
+export const poses = [
+  "自然垂臂",
+  "双臂前伸",
+  "上臂外展",
+  "单侧抬肩",
+  "旋前与旋后",
+  "坐姿放松",
+  null, // 旧编号 6 回落到自然垂臂，保留其余动作的历史链接。
+  "携竿",
+  "展竿",
+  "坐姿持竿",
+  "收竿",
+  "标准坐姿",
+  "坐下与起身",
+  "单臂前伸",
+  "屈肘 90°",
+  "深屈肘",
+  "抬腕看表",
+  "交叉伸手",
+  "捏线",
+  "青瓷茶杯",
+  "翻书",
+  "手机",
+  "绑定姿态",
+];
+export type Settings = {
+  pose: number;
+  t: number;
+  ik: boolean;
+  correct: boolean;
+  turn: number;
+  bend: number;
+  roll: number;
+  shoes: boolean;
+  pants: boolean;
+  side: string;
+};
+export type Limb = { hand: V; q: Q; shape: number; goal: V; elbow: V; pole: V };
+export function solve(r: Rig, o: Settings, corner?: V) {
+  const { pose: p, t, correct } = o;
+  const { turn, move, pos, rest, link, delta } = r;
+  const phase = Math.cos((t * Math.PI) / 3),
+    k = 0.5 + 0.5 * phase;
+  // 从垂臂到最高点再收回。保留历史链接在第零秒打开水平外展。
+  const angle = p === 2 ? 60 * (1 - Math.cos(((t - 2) * Math.PI) / 3)) : 0;
+  const liftRatio = angle / 90;
+  const relaxed = step(angle, 0, 88);
+  const check = p === 16 ? step(k, 0.13, 0.92) : 0;
+  const sit = p === 12 ? step(1 - k, 0.055, 0.7) : +[5, 9, 11].includes(p);
+  const bend = p === 12 ? Math.sin(sit * Math.PI) : 0;
+  const breath =
+    0.7 * Math.sin((t * Math.PI) / 3) +
+    0.21 * Math.sin((t * Math.PI * 2) / 3 - 0.63) +
+    0.09 * Math.sin(t * Math.PI + 0.72);
+  const lean = sit * (p === 5 ? 17 : p === 11 ? 8 : 11) + bend * 27;
+  const lift = o.shoes ? 0.022 : 0;
+  const hip = rest.Hips.clone();
+  const baseZ = p === 12 ? 0.36 : 0;
+  const stand = hip.y - (p === 12 || o.shoes ? 0.005 : 0.0027) + lift;
+  hip.z = baseZ * (1 - sit) + 0.02 * sit + 0.055 * bend;
+  hip.y = stand + (bench.height + 0.089 - stand) * sit;
+  hip.x += 0.004 * (1 - sit);
+  move("Hips", hip);
+  turn("Hips", axis(X, lean * 0.25));
+  turn("Spine", axis(X, lean * 0.64 + 0.28 * breath));
+  turn("Chest", axis(X, lean - 0.5 * breath));
+  turn(
+    "Thorax",
+    axis(X, lean - 0.5 * breath).multiply(axis(front, 0.8 * (1 - sit))),
+  );
+  turn(
+    "Neck",
+    axis(X, lean * 0.6 + check * 12).multiply(axis(up, o.turn * 0.24)),
+  );
+  turn(
+    "Head",
+    axis(X, lean * 0.45 + (p === 16 ? 28 * check : p >= 18 ? 12 : 0)).multiply(
+      axis(up, o.turn + (p === 16 ? 9 * check : p === 9 ? -6 : 0)),
+    ),
+  );
+  const grips = targets(p, t, corner);
+  const limbs: Record<string, Limb> = {};
+  const extension: Record<string, number> = {};
+  const radial: Record<string, number> = {};
+  let cost = 0;
+  for (const s of [1, -1]) {
+    const side = s > 0 ? "L" : "R",
+      n = (key: string) => key + side;
+    const thigh = n("Thigh"),
+      shin = n("Shin"),
+      foot = n("Foot");
+    const A = pos(thigh),
+      B = link(thigh, shin),
+      C = link(shin, foot);
+    const ankle = new V(
+      s *
+        (p === 12
+          ? 0.174
+          : (o.shoes ? 0.116 : 0.101) * (1 - sit) + 0.182 * sit),
+      rest[foot].y + lift,
+      (p === 12 ? 0.36 : 0.355 * sit) +
+        s * (o.shoes || p === 12 ? 0.014 : 0.006 + 0.008 * sit),
+    );
+    const knee = hinge(
+      A,
+      ankle,
+      B.length(),
+      C.length(),
+      new V(s * (0.13 + 0.18 * sit), 0, 1),
+    );
+    const qa = swing(B, knee.clone().sub(A)),
+      qb = swing(C, ankle.clone().sub(knee));
+    turn(thigh, qa);
+    turn(shin, qb);
+    turn(n("Knee"), correct ? qa.clone().slerp(qb, 0.5) : qb);
+    turn(foot, axis(up, s * (p === 12 ? 11 : 6 + 7 * sit)));
+    const cl = n("Clav"),
+      arm = n("Upper"),
+      fore = n("Fore"),
+      hand = n("Hand");
+    const liftArm = s > 0 ? check : 0;
+    const reach = +(p === 1 || (p === 13 && s < 0)) * step(k, 0.04, 0.93);
+    extension[side] = reach + liftArm * 0.53;
+    const raise = liftRatio;
+    const elevation = 5.8 * raise + 6 * step(angle, 85, 125);
+    const open = step(angle, 8, 108);
+    const shrug = +(p === 3 && s > 0) * k;
+    const rotate = axis(
+      front,
+      s *
+        (elevation + shrug * 19 - 1 + breath * 0.45 - reach * 2 - liftArm * 2),
+    ).multiply(
+      axis(up, -s * (reach * 8.6 + sit * 4 + liftArm * 6 - 2.4 * open)),
+    );
+    turn(cl, delta.Thorax.clone().multiply(rotate));
+    const shoulder = pos(arm),
+      a = link(arm, fore),
+      b = link(fore, hand);
+    const manual = o.side === side;
+    const alpha =
+      (p === 15 ? 128 : p === 14 || p === 4 ? 90 : 12 + s * 2) +
+      (manual ? o.bend : 0);
+    const forward = reach * (60.6 - 0.42 * s) - 5;
+    let upper = axis(X, -forward).multiply(
+      axis(
+        front,
+        s * (9 + angle - 9 * step(angle, 0, 30) + 0.4 * breath * (1 - relaxed)),
+      ),
+    );
+    let lower = axis(X, -forward - alpha).multiply(
+      axis(
+        front,
+        s *
+          ((o.pants ? 5.75 : 4.85) * (1 - Math.max(reach, relaxed, sit)) -
+            1 +
+            angle -
+            14 * relaxed -
+            5 * step(angle, 92, 120)),
+      ),
+    );
+    if (angle > 0) {
+      // 肱骨向外旋，前臂从肘部微向前，手背顺重力下垂。
+      upper.multiply(axis(down, -s * (5 * open + 13 * step(angle, 88, 120))));
+      lower.premultiply(axis(up, -s * (7 + s * 0.6) * relaxed));
+    }
+    // 抬臂随锁骨前送，肘略低于掌。转腕与抬臂分别控制。
+    let foreEnd: Q | undefined;
+    if (reach) {
+      const convergence = 9.15 + 0.38 * s;
+      const slope = 96.7 + 0.36 * s;
+      foreEnd = axis(up, -s * convergence).multiply(axis(X, -slope));
+      upper = axis(up, -s * reach * 8.3)
+        .multiply(upper)
+        .multiply(axis(down, s * reach * 4));
+      // 在手指越过裤腿之前保留垂臂的侧向余量，之后再让两掌相向。
+      const clear = 1 - step(reach, 0.08, 0.39);
+      const outward =
+        (o.pants ? 4.75 : 3.85) * clear +
+        2 * Math.sin(Math.PI * step(reach, 0, 0.32));
+      lower = axis(up, -s * reach * convergence)
+        .multiply(
+          axis(
+            X,
+            -forward -
+              alpha -
+              reach * (slope - 55.6 + 0.42 * s - 12 - s * 2) -
+              4 * Math.sin(Math.PI * reach),
+          ),
+        )
+        .multiply(axis(front, s * outward));
+    }
+    if (liftArm) {
+      upper.slerp(swing(down, new V(0.18, -0.83, 0.53)), liftArm);
+      // 先向前屈肘留出躯干净空，再内收。腕部在局部轴中旋前。
+      foreEnd = swing(down, new V(-0.91, 0.149, 0.39));
+      const arc = down.clone().applyQuaternion(lower.slerp(foreEnd, liftArm));
+      const clear = Math.sin(Math.PI * liftArm);
+      arc.z += 0.68 * clear;
+      arc.x += 0.3 * clear;
+      lower = swing(down, arc).multiply(axis(down, 76 * liftArm));
+    }
+    let twist = (p === 4 ? phase * 78 : 14) + (manual ? o.roll : 0);
+    let shape = liftArm ? 9 : reach ? 10 : angle > 0 ? 11 : 0;
+    const pole = new V(s * 0.39, -1, -0.75);
+    let elbow = down
+      .clone()
+      .applyQuaternion(upper)
+      .multiplyScalar(a.length())
+      .add(shoulder);
+    let goal = down
+      .clone()
+      .applyQuaternion(lower)
+      .multiplyScalar(b.length())
+      .add(elbow);
+    let orient: Q | undefined;
+    let blend = 0;
+    const target = (
+      x: number,
+      y: number,
+      z: number,
+      q: Q,
+      id: number,
+      w = 1,
+    ) => {
+      goal.lerp(new V(x, y, z), w);
+      orient = q;
+      shape = id;
+      blend = w;
+    };
+    const facing = (x: number, y: number, z: number, back: V) =>
+      frame(new V(x, y, z), back.multiplyScalar(s)).multiply(
+        palm.clone().invert(),
+      );
+    if (sit > 0) {
+      const loose = p === 5 && s === 1;
+      const at = knee
+        .clone()
+        .add(
+          new V(
+            s * 0.006,
+            0.116 + (loose ? 0.0081 : 0.00725) + (o.shoes ? 0.009 : 0),
+            loose ? -0.128 : -0.106,
+          ),
+        );
+      target(
+        at.x,
+        at.y,
+        at.z,
+        facing(
+          -s * 0.16,
+          loose ? -0.015 : -0.071,
+          1,
+          new V(s * (loose ? 0.045 : s > 0 ? 0.108 : 0.084), 1, 0.1),
+        ),
+        5,
+        sit,
+      );
+    }
+    if (p === 12) {
+      goal.y += 0.185 * bend;
+      goal.z += 0.065 * bend;
+      goal.x += s * 0.06 * bend;
+    }
+
+    if (p === 17 && s < 0)
+      target(0.174, 1.275, 0.254, facing(1, 0.14, 0.22, new V(0.2, 0.2, 1)), 0);
+    const item = grips[side as "L" | "R"];
+    if (item) {
+      target(item.at.x, item.at.y, item.at.z, item.q, item.id);
+      if ([8, 10].includes(p)) pole.set(s * 1.34, -1, s > 0 ? -0.66 : 0.38);
+    }
+    if (!o.ik && blend > 0) {
+      blend = 0;
+      shape = 0;
+      orient = undefined;
+    }
+    if (blend > 0) {
+      const start = performance.now();
+      const direction = goal.clone().sub(shoulder).normalize();
+      const initial = elbow.clone().sub(shoulder);
+      initial.addScaledVector(direction, -direction.dot(initial)).normalize();
+      const e = hinge(
+        shoulder,
+        goal,
+        a.length(),
+        b.length(),
+        initial.lerp(pole, step(blend, 0, 0.25)),
+      );
+      elbow.copy(e);
+      upper = swing(down, elbow.clone().sub(shoulder));
+      lower = swing(down, goal.clone().sub(elbow));
+      cost += performance.now() - start;
+    }
+    // 肩胛贴胸廓滑行。前伸时外移，外展时下角向外上旋，收回沿原路径复位。
+    const direction = down.clone().applyQuaternion(upper);
+    const protract = step(direction.z, 0.02, 0.86);
+    const upward =
+      p === 2
+        ? 0.78 * step(angle, 11, 99) + 0.62 * step(angle, 72, 131)
+        : step(s * direction.x, 0.21, 1);
+    const blade = axis(up, -s * (11 * protract + 3.5 * reach + 2.5 * upward))
+      .multiply(axis(front, s * (13 * upward + 5 * protract + 10 * shrug)))
+      .multiply(axis(X, -3 * upward + 1.8 * protract));
+    turn(n("Scapula"), delta.Thorax.clone().multiply(blade));
+    const flex =
+      (direction.angleTo(down.clone().applyQuaternion(lower)) * 180) / Math.PI;
+    radial[side] = p === 22 ? 0 : step(flex, 8, 33) * (1 - step(flex, 44, 83));
+    const qaArm = upper.clone().multiply(swing(a, down));
+    turn(arm, qaArm);
+    // 掌朝向分解成绕前臂的扭转与腕部摆动，扭转逐段传给尺桡骨。
+    const qHand = lower.clone().multiply(axis(down, -s * twist));
+    if (angle > 0)
+      qHand.premultiply(
+        axis(front, -s * (9 * relaxed + 4 * step(angle, 90, 120))),
+      );
+    if (foreEnd) {
+      const desired = reach
+        ? facing(-0.126 * s, 0.062, 1, new V(s, 0.066 + s * 0.024, 0.16))
+        : facing(-0.93, 0.022, 0.33, new V(-0.03, 1, -0.46));
+      const local = foreEnd.invert().multiply(desired);
+      if (liftArm) {
+        // 用抬起过程中的掌背方向约束旋前，避免从掌心向上的路径绕行。
+        const dir = down.clone().applyQuaternion(lower);
+        const back = new V(1 - liftArm, liftArm, -0.46 * liftArm);
+        qHand.slerp(facing(dir.x, dir.y, dir.z, back), step(liftArm, 0, 0.34));
+        qHand.slerp(desired, step(liftArm, 0.8, 1));
+      } else qHand.slerp(lower.clone().multiply(local), reach);
+    }
+    if (orient) qHand.slerp(orient, p === 12 ? step(blend, 0.34, 1) : blend);
+    const rel = lower.clone().invert().multiply(qHand);
+    const roll = 2 * Math.atan2(rel.y, rel.w);
+    const spin = Math.atan2(Math.sin(roll), Math.cos(roll));
+    const align = r.study
+      ? frame(down, X.clone().multiplyScalar(s)).multiply(
+          frame(new V(s, 0, 0), up).invert(),
+        )
+      : swing(b, down);
+    const rot = (k: number) =>
+      lower
+        .clone()
+        .multiply(new Q().setFromAxisAngle(up, spin * k))
+        .multiply(align);
+    turn(fore, rot(0));
+    turn(n("Elbow"), correct ? qaArm.clone().slerp(rot(0), 0.5) : rot(0));
+    for (let i = 1; i <= 3; i++) turn(n("Roll" + i), rot(correct ? i / 3 : 0));
+    const h = r.study ? qHand.clone().multiply(align) : qHand;
+    turn(hand, h);
+    fingers(
+      r,
+      side,
+      h,
+      shape,
+      p === 12
+        ? step(sit, 0.28, 0.91)
+        : angle > 0
+          ? relaxed
+          : liftArm || reach || 1,
+    );
+    limbs[side] = {
+      hand: pos(hand),
+      q: qHand,
+      shape,
+      goal,
+      elbow: pos(fore),
+      pole,
+    };
+  }
+  if (p === 22) {
+    for (const [name, b] of Object.entries(r.bones)) {
+      b.position.copy(r.local[name]);
+      turn(name, new Q());
+    }
+  }
+  return {
+    limbs,
+    hip,
+    sit,
+    breath,
+    cost,
+    check,
+    reach: extension,
+    radial,
+    angle,
+    raise: step(angle, 45, 90) - step(angle, 90, 120),
+    low: step(angle, 0, 45) - step(angle, 45, 90),
+    high: step(angle, 90, 120),
+  };
+}

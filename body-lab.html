@@ -1,177 +1,274 @@
 <!doctype html>
 <html lang="zh-CN">
-  <meta charset="UTF-8" /><meta
-    name="viewport"
-    content="width=device-width,initial-scale=1"
-  /><title>鱼来 · 人物实验室</title>
-  <style>
-    * {
-      box-sizing: border-box;
-    }
-    body {
-      margin: 0;
-      background: #b8bab9;
-      color: #f6f3e7;
-      font: 14px/1.55 system-ui;
-      overflow: hidden;
-    }
-    canvas {
-      display: block;
-      touch-action: none;
-    }
-    aside {
-      position: fixed;
-      top: 16px;
-      left: 16px;
-      background: #162d2bef;
-      backdrop-filter: blur(12px);
-      padding: 14px 16px;
-      border: 1px solid #e7f5e128;
-      border-radius: 12px;
-      width: 256px;
-      max-height: calc(100vh - 32px);
-      overflow: auto;
-      box-shadow: 0 12px 32px #15292520;
-    }
-    header,
-    label,
-    nav {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      justify-content: space-between;
-    }
-    header {
-      font-weight: 600;
-      font-size: 16px;
-      letter-spacing: 0.08em;
-    }
-    small,
-    output {
-      font-size: 12px;
-      color: #b9d3c8;
-      display: block;
-      margin-top: 10px;
-    }
-    select,
-    button {
-      color: inherit;
-      background: #ffffff0d;
-      border: 1px solid #ffffff38;
-      border-radius: 5px;
-      padding: 6px;
-      font: inherit;
-      cursor: pointer;
-    }
-    button:hover {
-      background: #ffffff24;
-    }
-    select {
-      width: 165px;
-    }
-    option {
-      background: #203a34;
-    }
-    label,
-    nav {
-      margin: 9px 0;
-    }
-    input {
-      width: 100%;
-      accent-color: #b7d6aa;
-    }
-    input[type="checkbox"] {
-      width: auto;
-    }
-    #fold {
-      padding: 0 8px;
-    }
-    aside.closed {
-      width: fit-content;
-    }
-    aside.closed > div {
-      display: none;
-    }
-    nav button {
-      flex: 1;
-      padding: 5px;
-    }
-    #time {
-      font-variant-numeric: tabular-nums;
-    }
-    body > button {
-      display: none;
-    }</style
-  ><canvas></canvas>
-  <aside>
-    <header>鱼来　/　人物实验室 <button id="fold">−</button></header>
-    <div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>鱼来 · 人物实验室</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        overflow: hidden;
+        font: 13px/1.6 system-ui;
+        color: #eaf2ee;
+        background: #bcbebd;
+      }
+      canvas {
+        display: block;
+        touch-action: none;
+      }
+      aside,
+      #open {
+        position: fixed;
+        left: 16px;
+        top: 16px;
+        background: #142f2df5;
+        border: 1px solid #ffffff26;
+        border-radius: 12px;
+        padding: 15px;
+        box-shadow: 0 8px 30px #13262728;
+      }
+      aside {
+        width: 264px;
+        max-height: calc(100vh - 32px);
+        overflow: auto;
+        scrollbar-width: thin;
+        scrollbar-color: #6b8177 transparent;
+      }
+      header,
+      label,
+      nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        margin: 7px 0;
+      }
+      header {
+        font-size: 16px;
+        margin-top: 0;
+        letter-spacing: 1px;
+      }
+      b {
+        font-weight: 550;
+      }
+      select,
+      button {
+        background: #ffffff0c;
+        color: inherit;
+        border: 1px solid #ffffff29;
+        border-radius: 5px;
+        padding: 5px;
+        font: inherit;
+        cursor: pointer;
+      }
+      select {
+        width: 166px;
+      }
+      button:hover {
+        background: #daead028;
+      }
+      option {
+        background: #173832;
+      }
+      input {
+        accent-color: #bbd6ad;
+      }
+      input[type="range"] {
+        width: 100%;
+        min-width: 0;
+      }
+      small,
+      output,
+      a {
+        color: #bad4c6;
+        font-size: 12px;
+      }
+      output {
+        display: block;
+      }
+      nav > * {
+        flex: 1;
+        min-width: 0;
+      }
+      details {
+        border-top: 1px solid #ffffff22;
+        padding: 8px 0;
+      }
+      summary {
+        cursor: pointer;
+        color: #cce8c9;
+      }
+      #reference {
+        position: fixed;
+        inset: 0 0 0 auto;
+        background: #adb1b1;
+        overflow: hidden;
+        touch-action: none;
+      }
+      #reference img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        cursor: move;
+        user-select: none;
+      }
+      #divider {
+        position: absolute;
+        left: 0;
+        top: 0;
+        height: 100%;
+        width: 7px;
+        background: #17383266;
+        cursor: ew-resize;
+      }
+      #checks {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0 12px;
+      }
+      #checks label {
+        margin: 2px 0;
+      }
+      #clock {
+        font-variant-numeric: tabular-nums;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas></canvas>
+    <div id="reference" hidden>
+      <img draggable="false" alt="美术对照" />
+      <div id="divider"></div>
+    </div>
+    <aside>
+      <header><b>鱼来　/　人物实验室</b><button id="hide">隐藏</button></header>
       <label
-        >姿势<select id="pose">
-          <option>自然垂臂</option>
-          <option>双臂前伸</option>
-          <option>上臂外展</option>
-          <option>单侧抬肩</option>
-          <option>屈肘与旋转</option>
-          <option>坐姿放松</option>
-          <option>贴身垂臂</option>
-          <option>携竿</option>
-          <option>展竿</option>
-          <option>垂放与等待</option>
-          <option>收竿</option>
+        >模型<select id="model">
+          <option value="angler">R5　亚麻衬衣</option>
+          <option value="base">R4　校准人体</option>
+          <option value="makehuman">MakeHuman　实验</option>
+          <option value="quaternius">Quaternius　实验</option>
+          <option value="legacy">R3　原版实验室 ↗</option>
         </select></label
       >
+      <label>姿态<select id="pose"></select></label
+      ><label>机位<select id="view"></select></label>
       <label
-        >机位<select id="view">
-          <option>正面</option>
-          <option>背面</option>
-          <option>右侧</option>
-          <option>左侧</option>
-          <option>俯视</option>
-          <option>第一人称 · 低头</option>
-          <option>第一人称 · 左肩</option>
-          <option>第一人称 · 右肩</option>
-          <option>前三分之四</option>
-        </select></label
-      >
-      <label
-        >上衣<select id="version">
-          <option>R3　连续裁片</option>
-          <option>R2　原版</option>
-        </select></label
-      >
-      <label
-        >灯光<select id="sun">
-          <option>柔光棚</option>
-          <option>户外侧光</option>
+        >灯光<select id="light">
+          <option>中性柔光</option>
+          <option>户外白天</option>
+          <option>黄昏</option>
+          <option>小屋暖灯</option>
+          <option>强侧光</option>
         </select></label
       >
       <label
         >检查<select id="mode">
-          <option>亚麻材质</option>
-          <option>蒙皮权重</option>
-          <option>网格线框</option>
+          <option>角色材质</option>
+          <option>人体白模</option>
+          <option>运动背心与短裤</option>
+          <option>服装人台</option>
+          <option>骨骼权重</option>
+          <option>线框</option>
+          <option>法线</option>
           <option>UV 棋盘格</option>
         </select></label
       >
-      <label>显示骨骼<input id="bones" type="checkbox" /></label
-      ><output id="time"></output
-      ><input
-        aria-label="动作时间"
-        type="range"
-        id="seek"
-        min="0"
-        max="4"
-        step=".0166666667"
-      />
       <nav>
         <button id="prev">前帧</button><button id="play">播放</button
         ><button id="next">后帧</button>
       </nav>
-      <small
-        >拖动环绕，右键平移，滚轮拉近。<br />权重图中红为胸腔，绿为锁骨，蓝为手臂。</small
-      ><output id="stats">准备手部与衣片…</output>
-    </div>
-  </aside>
-  <script type="module" src="/src/lab/body.js"></script>
+      <input
+        id="seek"
+        aria-label="时间轴"
+        type="range"
+        min="0"
+        max="6"
+        step="any"
+        value="0"
+      />
+      <input
+        hidden
+        id="abduction"
+        title="外展角度"
+        aria-label="外展角度"
+        min="0"
+        max="120"
+        step="1"
+        type="range"
+        list="degrees"
+      />
+      <datalist id="degrees">
+        <option value="0"></option>
+        <option value="30"></option>
+        <option value="45"></option>
+        <option value="60"></option>
+        <option value="90"></option>
+        <option value="120"></option>
+      </datalist>
+      <nav>
+        <output id="clock"></output
+        ><select aria-label="速度" id="speed">
+          <option value=".1">0.1 倍</option>
+          <option value=".25">0.25 倍</option>
+          <option selected value="1">1 倍</option>
+          <option value="2">2 倍</option></select
+        ><label>循环<input id="loop" type="checkbox" checked /></label>
+      </nav>
+      <details open>
+        <summary>分层与骨骼</summary>
+        <div id="checks"></div>
+      </details>
+      <details>
+        <summary>关节与镜头</summary>
+        <label
+          >观察侧<select id="side">
+            <option value="R">右侧</option>
+            <option value="L">左侧</option>
+          </select></label
+        >
+        <label
+          >转头<input type="range" id="turn" min="-65" max="65" value="0"
+        /></label>
+        <label>权重骨<select id="joint"></select></label>
+        <label
+          >屈肘<input
+            type="range"
+            id="bend"
+            min="-10"
+            max="100"
+            value="0" /></label
+        ><label
+          >旋臂<input type="range" id="roll" min="-85" max="85" value="0"
+        /></label>
+        <nav>
+          <button id="reset">重置</button><button id="save">存机位</button
+          ><button id="load">读机位</button>
+        </nav>
+      </details>
+      <details>
+        <summary>美术参考</summary>
+        <label>原图<select id="ref"></select></label
+        ><label>叠加<input type="checkbox" id="overlay" /></label
+        ><input
+          aria-label="透明度"
+          type="range"
+          min="0"
+          max="1"
+          value=".48"
+          step=".01"
+          id="opacity"
+        /><small
+          >拖动分界线调整并排比例。拖动图片平移，滚轮缩放，双击复位。</small
+        >
+      </details>
+      <output id="stats">正在读取骨架…</output
+      ><small>拖动环绕 · 右键平移 · 滚轮缩放 · H 隐藏</small>
+    </aside>
+    <button id="open" hidden>控制台</button>
+    <script type="module" src="/src/lab/figure/studio.ts"></script>
+  </body>
 </html>

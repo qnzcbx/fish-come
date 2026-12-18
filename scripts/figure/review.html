@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>鱼来 · 人物校样</title>
+  <style>
+    body {
+      margin: 2vh 3vw;
+      font: 14px/1.7 system-ui;
+      color: #e9eee8;
+      background: #122725;
+    }
+    header,
+    nav,
+    footer {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 12px 0;
+      flex-wrap: wrap;
+    }
+    header b {
+      font-size: 20px;
+      letter-spacing: 2px;
+      margin-right: auto;
+    }
+    a {
+      color: #c6dfbc;
+    }
+    select,
+    button {
+      background: #25413e;
+      color: inherit;
+      padding: 7px;
+      border: 1px solid #ffffff35;
+      border-radius: 6px;
+      font: inherit;
+    }
+    main {
+      position: relative;
+      height: 65vh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #bfc1c3;
+      border-radius: 8px;
+    }
+    img {
+      width: 50%;
+      height: 100%;
+      object-fit: contain;
+    }
+    main.wipe img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      background: #bfc1c3;
+    }
+    #a {
+      z-index: 2;
+    }
+    input {
+      accent-color: #b1d3a8;
+      min-width: 80px;
+    }
+    #time,
+    #split {
+      flex: 1;
+    }
+    small {
+      color: #b3cac1;
+    }
+    button {
+      cursor: pointer;
+    }
+  </style>
+  <header>
+    <b>鱼来　/　人物校样</b
+    ><a href="http://127.0.0.1:5184/body-lab.html">进入实时实验室</a
+    ><a href="../05-A-R5/perf/xe.json">Iris Xe 实测</a
+    ><a href="../05-A-R5/perf/mx.json">MX330 实测</a
+    ><a href="../05-A-R5/perf/contact.json">接触测量</a>
+  </header>
+  <nav>
+    <select id="left" aria-label="左侧"></select
+    ><select id="right" aria-label="右侧"></select
+    ><button id="flip">交换</button><button id="wipe">滑动对照</button
+    ><input aria-label="分割" type="range" id="split" /><label
+      >放大
+      <input
+        aria-label="放大"
+        type="range"
+        id="zoom"
+        min="1"
+        max="4"
+        step=".1"
+        value="1"
+    /></label>
+  </nav>
+  <main><img id="a" alt="左侧校样" /><img id="b" alt="右侧校样" /></main>
+  <footer>
+    <select id="film" aria-label="连续帧">
+      <option value="">静帧</option>
+      <option value="12">坐下与起身</option>
+      <option value="4">前臂旋转</option>
+      <option value="8">辅助展竿</option>
+      <option value="9">坐姿低头</option></select
+    ><button id="prev">上一帧</button><button id="go">播放</button
+    ><button id="next">下一帧</button
+    ><input
+      aria-label="帧号"
+      type="range"
+      min="0"
+      max="24"
+      value="0"
+      id="time"
+    /><output id="read"></output>
+  </footer>
+  <small
+    >标有「参考」的图片来自项目美术原图。其余校样由 Playwright 实拍
+    Three.js，动作每秒采样 4 帧。R3
+    只有上半身，机位构图与全身版不同。放大后在图片上移动指针调整观察区域。</small
+  >
+  <script>
+    const images = IMAGES_DATA,
+      start = INITIAL_SELECTION,
+      by = (id) => document.getElementById(id);
+    const l = by("left"),
+      r = by("right"),
+      first = by("a"),
+      second = by("b"),
+      stage = document.querySelector("main"),
+      film = by("film"),
+      time = by("time");
+    for (const o of [l, r]) for (const key in images) o.add(new Option(key));
+    l.value = start
+      ? images["参考 · 整体"]
+        ? "参考 · 整体"
+        : "R3 · 正面"
+      : "人体候选 A · 正面";
+    r.value = start ? "R5 · 正面" : "人体候选 B · 正面";
+    function frame() {
+      second.src = film.value
+        ? "../05-A-R5/motion/" + film.value + "/" + time.value + ".jpg"
+        : images[r.value];
+      by("read").value = film.value ? (time.value / 4).toFixed(2) + " 秒" : "";
+    }
+    function still() {
+      first.src = images[l.value];
+      frame();
+    }
+    l.onchange = still;
+    r.onchange = () => {
+      film.value = "";
+      stop();
+      still();
+    };
+    by("flip").onclick = () => {
+      const k = l.value;
+      l.value = r.value;
+      r.value = k;
+      r.onchange();
+    };
+    const split = by("split");
+    function clip() {
+      first.style.clipPath = stage.classList.contains("wipe")
+        ? "inset(0 " + (100 - split.value) + "% 0 0)"
+        : "";
+    }
+    split.oninput = () => {
+      stage.classList.add("wipe");
+      clip();
+    };
+    by("wipe").onclick = () => {
+      stage.classList.toggle("wipe");
+      clip();
+    };
+    by("zoom").oninput = (e) => {
+      for (const i of [first, second])
+        i.style.transform = "scale(" + e.target.value + ")";
+    };
+    stage.onpointermove = (e) => {
+      for (const i of [first, second])
+        i.style.transformOrigin =
+          (100 * (e.clientX - stage.offsetLeft)) / stage.offsetWidth +
+          "% " +
+          (100 * (e.clientY - stage.offsetTop)) / stage.offsetHeight +
+          "%";
+    };
+    let timer;
+    function stop() {
+      clearInterval(timer);
+      timer = null;
+      by("go").textContent = "播放";
+    }
+    film.onchange = () => {
+      stop();
+      time.value = 0;
+      frame();
+    };
+    function step(n) {
+      if (!film.value) film.value = "12";
+      time.value = (25 + Number(time.value) + n) % 25;
+      frame();
+    }
+    time.oninput = () => step(0);
+    by("prev").onclick = () => step(-1);
+    by("next").onclick = () => step(1);
+    by("go").onclick = () => {
+      if (timer) return stop();
+      step(0);
+      timer = setInterval(() => step(1), 250);
+      by("go").textContent = "暂停";
+    };
+    still();
+  </script>
+</html>

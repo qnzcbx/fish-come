@@ -2,6 +2,14 @@
 
 从窗边坐姿开始，按住鼠标或单指拖动环视，单击或轻点物件互动。朝窗外空处按 **E** 起身，沿书桌后方走向房门。场景用米制建模，运行时所需资源都在仓库内。
 
+## 人物实验室
+
+开发服务打开 [body-lab.html](body-lab.html)，可切换 R4 全身、R5 服装、两份候选及 [原版 R3](body-r3.html)。按 H 收起面板。试试 [坐姿持竿](body-lab.html?pose=9&view=8) 和 [第一人称低头](body-lab.html?pose=9&view=14&clean)。正式小屋继续使用 R3。
+
+[肩颈与动作精修](docs/05-A-study.md) · [半身前伸](body-lab.html?pose=1&view=40&clean) · [外展四视图](body-lab.html?pose=2&view=33&clean) · [肩背俯视](body-lab.html?view=28&clean) · [本机精修对照](artifacts/05-A-study/compare.html#12)
+
+[人体与动作](docs/05-A-R4.md) · [服装与实测](docs/05-A-R5.md) · [离线重建与授权](docs/05-A-R4-assets.md) · [本机实拍对照](artifacts/05-A-R5/compare.html)
+
 ## 鱼类实验室
 
 开发和生产预览均可进入 [fish-lab.html](fish-lab.html)。选择鲫、鲤、麦穗鱼、日本鱊或泥鳅，拖动旋转，滚轮缩放，Shift 加拖动平移。同步对照上排原资产、下排精修，也能切换到 LOD 0 与 2。个体差异可切到实际体长。群游测试提供 1 至 200 尾的同种或混合批次。

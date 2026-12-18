@@ -145,3 +145,9 @@ tevy 文件来自各来源页后缀 `/v1/lod0.glb`。实验页通过 Three.js �
 |bark-nor_gl.webp|98bcfcadba5e1841d59e7305e20e71328f276ee6e0188c95a8e9824d34420779|
 |bark-Rough.webp|045139d5bd3abd533c2651a65403602bedc6ea2495ca81e6a366cf05f1306679|
 |sprays.webp|12184ca7a62a29d0ead077d726b0ca8d6ad4c2ebb3bbf97f65b0399bfa2fdc42|
+
+## 05.A-R4 / R5 人物实验室
+
+- MakeHuman Community 的 [人体、默认骨架和权重](https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data)，以及 MPFB2 的 [青年男性宏目标](https://github.com/makehumancommunity/mpfb2/blob/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data/targets/macrodetails/asian-male-young.target.gz)。使用 [CC0 核心数据](https://static.makehumancommunity.org/about/license.html)，重定标、重绑、细分、替换头模，生成 art/figure 下的 makehuman.glb、angler.blend 和 angler.glb。未引入插件程序。
+- Quaternius 的 [Universal Base Characters](https://quaternius.com/packs/universalbasecharacters.html)，Standard 免费版 SuperHero_Male。[镜像说明](https://github.com/programasweights/avatar/blob/main/ASSETS.md) 与 [原包 CC0 许可](art/figure/QUATERNIUS-LICENSE.txt)。重定标、映射骨架、补权重后导出 quaternius.glb，仅作实验比较。
+- [下载地址与原件哈希](scripts/figure/sources.py) · [用途、派生处理和复现方法](docs/05-A-R4-assets.md)。用户提供的十四张美术参考图未制作成模型贴图，也不随正式构建分发。

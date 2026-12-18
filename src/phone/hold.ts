@@ -34,10 +34,13 @@ export const touch = (x: number, y: number): Tap => ({
 export function hold(left: Arm, device: Phone) {
   const hand = copyArm(left),
     cloth = left.root.getObjectByName("rolled-linen") as T.SkinnedMesh;
-  const shirt = cloth.clone();
-  shirt.bind(hand.skeleton, new T.Matrix4());
-  hand.root.add(shirt);
-  const clothFit = elbowCloth(hand, shirt);
+  // 独立手部标本仍能检查历史卷袖。正式双臂使用整件上衣。
+  const shirt = cloth?.clone();
+  if (shirt) {
+    shirt.bind(hand.skeleton, new T.Matrix4());
+    hand.root.add(shirt);
+  }
+  const clothFit = shirt ? elbowCloth(hand, shirt) : undefined;
   hand.root.scale.x = -0.001;
   // 握持在镜像前的右手坐标中求解。手机再反射一次，避免屏幕文字和法线翻转。
   const socket = new T.Group(),
@@ -88,7 +91,7 @@ export function hold(left: Arm, device: Phone) {
   held.name = "heldPhone";
   held.add(hand.root);
   function resetGrip() {
-    clothFit.select("r1");
+    clothFit?.select("r1");
     for (let i = 0; i < 4; i++) hand.fingerPose(i, fingers[i], spread[i]);
   }
   resetGrip();

@@ -530,7 +530,7 @@ async function init() {
     renderer.setAnimationLoop(null);
     input.dispose();
     life.dispose();
-    grip.clothFit.dispose();
+    grip.clothFit?.dispose();
     grip.hand.skeleton.dispose();
     obs.disconnect();
     ctl.dispose();

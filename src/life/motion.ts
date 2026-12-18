@@ -1,4 +1,5 @@
 import * as T from "three";
+import { anchor } from "../body/frame";
 import type { Hold } from "../phone/hold";
 import type { Kit } from "../rendering/palette";
 import { journal } from "../objects/journal";
@@ -173,13 +174,13 @@ export function motion(h: Hold, p: Props) {
       rot.slerp(restRot, free);
     }
     fingers(kind, t * (1 - free));
-    arm.root.position.copy(body.shoulder).add(tmp.set(-0.183, 0.163, -0.035));
+    anchor(arm, body.shoulder, true);
     target.subVectors(wrist, arm.root.position).multiplyScalar(1000);
     target.x *= -1;
     guide.copy(body.pole);
     guide.x *= -1;
     arm.place(target, rot, true, guide, true);
-    h.clothFit.update(prior ? "r1" : "corrected");
+    h.clothFit?.update(prior ? "r1" : "corrected");
     arm.root.updateWorldMatrix(true, true);
   }
   function begin(

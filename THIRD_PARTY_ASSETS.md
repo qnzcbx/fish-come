@@ -66,6 +66,7 @@ tevy 文件来自各来源页后缀 `/v1/lod0.glb`。实验页通过 Three.js �
 | 资源 | 来源与许可 | 处理 |
 |---|---|---|
 | arm.bin | [MakeHuman 社区核心资产](https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data)，Data Collection AB、Joel Palmius、Jonas Hauquier 等，CC0 1.0 | 取 3dobjs/base.obj、rigs/default.mhskel 和 rigs/default_weights.mhw 的左手及部分前臂。提取绑定关节和权重，曲面细分，添加肌腱、褶线和甲床颜色，重做扭转区。右手以镜像复用。|
+| src/body/pattern.json（05.A-R3） | 同上所列 MakeHuman CC0 1.0 核心资产、作者与固定版本 | scripts/body-bake.py 校验同三份源文件，提取关节、人体横截面与衣片参考尺寸。运行时使用毫米参数和自制亚麻衣片，不分发完整人体或工具代码。原 arm.bin 保持不变。|
 | study.bin、study.png | para 的 [FPS Arms (rigged only)](https://opengameart.org/content/fps-arms-rigged-only)，[原始压缩包](https://opengameart.org/sites/default/files/fps%20arms.7z)，条目标注 CC0 | [FBX 读取](scripts/hand-fbx.mjs)提取左侧皮肤、关节、权重与 UV，并转换到同一腕部接口。new_diff.png 原样改名。未打包作者的动作、工程文件及 FBX。|
 
 [MakeHuman / MPFB 许可说明](https://static.makehumancommunity.org/about/license.html)明确区分 MakeHuman 的 AGPL 代码、MPFB 的 GPL 代码与 CC0 核心资产。[生成物和附加素材说明](https://static.makehumancommunity.org/mpfb/faq/can_i_sell_models.html)要求分别核对第三方素材。本工程仅加工以上 CC0 图形数据，允许商业使用、修改和再分发，未引入生成工具代码或社区附加模型。

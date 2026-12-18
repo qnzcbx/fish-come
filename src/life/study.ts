@@ -95,7 +95,7 @@ export async function study(scene: T.Scene, h: Hold) {
       .setFromAxisAngle(Z, (u * 135 * Math.PI) / 180)
       .multiply(twist.setFromAxisAngle(X, (axial * Math.PI) / 180));
     for (let j = 1; j <= 4; j++) a.bones[j].quaternion.identity();
-    h.clothFit.update(mode);
+    h.clothFit?.update(mode);
     a.root.updateMatrixWorld(true);
   }
   const overlay = new T.Group();
@@ -257,7 +257,7 @@ export async function study(scene: T.Scene, h: Hold) {
       return [2.28, 1, 0.76, 0, 0, 0.63];
     }
     layout(prior);
-    if (compare) h.clothFit.select("r1");
+    if (compare) h.clothFit?.select("r1");
     const dial = i === 7,
       reverse = i === 8;
     body.visible = dial;

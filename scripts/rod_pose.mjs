@@ -13,14 +13,18 @@ const { fishingAction } = await mod("rod/action"),
   { Basin } = await mod("pond/basin"),
   { bench } = await mod("walk/site"),
   { createArm, copyArm } = await mod("hands/rig"),
+  { jacket } = await mod("body/jacket"),
   { sleeve } = await mod("hands/sleeve"),
   { elbowCloth } = await mod("hands/elbow");
 await v.close();
 const noop = () => {},
   V = T.Vector3,
-  dir = process.argv.includes("r2")
-    ? "artifacts/05-A-R2/"
-    : "artifacts/05-A-R1/";
+  r3 = process.argv.includes("r3"),
+  dir = r3
+    ? "artifacts/05-A-R3/"
+    : process.argv.includes("r2")
+      ? "artifacts/05-A-R2/"
+      : "artifacts/05-A-R1/";
 fs.mkdirSync(dir, { recursive: true });
 globalThis.window = { addEventListener: noop };
 globalThis.document = { createElement: () => ({}) };
@@ -29,8 +33,9 @@ const arm = await createArm(
     Uint8Array.from(fs.readFileSync("public/assets/hands/arm.bin")).buffer,
   ),
   hand = copyArm(arm);
-const clothFit = elbowCloth(hand, sleeve(hand)),
-  leftFit = elbowCloth(arm, sleeve(arm));
+const clothFit = r3 ? null : elbowCloth(hand, sleeve(hand)),
+  leftFit = r3 ? null : elbowCloth(arm, sleeve(arm));
+const body = r3 ? jacket(arm, hand) : null;
 hand.root.scale.x = -0.001;
 const held = new T.Group();
 held.add(hand.root);
@@ -130,20 +135,46 @@ function measure(h, left, group, time, detailed) {
   }
   const fingerPairs = detailed ? intersections(full, digit, geo.index) : {};
   // 保持对侧采样点间距，检测线性混合造成的肘窝塌陷。
-  const cloth = h.arm.root.getObjectByName("rolled-linen"),
-    base = cloth.geometry.attributes.position;
   let diameter = 1;
-  for (let k = 4; k < 15; k++)
-    for (let j = 0; j < 32; j += 4) {
-      const i = k * 65 + j;
-      const length = cloth
-        .getVertexPosition(i, v)
-        .distanceTo(cloth.getVertexPosition(i + 32, zero));
-      const rest = v
-        .fromBufferAttribute(base, i)
-        .distanceTo(zero.fromBufferAttribute(base, i + 32));
-      diameter = Math.min(diameter, length / rest);
+  if (body) {
+    // R3 袖口的周向细分为 32。相对同一衣片的初始姿态检查弯肘体积。
+    body.update(cam.position, r.bodyYaw);
+    const side = body.sides[left ? 0 : 1],
+      pos = body.mesh.geometry.attributes.position;
+    const sizes = [];
+    for (const row of side.rings.slice(12, 23))
+      for (let j = 0; j < 16; j += 2) {
+        sizes.push(
+          v
+            .fromBufferAttribute(pos, row[j])
+            .distanceTo(zero.fromBufferAttribute(pos, row[j + 16])),
+        );
+      }
+    side.reference ??= sizes;
+    diameter = Math.min(...sizes.map((s, i) => s / side.reference[i]));
+    if (detailed) {
+      const sphere = skin.boundingSphere;
+      for (let i = 0; i < b.count; i++)
+        if (!sphere.containsPoint(skin.getVertexPosition(i, v)))
+          throw Error("手部包围球越界");
     }
+  } else {
+    (left ? leftFit : clothFit).update("corrected");
+    const cloth = h.arm.root.getObjectByName("rolled-linen"),
+      base = cloth.geometry.attributes.position;
+
+    for (let k = 4; k < 15; k++)
+      for (let j = 0; j < 32; j += 4) {
+        const i = k * 65 + j;
+        const length = cloth
+          .getVertexPosition(i, v)
+          .distanceTo(cloth.getVertexPosition(i + 32, zero));
+        const rest = v
+          .fromBufferAttribute(base, i)
+          .distanceTo(zero.fromBufferAttribute(base, i + 32));
+        diameter = Math.min(diameter, length / rest);
+      }
+  }
   const lineHits = [];
   if (left) {
     // 检查主线、子线与实际蒙皮三角面的交叉。

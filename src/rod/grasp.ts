@@ -1,4 +1,5 @@
 import * as T from "three";
+import { anchor, fishingSocket } from "../body/frame";
 import type { Arm } from "../hands/rig";
 
 // 右臂在根节点镜像。先在未镜像的腕骨空间拟合掌心、虎口和指腹，再由持竿轴反解手腕。
@@ -88,14 +89,7 @@ export function grasp(arm: Arm, right: boolean) {
     seated = 0,
   ) {
     // 只有规定的躯干转向和抬臂量改变肩点。无法触及时由 IK 限制距离，不平移骨架追手。
-    shoulder
-      .set(
-        right ? 0.186 + 0.043 * working : -0.19,
-        -0.19,
-        right ? 0.022 : -0.032,
-      )
-      .applyAxisAngle(vertical, yaw)
-      .add(eye);
+    fishingSocket(shoulder, eye, yaw, right, working);
     x.copy(axis);
     x.x *= sign;
     z.copy(side).multiplyScalar(-sign);
@@ -144,13 +138,7 @@ export function grasp(arm: Arm, right: boolean) {
         restArm,
       );
     }
-    arm.root.position
-      .copy(shoulder)
-      .add(
-        right
-          ? goal.set(-0.183, 0.163, -0.035)
-          : goal.set(0.155, 0.208, -0.115),
-      );
+    anchor(arm, shoulder, right);
     goal.subVectors(wrist, arm.root.position).multiplyScalar(1000);
     goal.x *= sign;
     guide.set(-Math.sin(elbow), -Math.cos(elbow), right ? 0.45 : 0.06);

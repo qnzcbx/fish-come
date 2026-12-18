@@ -1,7 +1,7 @@
 import * as T from "three";
 import { Tackle, pole } from "./physics";
 import { gear } from "./model";
-import { shoulders } from "./shoulders";
+
 import { grasp } from "./grasp";
 import { bench, rack, fishing, radius } from "../walk/site";
 import { gap, fixed } from "../walk/collision";
@@ -79,12 +79,11 @@ export function fishingAction(
     frozen = () => !!(taking || opening || prep);
   const assistRoot = new T.Group();
   assistRoot.name = "rodAssist";
-  let shirt: ReturnType<typeof shoulders> | undefined;
+  let bodyYaw = 0;
   function borrow() {
     const m = watch.inspect()!,
       h = m.grip;
-    shirt ??= shoulders(h.hand);
-    scene.add(h.held, assistRoot, shirt);
+    scene.add(h.held, assistRoot);
     h.held.visible = true;
     h.device.root.visible = false;
     h.hand.resetPlane();
@@ -100,7 +99,6 @@ export function fishingAction(
       hands.m.piece.clock.sync();
       hands.m.piece.night(env.sky.dark > 0.5);
     } else if (root.parent === assistRoot) {
-      hands.m.leftFit.select("r1");
       root.removeFromParent();
       root.visible = false;
       root.position.setScalar(0);
@@ -116,7 +114,7 @@ export function fishingAction(
     h.held.visible = false;
     h.held.removeFromParent();
     h.resetGrip();
-    shirt?.removeFromParent();
+
     assistRoot.removeFromParent();
     hands = undefined;
   }
@@ -455,7 +453,7 @@ export function fishingAction(
     retreat = new V();
   function arms() {
     if (!hands) return;
-    const { right, left: l, h, m } = hands;
+    const { right, left: l } = hands;
     const reach = smooth(progress, 0.14, 0.415),
       close = smooth(progress, 0.385, 0.538);
     const turnBody = prep
@@ -466,10 +464,7 @@ export function fishingAction(
         grip.turn
       : cam.rotation.y;
     // 携带时身随步转，展竿时面向工作侧，持竿后只让上身跟随少量视线偏转。
-    if (shirt) {
-      shirt.position.copy(cam.position);
-      shirt.rotation.y = turnBody;
-    }
+    bodyYaw = turnBody;
     const open = soft.copy(pivot).addScaledVector(side, 0.043 * (1 - close));
     if (reach < 1)
       open.lerp(
@@ -516,7 +511,7 @@ export function fishingAction(
         resting * (seated() ? 0.44 : 0.18) * relax,
       0.77 * (1 - smooth(progress, 0.33, 0.526)),
     );
-    h.clothFit.update("corrected");
+
     if (watch.active()) return;
     left(true);
     // 低头转身时也能看见空闲左臂。手垂在身侧，随后沿原轨迹靠近竿节。
@@ -582,7 +577,6 @@ export function fishingAction(
           ? 1
           : 0,
     );
-    m.leftFit.update("corrected");
   }
   function tick(dt: number) {
     if (seated() && !walk.busy && !watch.active()) {
@@ -687,6 +681,9 @@ export function fishingAction(
     cancel,
     adjust,
     reset,
+    get bodyYaw() {
+      return hands ? bodyYaw : undefined;
+    },
     get hands() {
       return hands;
     },
@@ -695,7 +692,7 @@ export function fishingAction(
       walk.setTackle(undefined);
       watch.reserve(undefined);
       extra.remove();
-      shirt?.geometry.dispose();
+
       model.rigging.dispose();
       window.removeEventListener("fish:interaction", seatSound);
     },

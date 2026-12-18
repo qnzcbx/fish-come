@@ -317,6 +317,7 @@ export function start(
     );
     if (!background.size) completeRoom();
   }
+  const playerEye = new T.Vector3();
   function tick(t: number) {
     while (pending.length) {
       const result = gl.clientWaitSync(pending[0], 0, 0);
@@ -388,6 +389,8 @@ export function start(
     lightingState();
     watch.tick(actionDt, night);
     rod?.tick(actionDt);
+    playerEye.copy(cam.position);
+    watch.dress(scene, rod?.bodyYaw, playerEye);
     lens.after?.();
     overlay?.update();
     if (r.shadowMap.needsUpdate) shadows++;
@@ -428,6 +431,10 @@ export function start(
       post.draw(scene, quality);
     else r.render(scene, cam);
     lens.restore?.();
+    if (rod?.bodyYaw !== undefined && !cam.position.equals(playerEye)) {
+      cam.position.copy(playerEye);
+      cam.updateMatrixWorld();
+    }
     statsTrace.frame();
     if (!frames) mark("submit");
     const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);

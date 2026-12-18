@@ -2,8 +2,31 @@ import { ambience } from "../environment/ambientAudio";
 import * as T from "three";
 import type { Props } from "./motion";
 
-type Cue = "china" | "pour" | "sip" | "leaf" | "cloth" | "switch" | "dial";
+export type Cue =
+  | "wood"
+  | "slide"
+  | "lock"
+  | "braid"
+  | "nylon"
+  | "air"
+  | "drop"
+  | "creak"
+  | "china"
+  | "pour"
+  | "sip"
+  | "leaf"
+  | "cloth"
+  | "switch"
+  | "dial";
 const sounds: Record<Cue, number[]> = {
+  wood: [480, 0.16, 0.14],
+  slide: [2050, 0.44, 0.094],
+  lock: [1170, 0.073, 0.098],
+  braid: [830, 0.19, 0.12],
+  nylon: [3270, 0.115, 0.048],
+  air: [610, 0.31, 0.087],
+  drop: [1640, 0.24, 0.26],
+  creak: [340, 0.32, 0.114],
   china: [2420, 0.24, 0.041],
   pour: [1550, 0.18, 0.21],
   sip: [860, 0.29, 0.11],
@@ -28,6 +51,7 @@ function engine() {
     node.connect(main);
     return node;
   }
+  let voices = 0;
   const nearby = channel(),
     speaker = channel();
   function hiss(hz: number, loop = false) {
@@ -60,21 +84,57 @@ function engine() {
     station.filter.Q.setTargetAtTime([1.6, 0.85, 2.6][channel], t, 0.11);
   }
   function play(name: Cue, position: T.Vector3, weight = 1) {
-    nearby.setPosition(position.x, position.y, position.z);
+    if (voices >= 12) return;
+    const voice = channel();
+    voice.setPosition(position.x, position.y, position.z);
+    voices++;
     const [hz, length, level] = sounds[name];
     const t = ctx.currentTime,
       env = ctx.createGain(),
       peak = t + length * 0.15;
-    env.connect(nearby);
+    env.connect(voice);
+    function release() {
+      env.disconnect();
+      voice.disconnect();
+      voices--;
+    }
     env.gain.setValueAtTime(0, t);
     env.gain.linearRampToValueAtTime(level * weight, peak);
     env.gain.exponentialRampToValueAtTime(0.00001, t + length);
+    if (
+      name === "wood" ||
+      name === "creak" ||
+      name === "lock" ||
+      name === "drop"
+    ) {
+      const ping = ctx.createOscillator(),
+        mix = ctx.createGain();
+      const f =
+        (name === "drop"
+          ? 620
+          : name === "creak"
+            ? 168
+            : name === "wood"
+              ? 290
+              : 680) *
+        (0.91 + 0.17 * Math.random());
+      ping.frequency.setValueAtTime(f, t);
+      ping.frequency.exponentialRampToValueAtTime(
+        name === "drop" ? f * 2.45 : f * 0.84,
+        t + length,
+      );
+      mix.gain.value = name === "drop" ? 0.072 : 0.13;
+      ping.connect(mix).connect(env);
+      ping.start(t);
+      ping.stop(t + length);
+    }
     if (name === "china") {
       for (const ratio of [1, 1.56]) {
         const ping = ctx.createOscillator();
         ping.frequency.value = hz * ratio;
         ping.connect(env);
         ping.start(t);
+        if (ratio === 1) ping.onended = release;
         ping.stop(t + length);
       }
     } else {
@@ -82,11 +142,15 @@ function engine() {
       filter.frequency.exponentialRampToValueAtTime(hz * 0.67, t + length);
       filter.connect(env);
       source.start(t, Math.random() * 2);
+      source.onended = release;
       source.stop(t + length);
     }
   }
   return {
     play,
+    get voices() {
+      return voices;
+    },
     radio,
     main,
     ctx,

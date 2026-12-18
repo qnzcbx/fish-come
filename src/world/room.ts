@@ -1,3 +1,4 @@
+import { bench, ground, rack as stand } from "../walk/site";
 import type { Work } from "../startup/resources";
 import { begin } from "../startup/trace";
 import * as T from "three";
@@ -454,6 +455,21 @@ export function room(root: P, k: Kit, plants: Plants, queue: Work) {
   }
   for (let i = 0; i < 5; i++) {
     const z = (i - 2) * 0.153;
+    if (i === 2) {
+      r();
+      const x = stand.x - rack.position.x;
+      box(rack, bronze, 0, stand.y - 0.013, z, 0.252, 0.024, 0.058, 0.005);
+      cyl(rack, brass, x, stand.y - 0.003, z, 0.026, 0.006);
+      for (const s of [-1, 1])
+        rod(
+          rack,
+          bronze,
+          [-0.094, 1.51, z + s * 0.032],
+          [x + 0.001, 1.51, z + s * 0.014],
+          0.005,
+        );
+      continue;
+    }
     ring(rack, bronze, 0.059, 1.19, z, 0.018, 0.005);
     cyl(rack, bronze, 0.059, 0.177, z, 0.027, 0.024);
     rod(
@@ -551,11 +567,7 @@ export function room(root: P, k: Kit, plants: Plants, queue: Work) {
       );
   }
   contact(boots, 0, 0, 0, 0.54, 0.56);
-  box(p, oak, 0.19, 0.419, 4.427, 0.32, 0.055, 0.77, 0.008);
-  for (const z of [4.129, 4.725])
-    box(p, trim, 0.191, 0.196, z, 0.274, 0.392, 0.046, 0.004);
-  box(p, trim, 0.191, 0.105, 4.427, 0.259, 0.039, 0.55, 0.003);
-  contact(p, 0.19, 0, 4.427, 0.625, 1.04);
+  stool(p, k, false);
   endOther();
   for (const child of [...p.children])
     if (child instanceof T.Group) batch(child);
@@ -564,4 +576,58 @@ export function room(root: P, k: Kit, plants: Plants, queue: Work) {
     bedside.intensity = 0.39 + n * 0.68;
     aqua.intensity = 0.12 - n * 0.052;
   };
+}
+
+export function stool(root: P, k: Kit, outside: boolean) {
+  const p = outside
+    ? group(root, "bankBench", bench.x, bench.y, bench.z)
+    : root;
+  const x = outside ? 0 : 0.19,
+    z = outside ? 0 : 4.427;
+  const oak = outside ? k.oak.clone() : k.oak,
+    trim = outside ? k.trim.clone() : k.trim;
+  if (outside) {
+    p.rotation.y = Math.PI / 2;
+    oak.color.lerp(k.cream.color, 0.26);
+    trim.color.lerp(k.oak.color, 0.26);
+  }
+  box(p, oak, x, 0.419, z, 0.32, 0.055, 0.77, 0.008);
+  for (const s of [-0.298, 0.298]) {
+    const leg = box(
+      p,
+      trim,
+      x + 0.001,
+      0.196,
+      z + s,
+      0.274,
+      0.392,
+      0.046,
+      0.004,
+    );
+    if (outside) {
+      // 两块板脚底边随地形切齐，保留上沿榫接与水平座面。
+      const g = (leg.geometry = leg.geometry.clone());
+      const { position: v, color } = g.attributes;
+      for (let i = 0; i < v.count; i++) {
+        const h =
+          ground(bench.x + s + v.getZ(i), bench.z - v.getX(i) - 0.001) -
+          bench.y;
+        if (v.getY(i) < 0) {
+          v.setY(i, v.getY(i) + h - 0.002);
+          if (color)
+            color.setXYZ(
+              i,
+              color.getX(i) * 0.67,
+              color.getY(i) * 0.66,
+              color.getZ(i) * 0.62,
+            );
+        }
+      }
+      g.computeVertexNormals();
+      contact(p, 0, ground(bench.x + s, bench.z) - bench.y, s, 0.48, 0.19);
+    }
+  }
+  box(p, trim, x + 0.001, 0.105, z, 0.259, 0.039, 0.55, 0.003);
+  if (!outside) contact(p, x, 0, z, 0.625, 1.04);
+  else batch(p);
 }

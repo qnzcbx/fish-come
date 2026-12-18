@@ -325,6 +325,7 @@ function bindArm(
     right: boolean,
     guide?: T.Vector3,
     natural = false,
+    contact = false,
   ) {
     const start = performance.now();
     solve(
@@ -356,11 +357,13 @@ function bindArm(
       report.flex = flex / rad;
       report.deviation = dev / rad;
       report.twist = roll / rad;
-      const ratio = Math.max(
-        1,
-        Math.hypot(flex / (70 * rad), dev / (42 * rad)),
-      );
-      const clamped = T.MathUtils.clamp(roll, -95 * rad, 110 * rad);
+      // 闭合接触由握点确定腕姿，保留实际角度供逐帧检验。
+      const ratio = contact
+        ? 1
+        : Math.max(1, Math.hypot(flex / (70 * rad), dev / (42 * rad)));
+      const clamped = contact
+        ? roll
+        : T.MathUtils.clamp(roll, -95 * rad, 110 * rad);
       report.limited = ratio > 1 || clamped !== roll;
       report.flex /= ratio;
       report.deviation /= ratio;

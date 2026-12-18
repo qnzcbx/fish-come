@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>鱼来 · 钓具实验室</title>
+    <link rel="stylesheet" href="/src/scene.css" />
+    <link rel="stylesheet" href="/src/environment/lab.css" />
+    <style>
+      #weather footer {
+        white-space: pre-line;
+      }
+      #weather #sliders label {
+        grid-template-columns: 6em 1fr 4em;
+      }
+      #weather input[type="range"] {
+        width: 100%;
+      }
+      #weather summary {
+        cursor: pointer;
+        margin: 10px 0;
+      }
+      #weather select {
+        max-width: 100%;
+      }
+      #weather .row > * {
+        flex: 1;
+      }
+      #guide[hidden] {
+        display: none;
+      }
+      #guide {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+      }
+      body:not(.live) #root button,
+      body:not(.live) #root .notice {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <canvas id="guide" hidden></canvas>
+    <button id="fold">☷　钓具实验室</button>
+    <section id="weather">
+      <header>
+        <span>鱼来　 /　 芦影 三六</span><small id="phase">正在准备钓具</small>
+      </header>
+      <div class="row">
+        <select id="clip" aria-label="动作"></select
+        ><select id="view" aria-label="视角"></select>
+      </div>
+      <div class="row">
+        <button id="play">播放</button><button id="step">逐帧</button
+        ><select id="speed" aria-label="播放速度">
+          <option>1</option>
+          <option>0.5</option>
+          <option>0.25</option>
+          <option>0.1</option></select
+        ><button id="restart">复位</button>
+      </div>
+      <input
+        id="time"
+        type="range"
+        min="0"
+        step=".01666666667"
+        value="0"
+        aria-label="进度"
+      />
+      <div class="row">
+        <button id="isolate">素底</button><button id="wire">线框</button
+        ><button id="points">锚点与轨迹</button
+        ><button id="quality">画质</button>
+      </div>
+      <div class="row" id="sun"></div>
+      <div class="row">
+        <select id="mode" aria-label="受力"></select
+        ><select id="dir" aria-label="方向"></select>
+      </div>
+      <details open>
+        <summary>竿体与线组参数</summary>
+        <div id="sliders"></div>
+      </details>
+      <footer id="state"></footer>
+      <small
+        >外部观察可拖动旋转，滚轮缩放。切至玩家操作可自由行走。面板按 H
+        收合。</small
+      >
+    </section>
+    <script type="module" src="/src/main.tsx"></script>
+    <script type="module" src="/src/rod/lab.ts"></script>
+  </body>
+</html>

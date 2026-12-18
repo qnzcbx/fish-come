@@ -1,6 +1,7 @@
 import { footprints } from "../plan";
 import {
   boulders,
+  bench,
   coast,
   hedge,
   radius,
@@ -38,6 +39,13 @@ const circle = (id: string, x: number, z: number, r: number) =>
 const chain = (name: string, path: Point[], r: number) =>
   path.slice(1).map(([x, z], i) => line(name, ...path[i], x, z, r));
 export const fixed = [
+  rect(
+    "bankBench",
+    bench.x - 0.385,
+    bench.z - 0.16,
+    bench.x + 0.385,
+    bench.z + 0.16,
+  ),
   rect("wall", -0.23, -0.26, 6.23, 0.024),
   rect("wall", -0.23, 0, 0.024, 5.22),
   rect("wall", 5.976, 0, 6.23, 5.22),
@@ -90,7 +98,7 @@ export function moving(
   ];
 }
 export type Body = { x: number; z: number };
-function gap(p: Body, o: Block, push = false) {
+export function gap(p: Body, o: Block, push = false) {
   const { a, b, c, d, r, box } = o,
     dx = c - a,
     dz = d - b;

@@ -122,6 +122,10 @@ export function weathering(scene: T.Scene, e: Environment) {
       install(o.material, "wood");
     }
   });
+  scene.getObjectByName("bankBench")?.traverse((o) => {
+    if (o instanceof T.Mesh && o.material.userData.wood)
+      install(o.material, "wood");
+  });
   scene.getObjectByName("valley")!.traverse((o) => {
     if (!(o instanceof T.Mesh)) return;
     const m = o.material;

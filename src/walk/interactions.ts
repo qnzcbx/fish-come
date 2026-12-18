@@ -2,7 +2,7 @@ import { journalZ, teaSeat } from "../life/layout";
 import { picking } from "./picking";
 import * as T from "three";
 import { clear, moving, type Body } from "./collision";
-import { fishing } from "./site";
+import { fishing, rack, bench } from "./site";
 import type { V } from "../model";
 
 export type Kind =
@@ -47,7 +47,22 @@ export function interactions(
   ]);
   lamp.state = "open";
   const spot = make("fishing", [fishing[0], -0.44, fishing[1]], 1, []);
-  spot.state = "reserved";
+  const seat = make(
+    "chair",
+    [bench.x, bench.y + bench.height, bench.z],
+    2.35,
+    ["起身", "坐下"],
+    "bankBench",
+  );
+  seat.state = "empty";
+  const rod = make(
+    "fishing",
+    [rack.x, rack.y + 0.15, rack.z],
+    1.63,
+    ["拿起鱼竿", "放回鱼竿"],
+    "rod",
+  );
+  spot.actions = ["展开鱼竿"];
   const targets = [
     chair,
     door,
@@ -69,6 +84,8 @@ export function interactions(
     make("life", [5.53, 0.91, 3.877], 1.42, ["调整音量"], "volume"),
     make("life", [5.53, 0.91, 4.209], 1.42, ["调整频率"], "tune"),
     spot,
+    rod,
+    seat,
   ];
   const values = { door: 0, drawer: 0, window: 0, tackle: 0 };
   let right = 0;
@@ -110,6 +127,7 @@ export function interactions(
   function find(seated: boolean, p: Body, point?: T.Vector2) {
     if (job) return;
     const item = picker?.pick(point?.x, point?.y);
+    if (item === seat || item === rod) return !seated ? item : undefined;
     if (item === chair && !seated && (p.z < 1.8 || p.x < 0.78 || p.x > 3.18))
       return;
     if (
@@ -213,6 +231,9 @@ export function interactions(
     events,
     values,
     chair,
+    seat,
+    rod,
+    spot,
     lamp,
     notify,
     run,

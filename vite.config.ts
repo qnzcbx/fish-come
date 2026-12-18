@@ -8,6 +8,7 @@ export default defineConfig({
       "environment-lab.html",
       "fish-lab.html",
       "pond-lab.html",
+      "rod-lab.html",
       "trees.html",
       "src/lab/harvest.js",
     ],
@@ -20,6 +21,7 @@ export default defineConfig({
         "environment-lab.html",
         "fish-lab.html",
         "pond-lab.html",
+        "rod-lab.html",
       ],
       output: {
         manualChunks(id) {

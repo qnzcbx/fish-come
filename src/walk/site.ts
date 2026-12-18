@@ -172,3 +172,16 @@ export const lilies = [
   ["pink", 4.48, -9.21, 1.07, 0.54],
   ["pink", 5.72, -5.38, 0.82, -1.85],
 ] as const;
+
+// 侧面保留原站姿钓位，座面与岸线平行，脚下高度使用实际三角网格。
+const bx = fishing[0] + 0.81,
+  bz = fishing[1] - 0.035;
+export const bench = {
+  x: bx,
+  z: bz,
+  y: ground(bx, bz),
+  height: 0.4465,
+  eye: 1.205,
+  exit: fishing,
+};
+export const rack = { x: 0.245, y: 0.84, z: 2.31 };

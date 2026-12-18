@@ -98,6 +98,7 @@ button {
   font: 14px system-ui;
 }
 .action,
+.rod-exit,
 .tea-actions button {
   position: fixed;
   bottom: max(5vh, env(safe-area-inset-bottom));
@@ -158,4 +159,15 @@ button {
 }
 canvas[data-ready] + .loading {
   display: none;
+}
+
+.rod-exit {
+  left: calc(50% + 134px);
+  font-size: 12px;
+}
+@media (max-width: 540px) {
+  .rod-exit {
+    left: 50%;
+    bottom: 76px;
+  }
 }

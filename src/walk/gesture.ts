@@ -20,12 +20,21 @@ export function gestures(
     startY = 0,
     drag = false,
     timer = 0;
-  let mouse = false;
+  let mouse = false,
+    adjusting = false;
+  el.addEventListener(
+    "contextmenu",
+    (e) => {
+      if (walk.aiming) e.preventDefault();
+    },
+    opts,
+  );
   let down: ReturnType<typeof walk.focus>;
   function clear() {
     clearTimeout(timer);
     timer = 0;
     pointer = -1;
+    adjusting = false;
     down = undefined;
     walk.hover();
   }
@@ -43,6 +52,7 @@ export function gestures(
   }
   function turn(dx: number, dy: number) {
     if (walk.busy || suspended()) return;
+    if (adjusting && walk.adjust(dx, dy)) return;
     const scale = (cam.fov * Math.PI) / 180 / el.clientHeight;
     cam.rotation.y -= dx * scale;
     cam.rotation.x = T.MathUtils.clamp(
@@ -54,6 +64,15 @@ export function gestures(
   el.addEventListener(
     "pointerdown",
     (e) => {
+      if (e.button === 2 && walk.aiming && enabled() && pointer === -1) {
+        clear();
+        adjusting = true;
+        pointer = e.pointerId;
+        x = startX = e.clientX;
+        y = startY = e.clientY;
+        if (!locked()) el.setPointerCapture(pointer);
+        return;
+      }
       if (suspended() || e.button !== 0 || !e.isPrimary || pointer !== -1)
         return;
       clear();
@@ -101,6 +120,10 @@ export function gestures(
     (e) => {
       if (e.pointerId !== pointer) return;
       pointer = -1;
+      if (adjusting) {
+        adjusting = false;
+        return;
+      }
       if (drag || !enabled() || !down) return;
       const point = at(e).clone(),
         owner = down;

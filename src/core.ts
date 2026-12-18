@@ -10,7 +10,7 @@ import { props } from "./life/motion";
 import { lamp } from "./objects/lamp";
 
 import { tackle, bouquet, frame } from "./objects/keepsakes";
-import { curtains, room } from "./world/room";
+import { curtains, room, stool } from "./world/room";
 import { white } from "./world/white";
 import { cabin, desk } from "./world/cabin";
 import { loadPlants } from "./world/marsh";
@@ -67,7 +67,15 @@ export function start(
   const draft = new T.Vector4();
   const particles = block ? null : dust(scene, env);
   const pondLab = location.pathname.endsWith("/pond-lab.html");
-  const lab = pondLab || location.pathname.endsWith("/environment-lab.html");
+  const rodLab = location.pathname.endsWith("/rod-lab.html");
+  let rod: ReturnType<typeof import("./rod/action").fishingAction> | undefined;
+  const lens: {
+    before?: (dt: number) => number;
+    after?: () => void;
+    restore?: () => void;
+  } = {};
+  const lab =
+    rodLab || pondLab || location.pathname.endsWith("/environment-lab.html");
   let aquatic:
     ReturnType<typeof import("./pond/system").underwater> | undefined;
   let requested = false;
@@ -195,7 +203,11 @@ export function start(
     if (!ready && (disposed || code !== "KeyP" || !(dev || lab))) return;
     if (code === "KeyB") return watch.toggle("phone");
     if (code === "KeyT") return watch.toggle();
-    if (code === "Escape") return watch.cancel();
+    if (code === "Escape") {
+      if (!watch.active()) walk.cancel();
+      return watch.cancel();
+    }
+    if (dev && (code === "KeyF" || /^Digit[1-9]$/.test(code))) rod?.reset();
     if (watch.life?.active() && code === "KeyE") return watch.life.sip();
     if (watch.active()) {
       if (
@@ -206,7 +218,7 @@ export function start(
       else if (code === "KeyO" || (code === "KeyL" && watch.life?.active()))
         return;
     }
-    if (code === "KeyR" && (dev || walk.seated)) control.preset(0);
+    if (code === "KeyR" && (dev || walk.seat === "DeskSeat")) control.preset(0);
     if (code === "KeyG" && exterior) exterior.fall.toggle();
     if (code === "KeyC" && dev && !block) {
       if (!overlay) overlay = wires(scene, walk);
@@ -224,7 +236,7 @@ export function start(
     if (code === "KeyL") {
       walk.use.run(walk.use.lamp);
     }
-    if (code === "KeyO" && !block && walk.seated) pose(!open);
+    if (code === "KeyO" && !block && walk.seat === "DeskSeat") pose(!open);
     if (code === "KeyP") {
       quality = !quality;
       exterior?.setQuality(quality);
@@ -314,14 +326,35 @@ export function start(
       if (completed === 1) {
         mark("gpu");
         canvas.dataset.ready = "true";
-        if (!block) watch.prepare(pool);
+        if (!block) {
+          watch.prepare(pool);
+          pool
+            .request("rod", () => import("./rod/action"))
+            .then((m) => {
+              if (disposed || !exterior) return;
+              rod = m.fishingAction(
+                scene,
+                cam,
+                canvas,
+                control,
+                watch,
+                env,
+                exterior,
+                () => aquatic,
+              );
+            })
+            .catch(() => {
+              if (!disposed) watch.tell("钓具未能载入");
+            });
+        }
       }
       count++;
     }
     if (pending.length >= 2) return;
     const dt = Math.max(0, Math.min(0.1, (t - last) / 1000)),
       start = performance.now();
-    control.tick(dt);
+    const actionDt = lens.before?.(dt) ?? dt;
+    control.tick(actionDt);
     cpu += performance.now() - start;
     ticks++;
     env.update(dt);
@@ -353,7 +386,9 @@ export function start(
     rain?.update(quality);
     particles?.update((walk.use.values.window + walk.use.right) * 0.5);
     lightingState();
-    watch.tick(dt, night);
+    watch.tick(actionDt, night);
+    rod?.tick(actionDt);
+    lens.after?.();
     overlay?.update();
     if (r.shadowMap.needsUpdate) shadows++;
     last = t;
@@ -392,6 +427,7 @@ export function start(
     )
       post.draw(scene, quality);
     else r.render(scene, cam);
+    lens.restore?.();
     statsTrace.frame();
     if (!frames) mark("submit");
     const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
@@ -424,6 +460,8 @@ export function start(
   const roof: T.Object3D[] = [];
   const debug = {
     pond: () => aquatic,
+    rod: () => rod,
+    lens,
     env,
     command,
     watch,
@@ -438,6 +476,7 @@ export function start(
     view(i: number, n = false, l = true, opened = false) {
       if (i) completeRoom();
       watch.cancel(true);
+      rod?.reset();
       control.preset(i);
       env.preview(n ? 21 : 10);
       walk.use.syncLamp(l);
@@ -514,6 +553,19 @@ export function start(
       measure("tackle", () => tackle(scene, k));
       measure("frame", () => frame(scene, k));
       measure("bouquet", () => bouquet(scene, k));
+      stool(scene, k, true);
+      const slot = new T.Mesh(
+        new T.CylinderGeometry(0.048, 0.048, 1.036, 12),
+        new T.MeshBasicMaterial({
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          colorWrite: false,
+        }),
+      );
+      slot.name = "rodSlot";
+      slot.position.set(site.rack.x, site.rack.y + 0.518, site.rack.z);
+      scene.add(slot);
       measure("picking", () => walk.use.bind(scene));
       await pool.pause();
       progress("准备池岸与林木");
@@ -561,6 +613,7 @@ export function start(
     r.setAnimationLoop(null);
     overlay?.dispose();
     const paper = watch.paperMaps;
+    rod?.dispose();
     watch.dispose();
     control.dispose();
     if (Reflect.get(window, "cabin") === debug)

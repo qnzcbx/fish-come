@@ -58,6 +58,14 @@ export function controller(
           gesture.cancelClick();
           walk.act();
         }
+        if (
+          e.code === "KeyQ" &&
+          !free &&
+          !suspended &&
+          !block &&
+          walk.seat === "FishingBench"
+        )
+          walk.act(undefined, true);
         if (e.code === "KeyM" && !suspended) gesture.lock();
         if (e.code === "KeyH") unlock();
         key(e.code);

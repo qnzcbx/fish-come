@@ -65,6 +65,7 @@ export function watchAction(
     clearTimeout(timer);
     timer = window.setTimeout(() => (notice.textContent = ""), 1800);
   }
+  let reserve: ((item: Item) => boolean) | undefined;
   let loading = false,
     pool: Assets | undefined;
   let pending: { item: Item } | { id: string } | undefined;
@@ -218,7 +219,8 @@ export function watchAction(
         model.arm.root,
         active() && (item === "watch" || (!!press && !press.tap.thumb)),
       );
-      show(model.grip.held, active() && item === "phone");
+      if (!reserve?.("phone"))
+        show(model.grip.held, active() && item === "phone");
     }
     const action = actions[phase];
     if (before)
@@ -253,6 +255,10 @@ export function watchAction(
   }
   function toggle(next: Item = "watch") {
     if (!enabled()) return;
+    if (reserve?.(next))
+      return tell(
+        next === "phone" ? "右手正握竿，请先放回竿架" : "请等双手空闲",
+      );
     if (!model) return enqueue({ item: next });
     if (life?.active())
       return life.cancel(false, () => {
@@ -354,6 +360,10 @@ export function watchAction(
     cpu += performance.now() - startTime;
   }
   return {
+    tell,
+    reserve(cb: typeof reserve) {
+      reserve = cb;
+    },
     bind(p: Props, cb: () => void) {
       props = p;
       refresh = cb;

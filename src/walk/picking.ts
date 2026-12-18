@@ -12,6 +12,8 @@ export function picking(
     sash1: "right",
     door: "door",
     chair: "chair",
+    bankBench: "bankBench",
+    rodSlot: "rod",
     drawer: "drawer",
     tackle: "tackle",
     lamp: "lamp",
@@ -32,6 +34,14 @@ export function picking(
   scene.updateMatrixWorld(true);
   // 只收集小屋与陈设。透明接触阴影不遮挡，固定玻璃阻挡，活动玻璃归属窗扇。
   for (const root of scene.children) {
+    if (
+      root === camera ||
+      root.name === "reed-36" ||
+      root.name === "nylon" ||
+      root.name === "heldPhone" ||
+      root.name === "rodAssist"
+    )
+      continue;
     if (root.name === "valley" || root.name === "pitch") continue;
     if (root.userData.blockers) {
       walls.push(...root.userData.blockers);
@@ -41,7 +51,8 @@ export function picking(
       if (
         !(o instanceof T.Mesh) ||
         o.name === "teaSurface" ||
-        (o.material.transparent &&
+        (o.name !== "rodSlot" &&
+          o.material.transparent &&
           !o.material.isMeshPhysicalMaterial &&
           root.name !== "curtains")
       )
@@ -180,7 +191,11 @@ export function picking(
       sweep.copy(box).applyMatrix4(camera.matrixWorld);
       for (const wall of walls) if (sweep.intersectsBox(wall)) return true;
       for (const [mesh, b] of bounds) {
-        if (seated && owners.get(mesh)?.kind === "chair") continue;
+        if (
+          owners.get(mesh)?.id === "rod" ||
+          (seated && owners.get(mesh)?.kind === "chair")
+        )
+          continue;
         if (sweep.intersectsBox(b)) return true;
       }
     }

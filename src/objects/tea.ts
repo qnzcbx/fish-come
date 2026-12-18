@@ -1,3 +1,4 @@
+import { teaSeat } from "../life/layout";
 import {
   batch,
   group,
@@ -13,7 +14,7 @@ import { contact, type Kit } from "../rendering/palette";
 import { deskY } from "../plan";
 export function tea(p: P, k: Kit) {
   const { brass, celadon: c } = k;
-  const saucer = group(p, "saucer", 2.318, deskY, 0.421);
+  const saucer = group(p, "saucer", teaSeat.cup.x, deskY, teaSeat.cup.z);
   lathe(saucer, c, [
     [0, 0.004],
     [0.034, 0.004],
@@ -34,7 +35,8 @@ export function tea(p: P, k: Kit) {
   ring(saucer, brass, 0, 0.021, 0, 0.0735, 0.00094);
   ring(saucer, c, 0, 0.0093, 0, 0.031, 0.0014);
   contact(saucer, 0, 0, 0, 0.205, 0.205);
-  const cup = group(p, "cup", 2.318, deskY + 0.009, 0.421);
+  const cup = group(p, "cup", teaSeat.cup.x, deskY + 0.009, teaSeat.cup.z);
+  cup.rotation.y = teaSeat.cup.yaw;
   lathe(
     cup,
     c,
@@ -91,8 +93,8 @@ export function tea(p: P, k: Kit) {
   contact(saucer, 0, 0.009, 0, 0.09, 0.09);
   batch(cup);
   batch(saucer);
-  const pot = group(p, "pot", 2.518, deskY, 0.277);
-  pot.rotation.y = 0.09;
+  const pot = group(p, "pot", teaSeat.pot.x, deskY, teaSeat.pot.z);
+  pot.rotation.y = teaSeat.pot.yaw;
   lathe(
     pot,
     c,

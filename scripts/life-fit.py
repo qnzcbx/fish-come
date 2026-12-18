@@ -1,6 +1,6 @@
 """取真实蒙皮顶点，毫米制测量握持、页角和壶体净空。"""
 import os
-os.environ['B_OUT']='artifacts/02-C-R1/lab'
+os.environ['B_OUT']='artifacts/02-C-R2/lab'
 from b_common import p,save,finish,url
 report={}
 try:

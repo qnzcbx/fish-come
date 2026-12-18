@@ -5,13 +5,14 @@ export default defineConfig({
     entries: [
       "index.html",
       "hands-lab.html",
+      "environment-lab.html",
       "trees.html",
       "src/lab/harvest.js",
     ],
   },
   build: {
     rollupOptions: {
-      input: ["index.html", "hands-lab.html"],
+      input: ["index.html", "hands-lab.html", "environment-lab.html"],
       output: {
         manualChunks(id) {
           if (id.endsWith("/three/build/three.core.js")) return "three-core";

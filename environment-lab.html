@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>鱼来 · 环境实验室</title>
+    <link rel="stylesheet" href="/src/scene.css" />
+    <link rel="stylesheet" href="/src/environment/lab.css" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <button id="fold" title="收起或展开面板">☷　环境实验室</button>
+    <section id="weather">
+      <header>
+        <span>鱼来　 /　 环境实验室</span><small id="status">正在载入</small>
+      </header>
+      <div class="clock">
+        <strong id="now">--:--</strong><span id="sun"></span>
+      </div>
+      <input id="day" aria-label="全天时间" type="range" min="0" max="1439" />
+      <div class="row" id="hours"></div>
+      <div class="row">
+        <input
+          type="datetime-local"
+          aria-label="世界日期及时间"
+          id="date"
+        /><button id="pause">暂停</button><button id="live">本地</button>
+      </div>
+      <div class="row">
+        <select id="speed" aria-label="时间倍率">
+          <option value="1">1 ×</option>
+          <option>60</option>
+          <option>120</option>
+          <option>600</option>
+          <option>1440</option>
+          <option>3600</option></select
+        ><button id="cycle">昼夜回放</button><button id="rain">天气回放</button>
+      </div>
+      <div class="row">
+        <select id="climate" aria-label="天气"></select
+        ><button id="auto">自动天气</button
+        ><select id="camera" aria-label="机位"></select>
+      </div>
+      <div id="sliders"></div>
+      <div class="row">
+        <button id="left">左窗</button><button id="right">右窗</button
+        ><button id="door">房门</button><button id="lamp">台灯</button
+        ><button id="quality">高画质</button>
+      </div>
+      <div class="row">
+        <label><input type="checkbox" id="flash" checked />闪电</label
+        ><label
+          >种子 <input type="number" min="1" value="7391" id="seed" /></label
+        ><button id="reset">重置气候</button>
+      </div>
+      <div class="row">
+        <label>试听</label
+        ><select id="solo" aria-label="声道">
+          <option>完整混音</option></select
+        ><button id="mute">静音</button>
+      </div>
+      <footer id="stats"></footer>
+    </section>
+    <script type="module" src="/src/main.tsx"></script>
+    <script type="module" src="/src/environment/lab.ts"></script>
+  </body>
+</html>

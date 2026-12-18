@@ -62,8 +62,9 @@ export function forest(
   });
   leaves.onBeforeCompile = (s) => {
     s.uniforms.breeze = skin.time;
+    s.uniforms.flow = skin.flow;
     s.vertexShader =
-      "attribute vec2 tile; uniform float breeze;\n" +
+      "attribute vec2 tile; uniform float breeze;uniform vec2 flow;\n" +
       s.vertexShader
         .replace(
           "#include <uv_vertex>",
@@ -74,7 +75,7 @@ export function forest(
           `
     #include <begin_vertex>
     float t=breeze-dot(instanceMatrix[3].xz,vec2(.54,.23));
-    transformed.x+=.008*sin(1.41*t)*uv.y*uv.y;
+    transformed.xz+=flow*.008*sin(1.41*t)*uv.y*uv.y;
    `,
         );
   };
@@ -168,6 +169,7 @@ export function forest(
     plant(x, terrain(x, z) - 0.08, z, h, r() < 0.22 ? 3 : r() < 0.5 ? 1 : 0);
   }
   // 在取完落叶种子后拆分树组，以免打乱采样顺序。
+  const white = new T.Color(0xffffff);
   function partition() {
     for (const m of [...woodland.children])
       if (m instanceof T.InstancedMesh && m !== stand) sectors(m, 7);
@@ -175,8 +177,8 @@ export function forest(
   return {
     partition,
     time: skin.time,
-    setNight(night: boolean) {
-      leaves.color.set(night ? 0x344864 : 0xffffff);
+    setNight(night: number) {
+      leaves.color.set(0x344864).lerp(white, 1 - night);
     },
   };
 }

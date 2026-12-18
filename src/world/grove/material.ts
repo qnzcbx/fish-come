@@ -99,7 +99,8 @@ export async function treeskin() {
     t.wrapS = t.wrapT = T.RepeatWrapping;
     t.anisotropy = 4;
   }
-  const time = { value: 0 };
+  const time = { value: 0 },
+    flow = { value: new T.Vector2(1, 0.37) };
   const bark = new T.MeshStandardMaterial({
     map,
     normalMap,
@@ -117,8 +118,9 @@ export async function treeskin() {
   for (const m of [bark, leaves]) {
     m.onBeforeCompile = (shader) => {
       shader.uniforms.breeze = time;
+      shader.uniforms.flow = flow;
       shader.vertexShader =
-        "uniform float breeze; attribute vec3 flex;\n" +
+        "uniform float breeze; uniform vec2 flow; attribute vec3 flex;\n" +
         shader.vertexShader.replace(
           "#include <begin_vertex>",
           `
@@ -133,7 +135,7 @@ export async function treeskin() {
     float surge=.73+.26*sin(.58*t);
     float roll=sin(1.41*t)*flex.x + .5*sin(2.82*t-.6*wp.y)*flex.y;
     float ripple=sin(6.3*t+dot(position,vec3(6.,2.,5.)))*flex.z;
-    vec3 wind=surge*(vec3(.043,.006,.016)*roll+vec3(.009,.014,.006)*ripple);
+    vec3 wind=surge*(vec3(.043*flow.x,.006,.043*flow.y)*roll+vec3(.009,.014,.006)*ripple*length(flow));
     #ifdef USE_INSTANCING
       wind=transpose(mat3(instanceMatrix))*wind/max(.01,dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz));
     #endif
@@ -170,6 +172,6 @@ export async function treeskin() {
           );
     };
   }
-  return { bark, leaves, time };
+  return { bark, leaves, time, flow };
 }
 export type Skin = Awaited<ReturnType<typeof treeskin>>;

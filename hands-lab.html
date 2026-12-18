@@ -10,6 +10,9 @@
       <canvas aria-label="手部模型"></canvas>
       <header>鱼来　 /　 手部实验室</header>
       <div id="info"></div>
+      <div id="comparison" hidden>
+        <b>R1　基线</b><b id="second">R2　精修</b>
+      </div>
     </main>
     <aside>
       <small>01　标本</small
@@ -36,8 +39,10 @@
       <section id="living" hidden>
         <div class="row">
           <select id="version" aria-label="动作版本">
-            <option>新版动作</option>
+            <option>R2 精修</option>
+            <option>R1 基线</option>
             <option>旧版 1cff3fc</option>
+            <option>R1 / R2 同步</option>
           </select>
           <select id="seat" aria-label="身体姿势">
             <option>坐姿</option>
@@ -57,6 +62,19 @@
           </select>
         </div>
         <div class="row">
+          <section id="bend" hidden>
+            <select id="cloth" aria-label="袖管解算">
+              <option value="corrected">E3　截面修正</option>
+              <option value="rigid">E2　刚性截面</option>
+              <option value="weights">E1　缩窄权重过渡</option>
+              <option value="r1">R1　原权重</option>
+            </select>
+            <label
+              >轴向差角
+              <input type="range" id="axial" min="-150" max="150" value="75"
+            /></label>
+            <output id="sleeveAngle"></output>
+          </section>
           <button id="prior">上一帧</button><button id="later">下一帧</button
           ><button id="guides">骨骼</button>
         </div>

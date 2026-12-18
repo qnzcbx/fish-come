@@ -39,10 +39,28 @@ export function radioBody(radio: P, k: Kit) {
       0.003,
     );
 }
-export function curtains(root: P, k: Kit) {
+export function curtains(root: P, k: Kit, air: T.Vector4) {
   const p = group(root, "curtains");
   rod(p, k.bronze, [0.21, 2.805, 0.129], [3.59, 2.805, 0.129], 0.015);
+  const hem = k.linen.clone();
   const linen = k.fabric(0xffefd6);
+  // 缝边和帘布同相摆动，悬挂点保持原位。
+  for (const m of [hem, linen]) {
+    m.onBeforeCompile = (s) => {
+      s.uniforms.air = { value: air };
+      s.vertexShader =
+        "uniform vec4 air;\n" +
+        s.vertexShader.replace(
+          "#include <begin_vertex>",
+          `
+    #include <begin_vertex>
+    float a=position.x<1.9?air.y:air.z;
+    float wave=(.065+.04*sin(air.x*1.8+position.x*4.+position.y))*a*air.w;
+    transformed.z+=wave*pow(clamp((2.78-position.y)*.5,0.,1.),2.);
+    `,
+        );
+    };
+  }
   linen.map = k.weft.clone();
   linen.map.repeat.set(3, 7);
   linen.bumpMap = linen.map;
@@ -76,7 +94,7 @@ export function curtains(root: P, k: Kit) {
     for (const v of [0.008, 0.022, 0.977])
       tube(
         p,
-        k.linen,
+        hem,
         Array.from({ length: 85 }, (_, i) => cloth(i / 84, v)),
         0.00165,
         128,
@@ -457,8 +475,8 @@ export function room(root: P, k: Kit, plants: Plants) {
   for (const child of [...p.children])
     if (child instanceof T.Group) batch(child);
   plantFern(pot, plants);
-  return (n: boolean) => {
-    bedside.intensity = n ? 1.07 : 0.39;
-    aqua.intensity = n ? 0.068 : 0.12;
+  return (n: number) => {
+    bedside.intensity = 0.39 + n * 0.68;
+    aqua.intensity = 0.12 - n * 0.052;
   };
 }

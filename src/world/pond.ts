@@ -6,14 +6,17 @@ import { group, random, surface, batch, oval } from "../model";
 import { paint, type Kit } from "../rendering/palette";
 import { forest, type nursery } from "./grove/forest";
 import { marsh, type Plants } from "./marsh";
+import type { Environment } from "../environment";
 import { lake } from "./water";
 export function pond(
   scene: T.Scene,
+  env: Environment,
   k: Kit,
   stock: Awaited<ReturnType<typeof nursery>>,
   plants: Plants,
   dirt: Awaited<ReturnType<typeof soil>>,
 ) {
+  stock.skin.flow.value = plants.flow.value = env.weather.vector;
   const p = group(scene, "valley"),
     mountain = random(814),
     fixed = group(p, "banks");
@@ -62,6 +65,8 @@ export function pond(
       shade.push(1 - edge + edge * Math.max(0.2, value));
   }
   lawn.geometry.setAttribute("color", new T.Float32BufferAttribute(shade, 3));
+  meadow.userData.ground = true;
+  k.stone.userData.shoreStone = true;
   dirt.coat(meadow);
   hillside.vertexColors = true;
   const slope = surface(fixed, hillside, 200, 42, (u, v) => {
@@ -105,7 +110,7 @@ export function pond(
     oval(fixed, k.stone, x, terrain(x, z) - 0.09, z, h * 1.26, h, h * 1.21, 12);
   }
   batch(fixed);
-  const water = lake(p, k);
+  const water = lake(p, k, env);
   const foliage = marsh(p, plants, terrain, water.water.position.y);
   const fall = falling(p, stock.skin.leaves);
   trees.partition();
@@ -116,7 +121,8 @@ export function pond(
     fall,
     wind: trees.time,
     plantTime: plants.time,
-    setNight(night: boolean) {
+    rain: plants.rain,
+    setNight(night: number) {
       trees.setNight(night);
       water.setNight(night);
     },

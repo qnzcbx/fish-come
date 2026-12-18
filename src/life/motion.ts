@@ -4,10 +4,11 @@ import type { Kit } from "../rendering/palette";
 import { journal } from "../objects/journal";
 import { tea } from "../objects/tea";
 import { pages } from "./paper";
-import { brew, sipAngle } from "./brew";
+import { brew, sipAngle, pourAngle } from "./brew";
 import { controls, type Dial } from "./radio";
+import { journalShift, teaSeat } from "./layout";
 import { posture } from "./posture";
-import { poses } from "./poses";
+import { poses as current, r1Poses } from "./poses";
 const V = T.Vector3,
   Q = T.Quaternion,
   M = T.Matrix4,
@@ -45,6 +46,7 @@ export function motion(h: Hold, p: Props) {
     arm = h.hand;
   const home = { cup: cup.position.clone(), pot: pot.position.clone() };
   const rest = { cup: cup.quaternion.clone(), pot: pot.quaternion.clone() };
+  const homeYaw = cup.rotation.y;
   const mount = new T.Group();
   mount.name = "worldGrip";
   mount.scale.set(-1000, 1000, 1000);
@@ -82,10 +84,15 @@ export function motion(h: Hold, p: Props) {
     approach = new V(),
     contact = new V();
   const finger = [0, 0, 0];
-  type Grasp = keyof typeof poses;
-  const thumbs = Object.fromEntries(
-    Object.entries(poses).map(([key, a]) => [key, a.slice(22)]),
-  ) as Record<Grasp, number[]>;
+  let prior = false,
+    poses = current;
+  type Grasp = keyof typeof current;
+  const thumbSet = (poses: typeof current) =>
+    Object.fromEntries(
+      Object.entries(poses).map(([key, a]) => [key, a.slice(22)]),
+    ) as Record<Grasp, number[]>;
+  const now = thumbSet(current),
+    before = thumbSet(r1Poses);
   let closure = 0;
   const open = [12, 30, 42],
     relaxed = [22, 49, 60];
@@ -123,7 +130,11 @@ export function motion(h: Hold, p: Props) {
         T.MathUtils.lerp((i - 1.5) * (2 + 3 * ready), pose[18 + i], amount),
       );
     }
-    arm.thumbPose(neutral, thumbs[kind], smooth((t - thumb) / (1 - thumb)));
+    arm.thumbPose(
+      neutral,
+      (prior ? before : now)[kind],
+      smooth((t - thumb) / (1 - thumb)),
+    );
   }
   // 绑定 +X 沿指尖，+Z 朝手背，右臂的镜像只在世界与骨骼交界处消去一次。
   function orientation(a: number[], turn: T.Quaternion, result: T.Quaternion) {
@@ -168,6 +179,7 @@ export function motion(h: Hold, p: Props) {
     guide.copy(body.pole);
     guide.x *= -1;
     arm.place(target, rot, true, guide, true);
+    h.clothFit.update(prior ? "r1" : "corrected");
     arm.root.updateWorldMatrix(true, true);
   }
   function begin(
@@ -175,9 +187,12 @@ export function motion(h: Hold, p: Props) {
     origin: T.Vector3,
     view: T.Quaternion,
     seated: boolean,
+    r1 = false,
   ) {
+    prior = r1;
+    poses = prior ? r1Poses : current;
     arm.resetPlane();
-    return body.begin(id, origin, view, seated, radio.body);
+    return body.begin(id, origin, view, seated, radio.body, r1);
   }
   const edgeRot = new Q(),
     pinch = new V(),
@@ -219,9 +234,20 @@ export function motion(h: Hold, p: Props) {
       tilt = s ? s * sipAngle(drink.state.cup) : 0;
       point
         .copy(home.cup)
-        .lerp(tmp.set(0.02, -0.19, -0.304).add(body.hold), lift);
-      point.y += 0.06 * Math.sin(Math.PI * lift);
-      const yaw = lift * (0.82 + 0.31 * s);
+        .lerp(
+          tmp
+            .set(
+              prior ? 0.02 : 0.04,
+              prior ? -0.19 : -0.193,
+              prior ? -0.304 : -0.327,
+            )
+            .add(body.hold),
+          lift,
+        );
+      point.y += (prior ? 0.06 : 0.036) * Math.sin(Math.PI * lift);
+      const yaw = prior
+        ? lift * (0.82 + 0.31 * s)
+        : T.MathUtils.lerp(homeYaw, 0.71 + 0.35 * s, lift);
       drink.liquid.rotation.y = -yaw;
       turn.setFromAxisAngle(yAxis, yaw);
       if (s) {
@@ -235,13 +261,27 @@ export function motion(h: Hold, p: Props) {
       hand("cup", reach);
     } else if (id === "pot") {
       const tip = smooth(t - 2);
-      turn.copy(rest.pot).multiply(q.setFromAxisAngle(zAxis, 0.98 * tip));
+      if (prior)
+        turn.copy(rest.pot).multiply(q.setFromAxisAngle(zAxis, 0.98 * tip));
+      else {
+        // 提起先转向杯沿，随后前臂旋转与壶身侧倾配合。水少时再加深向壶嘴的倾斜。
+        const angle = pourAngle(drink.state.pot) * tip;
+        turn
+          .setFromAxisAngle(
+            yAxis,
+            T.MathUtils.lerp(teaSeat.pot.yaw, -0.52, lift) + 0.08 * tip,
+          )
+          .multiply(q.setFromAxisAngle(zAxis, angle))
+          .multiply(
+            q.setFromAxisAngle(xAxis, 0.405 * Math.min(1, angle / 0.72)),
+          );
+      }
       const top = tmp
         .copy(home.cup)
-        .add(out.set(0.021, 0.177, 0.001))
+        .add(out.set(0.021, prior ? 0.177 : 0.184 - 0.042 * tip, 0.001))
         .sub(out.copy(lip).applyQuaternion(turn));
       point.copy(home.pot).lerp(top, lift);
-      point.y += 0.067 * Math.sin(Math.PI * lift);
+      point.y += (prior ? 0.067 : 0.05) * Math.sin(Math.PI * lift);
       approach.set(0.092, 0.046, -0.012).applyQuaternion(turn);
       hand("pot", reach);
       out.copy(lip).applyQuaternion(turn).add(point);
@@ -283,7 +323,7 @@ export function motion(h: Hold, p: Props) {
         }
       }
       approach.set(0.009, 0.023, 0.088);
-      coast.set(1.97 - dir * 0.087, 0.914, 0.735);
+      coast.set(1.97 - dir * 0.087, 0.914, 0.735 + (prior ? 0 : journalShift));
       if (done) coast.lerp(body.relaxed, 1 - smooth(t));
       hand(id, reach, released);
     }

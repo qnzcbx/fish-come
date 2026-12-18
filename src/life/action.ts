@@ -11,6 +11,7 @@ import {
   type Task,
   type Props,
 } from "./motion";
+import { pourRate } from "./brew";
 import { audio } from "./audio";
 
 const names = {
@@ -44,12 +45,13 @@ export function living(
   tell: (s: string) => void,
   refresh: () => void,
   signal: AbortSignal,
+  env: import("../environment").Environment,
 ) {
   const { walk } = player,
     { radio, paper, drink } = p,
     { state } = drink,
     m = motion(h, p);
-  const sound = audio(cam, p, tell, signal);
+  const sound = audio(cam, p, tell, signal, env, walk.use);
   const bar = canvas.parentElement!.querySelector<HTMLElement>(".tea-actions")!;
   const [first, back] = bar.querySelectorAll("button");
   let id: Task = "cup",
@@ -337,7 +339,7 @@ export function living(
         t = Math.min(3, t + dt / 0.86);
         if (t === 3 && phase === "Tip") set("Pour");
         const space = Math.min(state.pot, state.capacity - state.cup);
-        flow = smooth((t - 2.53) / 0.47) * Math.min(1, Math.sqrt(space / 8));
+        flow = pourRate(t - 2, state.pot) * Math.min(1, Math.sqrt(space / 8));
         state.pour(62 * flow * dt);
         if (Math.min(state.pot, state.capacity - state.cup) < 0.001) {
           state.pour(0.001);

@@ -2,7 +2,7 @@ import * as T from "three";
 import { grain, type Arm } from "./rig";
 
 // 由上臂向袖口收束，最后几圈折回内侧。保留袖口内沿和卷起处的布厚。
-const profile = [
+export const profile = [
   [-554, 63],
   [-517, 64],
   [-432, 62],
@@ -44,6 +44,7 @@ const profile = [
   [-107, 37],
   [-132, 40],
 ];
+export const segments = 64;
 export function sleeve(a: Arm) {
   const pos: number[] = [],
     uv: number[] = [],
@@ -51,7 +52,7 @@ export function sleeve(a: Arm) {
     ids: number[] = [],
     ws: number[] = [],
     colors: number[] = [];
-  const segments = 64;
+
   for (const [i, [x, r]] of profile.entries()) {
     for (let j = 0; j <= segments; j++) {
       const t = (j / segments) * 2 * Math.PI;

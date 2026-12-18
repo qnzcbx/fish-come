@@ -1,3 +1,4 @@
+import type { Environment } from "../environment";
 import * as T from "three";
 
 export function lighting(scene: T.Scene, r: T.WebGLRenderer) {
@@ -23,33 +24,81 @@ export function lighting(scene: T.Scene, r: T.WebGLRenderer) {
   fill.position.set(2.15, 1.9, 1.05);
   scene.add(sun, sun.target, ambient, fill);
   const env = new T.WebGLCubeRenderTarget(128, { type: T.HalfFloatType });
+  // 自主管理探针的预过滤目标，确保在渲染器清空资源索引前释放临时缓冲。
+  const filter = new T.PMREMGenerator(r);
+  let reflection: T.WebGLRenderTarget | undefined;
   const probe = new T.CubeCamera(0.12, 180, env);
   probe.position.set(1.93, 1.08, 0.48);
-  let captured: boolean | undefined;
-  function mode(n: boolean) {
-    sun.intensity = n ? 0.42 : 4.25;
-    sun.color.set(n ? 0x87adff : 0xffebc4);
-    ambient.color.set(n ? 0x77aaf3 : 0xe2ecff);
-    ambient.groundColor.set(n ? 0x454061 : 0xc8a88d);
-    ambient.intensity = n ? 0.43 : 0.81;
-    fill.intensity = n ? 0.295 : 1.38;
-    scene.environmentIntensity = n ? 0.48 : 0.51;
-    scene.fog = new T.FogExp2(n ? 0x203357 : 0xb8cfed, 0.008);
-    if (n !== captured) {
+
+  const fog = new T.FogExp2(0, 0.008);
+  scene.fog = fog;
+  const last = new T.Vector3(),
+    white = new T.Color(0xe2ecff),
+    blue = new T.Color(0x77aaf3),
+    floor = new T.Color(0xc8a88d),
+    cool = new T.Color(0x454061);
+  let lastShadow = -1,
+    lastProbe = -100,
+    oldDark = -2,
+    oldCloud = -2,
+    oldHour = -2,
+    probes = 0;
+  function mode(e: Environment, forced = false) {
+    const a = e.sky,
+      d = a.dark,
+      t = e.time;
+    sun.intensity = a.direct;
+    sun.color.copy(a.light);
+    ambient.color.copy(white).lerp(blue, d).lerp(a.horizon, 0.17);
+    ambient.groundColor.copy(floor).lerp(cool, d);
+    ambient.intensity = a.ambient;
+    fill.color.set(0xffdeae).lerp(blue, 0.42 * d);
+    fill.intensity = (1.38 - 1.085 * d) * (1 - 0.36 * a.cloud) + a.flash;
+    scene.environmentIntensity = 0.51 - 0.03 * d;
+    fog.color.copy(a.fog);
+    fog.density =
+      0.008 + 0.026 * a.mist + 0.013 * e.weather.rain + 0.005 * a.cloud;
+    // 投影方向和阴影贴图同一帧刷新，避免阴影随光源滑动。
+    if (
+      forced ||
+      (t - lastShadow > 0.22 && last.distanceToSquared(a.axis) > 0.000012)
+    ) {
+      sun.position.copy(a.axis).multiplyScalar(12).add(sun.target.position);
+      last.copy(a.axis);
+      lastShadow = t;
+      r.shadowMap.needsUpdate = true;
+    }
+    const h = e.clock.hour;
+    if (
+      !probes ||
+      ((forced || t - lastProbe > 3) &&
+        (Math.abs(d - oldDark) > 0.075 ||
+          Math.abs(oldCloud - a.cloud) > 0.18 ||
+          Math.abs(h - oldHour) > 0.42))
+    ) {
       const lake = scene.getObjectByName("pond");
       if (lake) lake.visible = false;
       scene.environment = null;
-      r.shadowMap.needsUpdate = true;
       probe.update(r, scene);
-      scene.environment = env.texture;
+      reflection = filter.fromCubemap(env.texture, reflection);
+      scene.environment = reflection.texture;
       if (lake) lake.visible = true;
-      captured = n;
+      oldHour = h;
+      oldDark = d;
+      oldCloud = a.cloud;
+      lastProbe = t;
+      probes++;
     }
-    r.shadowMap.needsUpdate = true;
   }
   return {
     mode,
-    env,
+    dispose() {
+      scene.environment = null;
+      reflection?.dispose();
+      filter.dispose();
+      env.dispose();
+    },
+    probes: () => probes,
     shadows(high: boolean) {
       const side = high ? 2048 : 1024;
       sun.shadow.mapSize.set(side, side);

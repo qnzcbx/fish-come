@@ -1,3 +1,4 @@
+import { journalZ } from "../life/layout";
 import * as T from "three";
 import {
   group,
@@ -227,7 +228,7 @@ export function leafPrint(left: boolean, spread = 0) {
   });
 }
 export function journal(scene: P, k: Kit) {
-  const book = group(scene, "journal", 1.906, deskY, 0.385);
+  const book = group(scene, "journal", 1.906, deskY, journalZ);
   book.rotation.y = 0.024;
   const hide = k.worn(0x5e3423),
     paper = paint(0xddc59e, 0.87),

@@ -3,6 +3,9 @@ import type { Hold } from "../phone/hold";
 import { palette } from "../rendering/palette";
 import { batch, box, group } from "../model";
 import { radioBody } from "../world/room";
+import { journalR1, journalShift, journalZ, teaSeat, teaR1 } from "./layout";
+import type { ClothMode } from "../hands/elbow";
+import { pourRate } from "./brew";
 import { legacy } from "./legacy";
 import {
   reachTime,
@@ -23,6 +26,7 @@ export const studies = [
   "捏住页角",
   "收音旋钮",
   "反向翻页",
+  "袖管屈肘",
 ];
 export async function study(scene: T.Scene, h: Hold) {
   const k = await palette(),
@@ -53,7 +57,47 @@ export async function study(scene: T.Scene, h: Hold) {
     for (const id of ["cup", "pot"] as const)
       if (p[id].parent === m.mount) m.transfer(id, false);
   }
+  function layout(prior: boolean) {
+    p.book.position.z = prior ? journalR1 : journalZ;
+    const model = prior ? teaR1 : teaSeat;
+    for (const id of ["cup", "pot"] as const) {
+      const { x, z, yaw } = model[id],
+        o = p[id];
+      o.position.x = x;
+      o.position.z = z;
+      o.rotation.y = yaw;
+      const support = id === "cup" ? p.saucer : p.mat;
+      support.position.x = x;
+      support.position.z = z;
+      m.home[id].copy(o.position);
+      m.rest[id].copy(o.quaternion);
+    }
+  }
+  layout(true);
   const old = legacy(h, p);
+  layout(false);
+  const rightViews = views.map((v) => v.slice());
+  for (const i of [5, 6]) rightViews[i][2] += journalShift;
+  rightViews[0] = [2.325, 0.823, 0.61, -0.116, 0.132, 0.23];
+  rightViews[3] = [2.534, 0.84, 0.54, 0.264, 0.135, -0.094];
+  rightViews[2] = [1.976, 1.049, 1.21, -0.29, 0.128, 0.34];
+  rightViews[4] = [2.384, 0.996, 0.54, -0.23, 0.28, 0.92];
+  const hinge = new T.Vector3(2.28, 1, 0.76),
+    Z = new T.Vector3(0, 0, 1),
+    X = new T.Vector3(1, 0, 0);
+  const twist = new T.Quaternion();
+  function flexion(u: number, mode: ClothMode, axial: number) {
+    const a = m.arm;
+    a.root.position.copy(hinge);
+    a.upper.position.set(-298, 0, 0);
+    a.upper.quaternion.identity();
+    a.fore.quaternion
+      .setFromAxisAngle(Z, (u * 135 * Math.PI) / 180)
+      .multiply(twist.setFromAxisAngle(X, (axial * Math.PI) / 180));
+    for (let j = 1; j <= 4; j++) a.bones[j].quaternion.identity();
+    h.clothFit.update(mode);
+    a.root.updateMatrixWorld(true);
+  }
   const overlay = new T.Group();
   scene.add(overlay);
   const dots = [
@@ -176,13 +220,16 @@ export async function study(scene: T.Scene, h: Hold) {
     1.35,
     0.52,
     2.98,
+    3,
   ];
   function frame(
     i: number,
     u: number,
     debug: boolean,
-    compare = false,
+    version = 0,
     standing = false,
+    cloth: ClothMode = "corrected",
+    axial = 75,
   ) {
     restore();
     const on = i >= 0;
@@ -200,6 +247,17 @@ export async function study(scene: T.Scene, h: Hold) {
     live = true;
     h.held.visible = true;
     h.device.root.visible = false;
+    const compare = version === 2,
+      prior = version !== 0;
+    if (i === 9) {
+      root.visible = overlay.visible = false;
+      flexion(u, prior ? "r1" : cloth, axial);
+      eye.copy(hinge).add(temp.set(0, 0, 0.56));
+      rotation.identity();
+      return [2.28, 1, 0.76, 0, 0, 0.63];
+    }
+    layout(prior);
+    if (compare) h.clothFit.select("r1");
     const dial = i === 7,
       reverse = i === 8;
     body.visible = dial;
@@ -262,7 +320,7 @@ export async function study(scene: T.Scene, h: Hold) {
     view.setFromRotationMatrix(
       basis.lookAt(start, aim.set(start.x, 0.814, standing ? 0.4 : 0), forward),
     );
-    m.begin(id, start, view, !standing && !dial);
+    m.begin(id, start, view, !standing && !dial, prior);
     function sample(at: number, s: number) {
       m.body.update(at, s, done, done);
       if (!compare) {
@@ -317,15 +375,20 @@ export async function study(scene: T.Scene, h: Hold) {
     drink.update(0, tilt, 0, i === 4 && t > 2.5);
     drink.flow(
       compare ? old.out : m.out,
-      i === 4 ? smooth((t - 2.53) / 0.47) : 0,
+      i === 4
+        ? prior
+          ? smooth((t - 2.53) / 0.47)
+          : pourRate(t - 2, drink.state.pot)
+        : 0,
       u,
     );
     if (debug) show(id, compare);
-    return views[reverse ? 5 : i];
+    return (prior ? views : rightViews)[reverse ? 5 : i];
   }
   root.visible = false;
   return {
     frame,
+    flexion,
     eye,
     rotation,
     duration,

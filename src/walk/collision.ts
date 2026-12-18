@@ -57,7 +57,12 @@ export const fixed = [
   ...chain("hedge", hedge, 0.38),
   ...chain("water", coast, 0.055),
 ];
-export function moving(door: number, window: number, drawer: number) {
+export function moving(
+  door: number,
+  window: number,
+  drawer: number,
+  right = window,
+) {
   const a = (door * Math.PI) / 2,
     cos = Math.cos(a),
     sin = Math.sin(a),
@@ -76,8 +81,8 @@ export function moving(door: number, window: number, drawer: number) {
         "window",
         1.9 + s * 1.434,
         -0.225,
-        1.9 + s * (1.434 - 0.534 * Math.cos(window * 1.44)),
-        -0.225 - 0.534 * Math.sin(window * 1.44),
+        1.9 + s * (1.434 - 0.534 * Math.cos((s < 0 ? window : right) * 1.44)),
+        -0.225 - 0.534 * Math.sin((s < 0 ? window : right) * 1.44),
         0.04,
       ),
     ),

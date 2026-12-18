@@ -121,9 +121,9 @@ export function lamp(p: P, k: Kit) {
   const bounce = new T.PointLight(0xffb670, 0, 1.14);
   bounce.position.set(0.126, 0.182, 0.038);
   base.add(spot, spot.target, bounce);
-  return (on: boolean, night: boolean) => {
-    spot.intensity = on ? (night ? 0.55 : 0.115) : 0;
-    bounce.intensity = on ? 0.068 : 0;
+  return (on: boolean, night: number) => {
+    spot.intensity = on ? 0.115 + 0.495 * night : 0;
+    bounce.intensity = on ? 0.068 + 0.038 * night : 0;
     glass.emissive.set(0xffb04c).multiplyScalar(on ? 4.5 : 0);
     inside.emissive.set(0xffb557).multiplyScalar(on ? 1.46 : 0);
     toggle.rotation.z = on ? 0.3 : -0.3;

@@ -38,6 +38,7 @@ export function watchAction(
   canvas: HTMLCanvasElement,
   notice: HTMLElement,
   enabled: () => boolean,
+  env: import("../environment").Environment,
 ) {
   const { walk } = player;
   let phase: Phase = "Idle",
@@ -66,6 +67,7 @@ export function watchAction(
     const arm = await createArm();
     sleeve(arm);
     const piece = watch();
+    piece.clock.setSource(env.clock.now);
     arm.socket.add(piece.root);
     const device = phone(
       piece.clock.now,
@@ -83,6 +85,7 @@ export function watchAction(
   let model: Model | undefined;
   function release(m: Model) {
     m.arm.skeleton.dispose();
+    m.grip.clothFit.dispose();
     m.grip.hand.skeleton.dispose();
     const materials = new Set<T.Material>(),
       textures = new Set<T.Texture>(),
@@ -122,6 +125,7 @@ export function watchAction(
             tell,
             refresh,
             signal.signal,
+            env,
           );
           walk.use.setLife((id) => {
             if (!active() && enabled()) life?.begin(id);

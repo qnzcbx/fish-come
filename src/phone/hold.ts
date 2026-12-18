@@ -1,4 +1,5 @@
 import * as T from "three";
+import { elbowCloth } from "../hands/elbow";
 import { copyArm, type Arm } from "../hands/rig";
 import type { Phone } from "./model";
 import { face, width, height } from "./model";
@@ -36,6 +37,7 @@ export function hold(left: Arm, device: Phone) {
   const shirt = cloth.clone();
   shirt.bind(hand.skeleton, new T.Matrix4());
   hand.root.add(shirt);
+  const clothFit = elbowCloth(hand, shirt);
   hand.root.scale.x = -0.001;
   // 握持在镜像前的右手坐标中求解。手机再反射一次，避免屏幕文字和法线翻转。
   const socket = new T.Group(),
@@ -86,6 +88,7 @@ export function hold(left: Arm, device: Phone) {
   held.name = "heldPhone";
   held.add(hand.root);
   function resetGrip() {
+    clothFit.select("r1");
     for (let i = 0; i < 4; i++) hand.fingerPose(i, fingers[i], spread[i]);
   }
   resetGrip();
@@ -131,6 +134,6 @@ export function hold(left: Arm, device: Phone) {
       left.place(goal, indexRotation, false);
     }
   }
-  return { hand, held, pose, socket, tip, device, resetGrip };
+  return { hand, clothFit, held, pose, socket, tip, device, resetGrip };
 }
 export type Hold = ReturnType<typeof hold>;

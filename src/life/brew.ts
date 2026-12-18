@@ -82,6 +82,34 @@ export function sipAngle(ml: number) {
   }
   return (a + b) / 2;
 }
+// 壶腔按旋转椭球内壁近似。在每个高度用水平面截出的圆弓面积估计壶嘴以下容量。
+// 启动时生成角度表，倒茶期间只做插值。壶嘴中心与壶模型的 pourLip 一致。
+const underLip = Array.from({ length: 101 }, (_, j) => {
+  const angle = j / 100,
+    c = Math.cos(angle) * Math.cos(0.405 * Math.min(1, angle / 0.72));
+  const s = Math.sqrt(Math.max(1e-10, 1 - c * c)),
+    h = 122 * c - 120 * Math.sin(angle);
+  let ml = 0;
+  for (let y = 16; y < 120; y++) {
+    const r = 65 * Math.sqrt(1 - ((y - 66) / 72) ** 2);
+    const x = T.MathUtils.clamp((h - y * c) / (r * s), -1, 1);
+    ml += 0.001 * r * r * (Math.acos(-x) + x * Math.sqrt(1 - x * x));
+  }
+  return ml;
+});
+export function pourAngle(ml: number) {
+  return 0.72 + 0.28 * (1 - T.MathUtils.smoothstep(ml, 0, 210));
+}
+export function pourRate(progress: number, ml: number) {
+  const angle = pourAngle(ml) * T.MathUtils.smoothstep(progress, 0, 1);
+  const x = angle * 100,
+    i = Math.min(99, Math.floor(x));
+  const head = ml - T.MathUtils.lerp(underLip[i], underLip[i + 1], x - i);
+  return (
+    T.MathUtils.smoothstep(progress, 0.53, 1) *
+    T.MathUtils.smoothstep(head, 0, Math.min(24, ml * 0.5) || 1)
+  );
+}
 export function brew(root: T.Object3D, cup: T.Group) {
   const state = contents();
   const segments = 64,
@@ -254,6 +282,7 @@ export function brew(root: T.Object3D, cup: T.Group) {
   return {
     dispose() {
       haze.dispose();
+      mist.geometry.dispose();
       mist.material.dispose();
     },
     state,

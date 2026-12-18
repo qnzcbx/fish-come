@@ -1,0 +1,145 @@
+#weather,
+#fold {
+  position: fixed;
+  left: 18px;
+  z-index: 4;
+  color: #292f25;
+  background: #f8f5e9f5;
+  box-shadow: 0 10px 42px #10090042;
+  font:
+    13px/1.5 "Microsoft YaHei",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+#fold {
+  top: 14px;
+  background: #18382ef2;
+  color: #fff1ce;
+  border: 1px solid #dfd2ad70;
+  letter-spacing: 0.14em;
+  padding: 7px 14px;
+}
+#weather {
+  top: 60px;
+  width: min(330px, calc(100% - 36px));
+  padding: 18px 19px 14px;
+  border-radius: 6px;
+  max-height: calc(100dvh - 76px);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#weather header,
+.clock,
+.row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  justify-content: space-between;
+}
+#weather header {
+  font:
+    16px SimSun,
+    serif;
+  letter-spacing: 0.1em;
+}
+#weather small {
+  font: 12px sans-serif;
+  color: #406453;
+}
+#weather button,
+#weather select,
+#weather input {
+  font: inherit;
+  color: inherit;
+  min-width: 0;
+  border-radius: 4px;
+}
+#weather button,
+#weather select,
+#weather input:not([type="range"]) {
+  padding: 5px 6px;
+  border: 1px solid #cdcabc;
+  background: #fffdf6;
+}
+#weather button:hover,
+#weather button.lit {
+  background: #305948;
+  color: #fcf6e5;
+  border-color: #305948;
+}
+#weather button,
+#weather select,
+#weather input[type="range"] {
+  cursor: pointer;
+}
+#weather .clock {
+  margin: 9px 0 6px;
+  align-items: baseline;
+}
+.clock span {
+  font-size: 12px;
+  color: #875119;
+}
+.clock strong {
+  font:
+    normal 34px Georgia,
+    serif;
+  letter-spacing: 0.035em;
+}
+#weather input {
+  accent-color: #315d49;
+}
+#weather #day {
+  appearance: none;
+  width: 100%;
+  height: 10px;
+  margin: 4px 0 9px;
+  background: linear-gradient(
+    90deg,
+    #192d43,
+    #3c5272 18%,
+    #ebb272 26%,
+    #90b8cd 42%,
+    #bdd5d7 57%,
+    #dfa156 73%,
+    #526084 81%,
+    #1c2e47
+  );
+}
+#weather .row {
+  margin: 6px 0;
+}
+#weather button,
+#weather select {
+  flex: auto;
+}
+#weather #date {
+  width: 168px;
+  font-size: 12px;
+}
+#weather #seed {
+  width: 70px;
+}
+#sliders,
+#weather footer {
+  border-top: 1px solid #c8c4b4;
+  padding-top: 9px;
+  margin: 10px 0;
+}
+#sliders label {
+  display: grid;
+  grid-template-columns: 3em 1fr 3.2em;
+  align-items: center;
+  height: 25px;
+}
+#weather output {
+  text-align: right;
+  color: #537360;
+}
+#weather footer {
+  font:
+    12px/1.7 Consolas,
+    monospace;
+  margin-bottom: 0;
+  color: #576459;
+}

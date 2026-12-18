@@ -237,7 +237,12 @@ export function falling(parent: P, foliage: T.Material) {
     );
     born++;
   }
-  function update(dt: number, time: number) {
+  function update(
+    dt: number,
+    time: number,
+    wind: T.Vector2,
+    emit: (x: number, z: number) => void,
+  ) {
     if (!enabled) return;
     next -= dt;
     if (next <= 0) {
@@ -261,15 +266,17 @@ export function falling(parent: P, foliage: T.Material) {
         o.speed += (4.8 - drag * o.speed) * dt;
         const h = Math.max(level, ground(p.x, p.z)),
           factor = T.MathUtils.smoothstep(p.y - h, 0.012, 0.43);
-        p.x += dt * factor * (0.135 + 0.24 * Math.sin(phase * 1.34));
-        p.z += dt * factor * (0.049 + 0.17 * Math.cos(phase));
+        p.x += dt * factor * (0.135 * wind.x + 0.24 * Math.sin(phase * 1.34));
+        p.z += dt * factor * (0.135 * wind.y + 0.17 * Math.cos(phase));
         p.y -= o.speed * dt * (0.36 + 0.64 * factor);
         const wet = ground(p.x, p.z) < level;
         if (p.y < h + 0.05) rest(p.x, p.z, o.angle, o.size, o.width, 0.64, wet);
         if (p.y < h + 0.05 && p.y <= tmp.position.y) {
           o.phase = wet ? 3 : 2;
-          if (wet) floated++;
-          else landed++;
+          if (wet) {
+            floated++;
+            emit(p.x, p.z);
+          } else landed++;
           o.matrix.copy(tmp.matrix);
           o.color.multiplyScalar(0.76);
         } else {

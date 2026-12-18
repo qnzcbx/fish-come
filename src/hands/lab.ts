@@ -3,6 +3,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { createArm, poses, limits, type Arm } from "./rig";
 import { watch } from "./watch";
+import type { ClothMode } from "./elbow";
 import { sleeve } from "./sleeve";
 import { phone } from "../phone/model";
 import { hold, touch } from "../phone/hold";
@@ -185,6 +186,17 @@ async function init() {
       color.needsUpdate = true;
     }
   }
+  function sampleLife(version: number) {
+    return life.frame(
+      view - 20,
+      +time.value / 1000,
+      debug,
+      version,
+      !!select("seat").selectedIndex,
+      select("cloth").value as ClothMode,
+      +(el("axial") as HTMLInputElement).value,
+    );
+  }
   function update() {
     arm = arms[select("asset").selectedIndex];
     const pose = select("pose").selectedIndex;
@@ -202,13 +214,18 @@ async function init() {
     phoneView(+time.value / 1000);
     el("living").hidden = view < 20;
     if (view >= 20) {
-      lifeView = life.frame(
-        view - 20,
-        +time.value / 1000,
-        debug,
-        !!select("version").selectedIndex,
-        !!select("seat").selectedIndex,
-      );
+      el("bend").hidden = view !== 29;
+      const version = select("version").selectedIndex;
+      lifeView = sampleLife(version === 3 ? 0 : version);
+      if (view === 29)
+        el("sleeveAngle").textContent =
+          "屈肘 " +
+          Math.round(0.135 * +time.value) +
+          "°　轴向 " +
+          (el("axial") as HTMLInputElement).value +
+          "°";
+      el("second").textContent =
+        view === 29 ? select("cloth").selectedOptions[0].text : "R2　精修";
     }
     el("jointLabel").textContent = "关节微调　" + angle.value + "°";
   }
@@ -223,6 +240,20 @@ async function init() {
       cam.position.copy(life.eye);
       cam.quaternion.copy(life.rotation);
     } else {
+      if (view === 29) {
+        ctl.target.set(2.28, 1, 0.76);
+        cam.position
+          .set(
+            ...((mode === 2 ? [0.34, 0.12, 0.27] : [0, 0.4, 0.18]) as [
+              number,
+              number,
+              number,
+            ]),
+          )
+          .add(ctl.target);
+        cam.lookAt(ctl.target);
+        return;
+      }
       const x = view === 25 || view === 26 || view === 28 ? 2 : 2.29;
       ctl.target.set(x, 1.02, 0.805);
       cam.position
@@ -369,7 +400,8 @@ async function init() {
     el("bones").classList.toggle("on", debug);
   };
   el("guides").onclick = () => el("bones").click();
-  for (const id of ["version", "seat"]) select(id).onchange = update;
+  for (const id of ["seat", "cloth", "axial"]) el(id).oninput = update;
+  select("version").onchange = () => frame(view, true);
   select("camera").onchange = () => frame(view, true);
   for (const id of ["prior", "later"])
     el(id).onclick = () => {
@@ -426,7 +458,30 @@ async function init() {
       watches[0].clock.sync();
     } else if (view >= 7) display.clock.sync();
     else if (view >= 3 && !right) watches[arms.indexOf(arm)].clock.sync();
-    renderer.render(scene, cam);
+    const split = view >= 20 && select("version").selectedIndex === 3;
+    el("comparison").hidden = !split;
+    if (split) {
+      // 两个视口使用相同进度和同一套网格，先画基线，再恢复当前动作。
+      const w = canvas.clientWidth,
+        h = canvas.clientHeight;
+      renderer.clear();
+      renderer.setScissorTest(true);
+      for (const side of [0, 1]) {
+        const origin = sampleLife(1 - side)!;
+        camera();
+        const delta = new T.Vector3();
+        if (!select("camera").selectedIndex) {
+          delta.fromArray(origin).sub(new T.Vector3().fromArray(lifeView!));
+          cam.position.add(delta);
+        }
+        renderer.setViewport((side * w) / 2, h / 4, w / 2, h / 2);
+        renderer.setScissor((side * w) / 2, h / 4, w / 2, h / 2);
+        renderer.render(scene, cam);
+        cam.position.sub(delta);
+      }
+      renderer.setScissorTest(false);
+      renderer.setViewport(0, 0, w, h);
+    } else renderer.render(scene, cam);
     const r = renderer.info;
     const info =
       r.render.triangles.toLocaleString() +
@@ -475,6 +530,7 @@ async function init() {
     renderer.setAnimationLoop(null);
     input.dispose();
     life.dispose();
+    grip.clothFit.dispose();
     grip.hand.skeleton.dispose();
     obs.disconnect();
     ctl.dispose();

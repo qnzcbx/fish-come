@@ -1,12 +1,13 @@
 """按实际杯壁剖面检查液面网格、重力方向、镜头净空和倒茶轨迹。"""
 import os
-os.environ['B_OUT']='artifacts/02-C-R1/lab'
+os.environ['B_OUT']='artifacts/02-C-R2/lab'
 from b_common import p,save,finish,url
 report={}
 try:
  p.goto(url+'hands-lab.html',wait_until='networkidle',timeout=90000)
  p.wait_for_function('window.lab')
- report=p.evaluate("""()=>{
+ report=p.evaluate("""async()=>{
+ const {pourRate,pourAngle}=await import('/src/life/brew.ts')
  lab.frame(20)
  const {life:{p,m},scene,cam}=lab,{drink,cup,pot}=p,{liquid,state}=drink
  const realCam=cam.clone(),eye=m.body.origin.clone(),view=m.body.view.clone()
@@ -64,9 +65,28 @@ try:
  drink.flow(v,1,i/40)
  offset=Math.max(offset,Math.hypot(v.x-cup.position.x,v.z-cup.position.z))
  }
- return {samples,planes,error,offset}
+ const low=[]
+ for(const ml of [630,240,150,80,20,1,.01]){
+   state.reset()
+   while(state.pot>ml+1e-6){state.sip(300);state.pour(state.pot-ml)}
+   let start=null,limit=0,miss=0,flex=0,deviation=0
+   for(let i=0;i<=50;i++){
+     m.pose('pot',2+i/50)
+     const a=m.metrics()
+     limit+=+a.limited
+     flex=Math.max(flex,Math.abs(a.flex))
+     deviation=Math.max(deviation,Math.abs(a.deviation))
+     pot.getObjectByName('pourLip').getWorldPosition(v)
+     miss=Math.max(miss,a.error,v.distanceTo(m.out))
+     if(start===null&&pourRate(i/50,ml)>0)start=i/50
+   }
+   low.push({ml,angle:pourAngle(ml)*180/Math.PI,start,limit,miss,flex,deviation,rate:pourRate(1,ml)})
+ }
+ return {samples,planes,error,offset,low}
  }""")
- print(report)
+ for r in report['low']:
+    print(r)
+    assert r['miss']<1e-6 and not r['limit'] and r['rate']==1 and r['start']>.53,r
  for r in report['samples']:
     assert r['clipMm']>0
     assert r['visible']==bool(r['ml'])

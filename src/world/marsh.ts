@@ -34,7 +34,9 @@ export async function loadPlants() {
     g.boundingSphere!.radius += 0.12;
     o.material.dispose();
   });
-  const time = { value: 0 };
+  const time = { value: 0 },
+    flow = { value: new T.Vector2(1, 0.37) },
+    rain = { value: 0 };
   function thin(kind: "water" | "bank" | "grass" | "fern" | "stem") {
     const m = new T.MeshStandardMaterial({
       map: kind === "grass" || kind === "stem" ? null : atlas,
@@ -47,6 +49,8 @@ export async function loadPlants() {
     m.customProgramCacheKey = () => kind;
     m.onBeforeCompile = (s) => {
       s.uniforms.tide = time;
+      s.uniforms.flow = flow;
+      s.uniforms.rain = rain;
       const floating = `
      // 同一根茎群落共用刚体位移。波纹贴图的前进方向是 -X、+Z。
      vec2 seed=instanceMatrix[3].xz;
@@ -56,6 +60,7 @@ export async function loadPlants() {
      vec3 delta=vec3(-.007*drift,.00053*sin(crest),.010*drift+.002*sin(crest));
      vec3 arm=(instanceMatrix*vec4(position,0.)).xyz;
      float pitch=.00042*cos(crest);
+     delta.xz+=flow*.003*drift;delta.y+=rain*.00072*sin(tide*8.+phase*11.);
      delta+=cross(vec3(pitch,0.,pitch*.48),arm);
    `;
       const swaying = `
@@ -65,11 +70,11 @@ export async function loadPlants() {
      float a=tide-dot(wp.xz,vec2(.54,.23));
      float bend=h*smoothstep(.015,.65,h)*(.73+.26*sin(.58*a));
      float reach=bend*(.04*sin(1.41*a-.42*h)+.012*sin(2.82*a-.6*h)+.005*sin(5.4*a+wp.x*3.));
-     vec3 delta=vec3(reach,-abs(reach)*.10,reach*.37);
+     vec3 delta=vec3(flow.x*reach,-abs(reach)*.10,flow.y*reach);
    `;
       if (kind !== "fern")
         s.vertexShader =
-          "uniform float tide;\n" +
+          "uniform float tide;uniform vec2 flow;uniform float rain;\n" +
           s.vertexShader.replace(
             "#include <project_vertex>",
             `
@@ -103,6 +108,8 @@ export async function loadPlants() {
     indoor = thin("fern");
   return {
     shapes,
+    flow,
+    rain,
     atlas,
     time,
     water,

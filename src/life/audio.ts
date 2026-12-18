@@ -1,3 +1,4 @@
+import { ambience } from "../environment/ambientAudio";
 import * as T from "three";
 import type { Props } from "./motion";
 
@@ -84,13 +85,22 @@ function engine() {
       source.stop(t + length);
     }
   }
-  return { play, radio, main, ctx, speaker };
+  return {
+    play,
+    radio,
+    main,
+    ctx,
+    speaker,
+    ambient: ambience(ctx, main, noise, speaker, nearby),
+  };
 }
 export function audio(
   cam: T.Camera,
   p: Props,
   tell: (s: string) => void,
   signal: AbortSignal,
+  env: import("../environment").Environment,
+  use: ReturnType<typeof import("../walk/interactions").interactions>,
 ) {
   let sound: ReturnType<typeof engine> | undefined,
     muted = false,
@@ -134,8 +144,20 @@ export function audio(
     },
     { signal },
   );
+  document.addEventListener(
+    "visibilitychange",
+    () => {
+      if (!sound) return;
+      if (document.hidden) void sound.ctx.suspend();
+      else void sound.ctx.resume();
+    },
+    { signal },
+  );
   let next = 0;
   return {
+    get mix() {
+      return sound;
+    },
     play: (name: Cue, pos: T.Vector3) => sound?.play(name, pos),
     tick(dt: number, flow: number) {
       if (!sound) return;
@@ -145,14 +167,21 @@ export function audio(
       l.setPosition(c.x, c.y, c.z);
       l.setOrientation(front.x, front.y, front.z, 0, 1, 0);
       sound.radio(p.radio.data);
+      sound.ambient.tick(cam, env, use);
       next -= dt;
       if (flow && next <= 0) {
         sound.play("pour", p.cup.position, Math.sqrt(flow));
         next = 0.052;
       }
     },
-    stats: () => ({ muted, level, context: sound?.ctx.state }),
+    stats: () => ({
+      muted,
+      level,
+      context: sound?.ctx.state,
+      ambient: sound?.ambient.stats(),
+    }),
     dispose() {
+      sound?.ambient.dispose();
       void sound?.ctx.close();
     },
   };

@@ -1,6 +1,6 @@
 """高画质主帧计时和独立的加速循环。计时查询覆盖主渲染和后处理。"""
 import os,sys
-os.environ.setdefault('B_OUT','artifacts/02-C-R1')
+os.environ.setdefault('B_OUT','artifacts/02-C-R2')
 from b_common import p,go,save,finish,url,gpu
 cycles='cycles' in sys.argv
 report={}

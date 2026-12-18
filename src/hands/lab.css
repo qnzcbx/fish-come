@@ -127,3 +127,24 @@ footer {
   color: #665232;
   font-size: 12px;
 }
+
+#bend {
+  width: 100%;
+  font-size: 12px;
+}
+#bend label {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+#comparison:not([hidden]) {
+  position: absolute;
+  inset: 15% 0 auto;
+  display: flex;
+  text-align: center;
+  pointer-events: none;
+}
+#comparison b {
+  width: 50%;
+  font-weight: 500;
+}

@@ -1,3 +1,4 @@
+import { journalZ, teaSeat } from "../life/layout";
 import { picking } from "./picking";
 import * as T from "three";
 import { clear, moving, type Body } from "./collision";
@@ -54,24 +55,37 @@ export function interactions(
     lamp,
     make("drawer", [1.9, 0.64, 0.87], 1.32, ["拉开抽屉", "合上抽屉"]),
     make("tackle", [1.5, 0.82, 0.36], 1.55, ["开饵盒", "合饵盒"]),
-    make("life", [2.318, 0.81, 0.421], 1.54, ["拿起茶杯"], "cup"),
-    make("life", [2.518, 0.84, 0.277], 1.61, ["倒茶"], "pot"),
-    make("life", [1.79, 0.79, 0.385], 1.54, ["向前翻"], "prev"),
-    make("life", [2.02, 0.79, 0.385], 1.54, ["向后翻"], "next"),
+    make(
+      "life",
+      [teaSeat.cup.x, 0.81, teaSeat.cup.z],
+      1.54,
+      ["拿起茶杯"],
+      "cup",
+    ),
+    make("life", [teaSeat.pot.x, 0.84, teaSeat.pot.z], 1.61, ["倒茶"], "pot"),
+    make("life", [1.79, 0.79, journalZ], 1.54, ["向前翻"], "prev"),
+    make("life", [2.02, 0.79, journalZ], 1.54, ["向后翻"], "next"),
     make("life", [5.54, 0.858, 4.043], 1.42, ["收音机开关"], "power"),
     make("life", [5.53, 0.91, 3.877], 1.42, ["调整音量"], "volume"),
     make("life", [5.53, 0.91, 4.209], 1.42, ["调整频率"], "tune"),
     spot,
   ];
   const values = { door: 0, drawer: 0, window: 0, tackle: 0 };
+  let right = 0;
   let parts = moving(0, 0, 0);
-  function set(kind: keyof typeof values, value: number, done: boolean) {
-    values[kind] = value;
-    parts = moving(values.door, values.window, values.drawer);
+  function set(
+    kind: keyof typeof values,
+    value: number,
+    done: boolean,
+    side?: Target,
+  ) {
+    if (kind !== "window" || side !== windows[1]) values[kind] = value;
+    if (kind === "window" && side !== windows[0]) right = value;
+    parts = moving(values.door, values.window, values.drawer, right);
     const grip = parts[1];
     door.anchor = [grip.a, 1.13, grip.b];
     for (const item of targets)
-      if (item.kind === kind) {
+      if (item.kind === kind && (!side || kind !== "window" || item === side)) {
         item.state = done ? (value ? "open" : "closed") : "moving";
         if (kind === "drawer") item.anchor[2] = 0.87 + value * 0.315;
         if (kind === "window") {
@@ -146,7 +160,7 @@ export function interactions(
       notify(lamp, action, "complete");
       return;
     }
-    const start = values[kind],
+    const start = target === windows[1] ? right : values[kind],
       end = Number(!closing(target)),
       action = target.actions[1 - end];
     job = { target, kind, start, end, t: 0, action };
@@ -161,16 +175,24 @@ export function interactions(
     const change = { ...values, [kind]: next };
     if (
       !seated &&
-      !clear(p, moving(change.door, change.window, change.drawer))
+      !clear(
+        p,
+        moving(
+          change.door,
+          target === windows[1] ? values.window : change.window,
+          change.drawer,
+          target === windows[1] ? next : right,
+        ),
+      )
     ) {
-      set(kind, values[kind], true);
+      set(kind, target === windows[1] ? right : values[kind], true, target);
       for (const item of targets)
-        if (item.kind === kind)
+        if (item === target)
           item.state = end ? "paused-opening" : "paused-closing";
       abort();
       return false;
     }
-    set(kind, next, t === 1);
+    set(kind, next, t === 1, target);
     if (t === 1) {
       notify(target, action, "complete");
       job = undefined;
@@ -202,6 +224,16 @@ export function interactions(
     },
     get busy() {
       return !!job;
+    },
+    get right() {
+      return right;
+    },
+    // 实验室与正式操作共用实际窗扇、碰撞段、锚点和拾取缓存。
+    openings(left: number, r: number, door: number) {
+      abort();
+      set("window", left, true, windows[0]);
+      set("window", r, true, windows[1]);
+      set("door", door, true);
     },
     pose(v: number) {
       abort();

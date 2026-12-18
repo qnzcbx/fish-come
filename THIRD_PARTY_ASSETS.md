@@ -81,3 +81,18 @@ tevy 文件来自各来源页后缀 `/v1/lod0.glb`。实验页通过 Three.js �
 [生活物件](src/life)沿用现有青瓷、书册、钢笔与收音机模型，手部沿用 02.A 记录的 CC0 网格与 02.B 镜像骨架。新增页画、手记文字、液面、蒸汽图案、旋钮与指针均由项目自制。文字在设备本地绘制，不分发字体。
 
 [声音入口](src/life/audio.ts)使用 Web Audio 的振荡器、滤波噪声、增益包络与空间声源合成杯托碰响、注水、饮茶、纸张、衣袖、开关、旋钮和电台底噪。未采样外部录音、歌曲或广播，未连接电台服务，无新增第三方媒体授权或运行时依赖。显卡遥测仅读取本机驱动接口，不分发驱动文件。
+
+## 03.A / 03.B　环境录音
+
+逐项核对以下 OpenGameArt 作品页的许可栏，各项均标为 [CC0](https://creativecommons.org/publicdomain/zero/1.0/)。链接为作品页，文件名为实际取用的附件。游戏从 `public/assets/ambience/` 读取，不联网取声。
+
+|作者与来源|原附件|成品|用途|
+|---|---|---|---|
+|Thimras · [Park Ambiences](https://opengameart.org/content/park-ambiences)|park_ambience_birds.wav|birds.ogg|近树与对岸间歇鸟声|
+|Thimras · [Park Ambiences](https://opengameart.org/content/park-ambiences)|park_ambience_river.wav|shore.ogg|轻声水岸底层|
+|Thimras · [Park Ambiences](https://opengameart.org/content/park-ambiences)|park_ambience_wind.wav|leaves.ogg|树冠与岸边芦苇|
+|syncopika · [Cricket Sounds](https://opengameart.org/content/cricket-sounds)|cricketsounds090613.wav|night.ogg|夜间虫声|
+|Ogrebane · [Rain Gutter Loop](https://opengameart.org/content/rain-gutter-loop)|rain-gutter-loop_0.mp3|roof.ogg|屋内屋顶落雨|
+|Kresiek The Furry · [AMB Rain Loop 1](https://opengameart.org/content/amb-rain-loop-1)|amb_rain_loop_1.ogg|rain.ogg|远雨、池面与树叶，独立空间位置与播放相位|
+
+加工脚本 [environment-sound.py](scripts/environment-sound.py) 读取 `.cache/weather/`，前三份 WAV 只需开头约 11 MB。用 FFmpeg 去掉首秒，各取 32 至 48 秒，逐条高低通、混为单声道、响度目标 −21 LUFS、峰值上限 −3 dBTP，24 kHz、首尾交叉淡化 2 秒、Vorbis q4。六份成品合计约 1.34 MB。运行时单声源经 Web Audio 定位后汇入立体声总线。蛙声、屋内木响、风、帘布、玻璃、水滴、溅水和雷声为项目内程序合成。

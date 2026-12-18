@@ -77,7 +77,12 @@ export function finish() {
     }
     if (m.name === "Arms") {
       const a = m.geometry.attributes,
-        colors = [];
+        colors = new Float32Array(a.position.count * 3);
+      const joints = m.skeleton.bones.map((b) =>
+          b.getWorldPosition(new T.Vector3()),
+        ),
+        blush = new T.Color(0xc37b64),
+        nail = new T.Color(0xf0b8a3);
       const p = new T.Vector3(),
         c = new T.Color();
       for (let i = 0; i < a.position.count; i++) {
@@ -86,21 +91,16 @@ export function finish() {
         const d = /^D(\d)(\d)/.exec(name);
         c.set(0xd5a587);
         if (d) {
-          const v = m.skeleton.bones[a.skinIndex.getX(i)].getWorldPosition(
-            new T.Vector3(),
-          );
-          c.lerp(
-            new T.Color(0xc37b64),
-            0.52 * Math.exp(-Math.pow(v.distanceTo(p) / 0.012, 2)),
-          );
+          const v = joints[a.skinIndex.getX(i)];
+          c.lerp(blush, 0.52 * Math.exp(-Math.pow(v.distanceTo(p) / 0.012, 2)));
           if (
             d[2] === "3" &&
             Math.abs(p.x) > Math.abs(v.x) + 0.002 &&
             p.y < v.y - 0.009
           )
-            c.lerp(new T.Color(0xf0b8a3), 0.86);
+            c.lerp(nail, 0.86);
         }
-        colors.push(...c.toArray());
+        c.toArray(colors, 3 * i);
       }
       m.geometry.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
       mat.color.set(0xffffff);

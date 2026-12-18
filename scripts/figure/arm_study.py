@@ -173,6 +173,15 @@ if __name__ == "__main__":
 
                     def path(m):
                         name = m.group(1).lstrip("./")
+                        legacy = {
+                            "rig": "/src/character-core/rig.ts",
+                            "digits": "/src/character-core/digits.ts",
+                            "contacts": "/src/characters/angler/contacts.ts",
+                            "life/poses": "/src/life/poses.ts",
+                            "walk/site": "/src/walk/site.ts",
+                        }
+                        if name in legacy:
+                            return 'from "' + legacy[name] + '"'
                         found = next(
                             t
                             for t in deps
@@ -185,7 +194,12 @@ if __name__ == "__main__":
                         content_type="application/javascript",
                     )
 
-                p.route(re.compile("/src/lab/figure/" + key + r"\.ts(?:\?.*)?$"), serve)
+                path = {
+                    "motion": "characters/angler/actions",
+                    "digits": "character-core/digits",
+                    "props": "characters/angler/props",
+                }[key]
+                p.route(re.compile("/src/" + path + r"\.ts(?:\?.*)?$"), serve)
         p.goto(
             url + "body-lab.html?model=base&view=40&pose=1&clean",
             wait_until="networkidle",

@@ -1,13 +1,29 @@
-import { training } from "./sport";
+import { corrections } from "../../character-core/deformation";
+import { training } from "../../characters/angler/sport";
 import { indicators } from "./inspect";
-import { equipment } from "./props";
-import { finish } from "./finish";
+import { equipment } from "../../characters/angler/props";
+import { finish } from "../../characters/angler/finish";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { acquire } from "../../character-core/assets";
+import { visiblePart } from "../../character-core/outfit";
+import { angler, tall } from "../../characters/angler/profile";
+let lease: Awaited<ReturnType<typeof acquire>> | undefined,
+  request: AbortController | undefined;
+const clothed = () => loaded === "angler" || loaded === "tall";
+function releaseModel() {
+  if (!lease) return;
+  for (const m of lease.meshes)
+    if (m.userData.diagnostic) {
+      m.userData.diagnostic.dispose();
+      m.geometry = m.userData.shared;
+    }
+  lease.dispose();
+  lease = undefined;
+}
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { skeleton, V, type Rig } from "./rig";
-import { solve, poses } from "./motion";
+import { skeleton, V, type Rig } from "../../character-core/rig";
+import { solve, poses } from "../../characters/angler/actions";
 import { bench } from "../../walk/site";
 import { reference } from "./reference";
 const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
@@ -182,7 +198,9 @@ check.wrapS = check.wrapT = T.RepeatWrapping;
 check.repeat.set(7, 7);
 check.needsUpdate = true;
 const checker = new T.MeshBasicMaterial({ map: check, side: T.DoubleSide });
-const vest = training();
+const vest = training(),
+  tallVest = training(true);
+let drive: ReturnType<typeof corrections>;
 let r: Rig,
   meshes: T.SkinnedMesh[] = [],
   helper: T.SkeletonHelper,
@@ -215,32 +233,23 @@ function dispose(root: T.Object3D) {
 }
 function style() {
   const mode = idx("mode"),
-    dressed = $("model").value === "angler" && ![1, 2].includes(mode);
+    dressed = clothed() && ![1, 2].includes(mode);
   const shirt = dressed && $("shirt").checked,
     pants = dressed && $("pants").checked,
     shoes = dressed && $("shoes").checked;
   const first = !orbit.enabled && idx("view") < 28;
   for (const m of meshes) {
-    const n = m.name,
-      head = /^(Crown|Ear|Neckline)/.test(n);
-    m.visible = !(head && first);
-    if (n === "TrainingShorts") {
-      m.visible = !pants;
-      if (mode <= 3) {
-        m.material = m.userData.original;
-        continue;
-      }
+    const n = m.name;
+    m.visible = visiblePart(n, first, shirt, pants, shoes);
+    if (m.userData.shared) m.geometry = m.userData.shared;
+    if (n === "TrainingShorts" && mode <= 3) {
+      m.material = m.userData.original;
+      continue;
     }
-    if (/^Shirt/.test(n)) m.visible = shirt;
-    if (/^Pants/.test(n)) m.visible = pants;
-    if (/^Shoe/.test(n)) m.visible = shoes;
-    if (shirt && ["Body", "Biceps", "Neckline"].includes(n)) m.visible = false;
-
-    if (pants && ["Shorts", "Legs"].includes(n)) m.visible = false;
-    if (shoes && n === "Feet") m.visible = false;
-    if (mode !== 4 && m.userData.tint)
-      m.geometry.setAttribute("color", m.userData.tint);
     if (mode === 4) {
+      // 热力图是实验室私有副本，避免改写共享模型的颜色及其显存缓冲。
+      m.userData.shared ??= m.geometry;
+      m.geometry = m.userData.diagnostic ??= m.geometry.clone();
       const g = m.geometry,
         a = g.attributes,
         colors = new Float32Array(a.position.count * 3);
@@ -263,10 +272,12 @@ function style() {
       g.setAttribute("color", m.userData.weights);
     }
     m.material = [
-      loaded === "angler" ? m.userData.original : white,
+      clothed() ? m.userData.original : white,
       white,
       ["Body", "Neckline", "Shorts", "Legs", "Biceps", "Study"].includes(n)
-        ? vest
+        ? loaded === "tall"
+          ? tallVest
+          : vest
         : white,
       white,
       heat,
@@ -289,39 +300,41 @@ async function loadModel() {
   }
   const id = ++version,
     start = performance.now();
-  const root = (
-    await new GLTFLoader().loadAsync(
-      "/art/figure/" + (name === "base" ? "angler" : name) + ".glb",
-    )
-  ).scene;
+  request?.abort();
+  const current = (request = new AbortController());
+  const profile =
+    name === "tall"
+      ? tall
+      : name === "base" || name === "angler"
+        ? angler
+        : { url: "/art/figure/" + name + ".glb", prepare: finish };
+  const next = await acquire(profile, current.signal).catch((e) => {
+    if (!current.signal.aborted) throw e;
+  });
+  if (!next) return;
   if (id !== version) {
-    dispose(root);
+    next.dispose();
     return;
   }
   if (r) {
-    dispose(r.root);
+    releaseModel();
     dispose(helper);
   }
+  lease = next;
   loaded = name;
+  const { root } = next;
   r = skeleton(root);
   scene.add(root);
   helper = new T.SkeletonHelper(root);
   helper.renderOrder = 50;
   scene.add(helper);
-  meshes = [];
-  const shade = finish();
-  root.traverse((m) => {
-    if (m instanceof T.SkinnedMesh) {
-      if (m.name.startsWith("Skin")) m.name = m.material.name;
-      m.frustumCulled = false;
-      m.castShadow = true;
-      m.receiveShadow = true;
-      shade(m);
-      m.userData.tint = m.geometry.attributes.color;
-      m.userData.original = m.material;
-      meshes.push(m);
-    }
-  });
+  meshes = next.meshes;
+  for (const m of meshes) {
+    if (name === "tall" && m.name === "Arms")
+      (m.material as T.MeshStandardMaterial).color.set(tall.skin);
+    m.userData.original = m.material;
+  }
+  drive = corrections(meshes, r);
   select("joint").replaceChildren(
     ...Object.keys(r.bones).map((n) => new Option(n)),
   );
@@ -655,7 +668,7 @@ function reachStudy() {
   for (let i = side ? 1 : 0; i < (side ? 2 : 3); i++) {
     const center = new V(
       0,
-      [1.242, 1.237, 1.28][i] + (loaded === "angler" ? 0.02 : 0),
+      [1.242, 1.237, 1.28][i] + (clothed() ? 0.02 : 0),
       [0.06, 0.284, 0.252][i],
     );
     const dir = [new V(0, 0, 1), new V(-1, 0.069, 0.087), new V(0, 1, 0.11)][i];
@@ -674,14 +687,14 @@ function reachStudy() {
       height = [0.62, 0.59, 0.56][i] * Math.max(1, (0.593 * h) / span);
       camera.fov = 9;
     }
-    // 参考图侧栏的横、纵取景分别按背部至指尖和头顶至衣摆标定。
+    // 各栏保持方形像素。
     // 机位 43 保留方形像素及严格侧轴，供独立检查真实长宽比。
     if (side) {
       dir.set(-1, 0, 0);
       height = Math.max(1.2, (0.86 * h) / span);
       camera.fov = 10;
     }
-    camera.aspect = (span / h) * (i === 1 && !detail && !side ? 1.196 : 1);
+    camera.aspect = span / h;
     camera.up.set(0, 1, 0);
     camera.position
       .copy(center)
@@ -771,6 +784,8 @@ function pose() {
   state = solve(
     r,
     {
+      seatFit: loaded === "tall" ? tall.seatFit : undefined,
+      supportOffset: loaded === "tall" ? tall.supportOffset : 0,
       pose: idx("pose"),
       t,
       side: $("side").value,
@@ -779,14 +794,8 @@ function pose() {
       turn: +$("turn").value,
       bend: +$("bend").value,
       roll: +$("roll").value,
-      pants:
-        loaded === "angler" &&
-        $("pants").checked &&
-        ![1, 2].includes(idx("mode")),
-      shoes:
-        loaded === "angler" &&
-        $("shoes").checked &&
-        ![1, 2].includes(idx("mode")),
+      pants: clothed() && $("pants").checked && ![1, 2].includes(idx("mode")),
+      shoes: clothed() && $("shoes").checked && ![1, 2].includes(idx("mode")),
     },
     gear.prepare(idx("pose"), t),
   );
@@ -804,39 +813,10 @@ function pose() {
     state,
     $("props").checked && $("ik").checked,
     $("watch").checked &&
-      (loaded === "angler" || idx("pose") === 16) &&
+      (clothed() || idx("pose") === 16) &&
       ![1, 2].includes(idx("mode")),
   );
-  for (const m of meshes)
-    if (m.morphTargetInfluences && m.morphTargetDictionary) {
-      for (const [name, i] of Object.entries(m.morphTargetDictionary)) {
-        const s = name.slice(-1);
-        m.morphTargetInfluences[i] =
-          !$("correct").checked || !$("keys").checked
-            ? 0
-            : name === "Flex"
-              ? Number([4, 14, 15].includes(idx("pose")))
-              : name === "Check"
-                ? state.check * state.check
-                : name === "Raise45"
-                  ? state.low
-                  : name === "Raise120"
-                    ? state.high
-                    : name === "Raise"
-                      ? state.raise
-                      : name === "Grip"
-                        ? Number(state.limbs.R.shape === 2)
-                        : name.startsWith("Radial")
-                          ? state.radial[s]
-                          : name.startsWith("Reach")
-                            ? (state.reach[s] ?? 0)
-                            : name === "Seated"
-                              ? state.sit
-                              : r.delta["Upper" + s].angleTo(
-                                  r.delta["Fore" + s],
-                                ) / 2.2;
-      }
-    }
+  drive(state, idx("pose"), $("correct").checked && $("keys").checked);
   stool.visible = $("props").checked && (state.sit > 0 || idx("pose") === 12);
   $("abduction").hidden = idx("pose") !== 2;
   $("abduction").value = String(state.angle);
@@ -942,9 +922,13 @@ for (const id of [
       setPose(2);
       t = 0;
     }
-    if (id === "view" && idx(id) === 14 && ![5, 9, 11].includes(idx("pose")))
+    if (
+      id === "view" &&
+      idx(id) === 14 &&
+      ![5, 9, 11, 23].includes(idx("pose"))
+    )
       setPose(5);
-    if (id === "view" && idx(id) === 5 && [5, 9, 11].includes(idx("pose")))
+    if (id === "view" && idx(id) === 5 && [5, 9, 11, 23].includes(idx("pose")))
       setPose(0);
     refresh();
   };
@@ -1040,9 +1024,12 @@ window.addEventListener("pagehide", (e) => {
   if (e.persisted) return;
   renderer.setAnimationLoop(null);
   orbit.dispose();
+  ++version;
+  request?.abort();
+  releaseModel();
   gear.dispose();
   dispose(scene);
-  for (const m of [white, wire, normal, heat, vest, checker, check])
+  for (const m of [white, wire, normal, heat, vest, tallVest, checker, check])
     m.dispose();
   sun.shadow.dispose();
   renderer.dispose();

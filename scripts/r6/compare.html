@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>鱼来 · R6 人物验收</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f6f5f0;
+      color: #243932;
+      font: 15px system-ui;
+      line-height: 1.6;
+    }
+    main {
+      max-width: 1350px;
+      margin: auto;
+      padding: 22px 4vw;
+    }
+    a {
+      color: #356856;
+    }
+    header,
+    nav,
+    .labels {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header,
+    .labels {
+      justify-content: space-between;
+    }
+    h1 {
+      font: 600 24px serif;
+    }
+    nav {
+      margin-bottom: 14px;
+    }
+    select,
+    button {
+      padding: 8px 12px;
+      border: 1px solid #b5beb1;
+      background: #fff;
+      border-radius: 5px;
+      color: inherit;
+      font: inherit;
+      max-width: 100%;
+    }
+    button {
+      cursor: pointer;
+    }
+    button:hover {
+      background: #e7ebdf;
+    }
+    #pair {
+      position: relative;
+      background: #c7c5c3;
+      overflow: hidden;
+    }
+    img {
+      width: 100%;
+      display: block;
+    }
+    #one {
+      position: absolute;
+      inset: 0;
+      height: 100%;
+      object-fit: contain;
+    }
+    #bar {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-left: 2px solid white;
+      box-shadow: 1px 0 4px #0005;
+    }
+    input {
+      width: 100%;
+      accent-color: #285444;
+    }
+    small,
+    p {
+      color: #65726a;
+    }
+    #pair.split {
+      display: flex;
+    }
+    #pair.split img {
+      width: 50%;
+      object-fit: contain;
+    }
+    #pair.split #one {
+      position: static;
+      height: auto;
+      clip-path: none !important;
+    }
+    #pair.split #bar {
+      display: none;
+    }
+    details {
+      padding: 15px 0;
+      border-top: 1px solid #bbc6be;
+    }
+    summary {
+      cursor: pointer;
+    }
+    table {
+      border-collapse: collapse;
+      white-space: nowrap;
+      width: 100%;
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+    td,
+    th {
+      padding: 6px 9px;
+      border-bottom: 1px solid #d4d9d1;
+      text-align: right;
+    }
+    .sheet {
+      overflow: auto;
+      max-height: 420px;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: #dce7df;
+    }
+  </style>
+  <main>
+    <header>
+      <h1>鱼来　/　R6 人物验收</h1>
+      <div>
+        <a href="/body-lab.html">人物实验室</a>　<a
+          href="/character-preview.html"
+          >双人摄影棚</a
+        >　<a href="/character-load.html">场景负载</a>
+      </div>
+    </header>
+    <nav>
+      <select id="group" aria-label="专题">
+        <option>重构前后</option>
+        <option>体型适配</option>
+        <option>完整与裁剪</option>
+        <option>真实场景</option>
+        <option>美术参考</option></select
+      ><select id="item" aria-label="机位"></select
+      ><button id="prev">上一张</button><button id="next">下一张</button
+      ><button id="layout">并排 / 滑动</button
+      ><select id="left" aria-label="场景左图"></select
+      ><select id="right" aria-label="场景右图"></select>
+    </nav>
+    <div class="labels">
+      <a id="a" target="_blank"></a><a id="b" target="_blank"></a>
+    </div>
+    <div id="pair">
+      <img id="one" alt="左图" /><img id="two" alt="右图" />
+      <div id="bar"></div>
+    </div>
+    <input type="range" id="slider" aria-label="对照分界" />
+    <p id="note"></p>
+    <details open>
+      <summary>实机场景数据　·　持竿与低头</summary>
+      <p>
+        同档同机位合并两轮提交样本。显卡频率和水面反射更新会影响全场耗时。轻量档画布为
+        960 × 540。耗时以毫秒计，长帧指超过 50 毫秒。
+      </p>
+      <div class="sheet">
+        <table>
+          <thead>
+            <tr>
+              <th>设备与窗口</th>
+              <th>观察</th>
+              <th>人物</th>
+              <th>样本</th>
+              <th>FPS</th>
+              <th>中位</th>
+              <th>P95</th>
+              <th>P99</th>
+              <th>长帧</th>
+              <th>CPU 更新</th>
+              <th>GPU</th>
+              <th>绘制</th>
+              <th>三角面</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p>
+        <a href="performance/summary.csv">完整数据 CSV</a>　<a
+          href="performance/pixels.json"
+          >裁剪版像素差</a
+        >　<a href="visual/diff.json">美术回归像素差</a>　<a
+          href="lifecycle/run.json"
+          >十分钟记录</a
+        >　<a href="lifecycle/release.json">底层资源释放</a>
+      </p>
+    </details>
+  </main>
+  <script>
+    const el = (id) => document.getElementById(id),
+      g = el("group"),
+      i = el("item"),
+      l = el("left"),
+      r = el("right"),
+      slider = el("slider"),
+      pair = el("pair");
+    const names =
+      "站立正面 站立斜前 翻领 肩背俯视 前伸侧面 肘腕 外展四视图 深屈肘 旋臂 抬腕 放松坐姿 坐姿持竿 低头 左下 右下 握竿 拿杯 翻页 手机 起坐中段 白模肩颈 白模前伸 白模屈肘 白模腋窝 白模腿部".split(
+        " ",
+      );
+    const variants = {
+      "0-0": "正面",
+      "0-1": "背面",
+      "0-35": "领口",
+      "1-43": "前伸",
+      "2-33": "外展",
+      "5-2": "坐姿",
+      "9-14": "第一人称",
+      "9-16": "握竿",
+      "16-18": "看表",
+      "23-8": "持竿看表",
+      "24-8": "提壶",
+    };
+    const poses = {
+      0: "自然站立",
+      1: "前伸",
+      2: "外展",
+      5: "静坐",
+      9: "坐姿持竿",
+      16: "抬腕",
+    };
+    const cameras = {
+      down: "持竿低头",
+      window: "窗前",
+      room: "室内站立",
+      carry: "携竿",
+      seat: "岸边坐姿",
+      wait: "坐姿持竿",
+      left: "向左",
+      right: "向右",
+      watch: "看表",
+      rain: "大雨",
+      night: "夜间",
+      outside: "岸边侧视",
+    };
+    const versions = {
+      r3: "正式 R3",
+      off: "关闭人物",
+      full: "完整 R5",
+      balanced: "裁剪版",
+    };
+    const refs = REFS;
+    function fill(node, map) {
+      node.replaceChildren(
+        ...Object.entries(map).map(([k, v]) => new Option(v, k)),
+      );
+    }
+    fill(l, versions);
+    fill(r, versions);
+    r.value = "balanced";
+    function clip() {
+      el("one").style.clipPath = "inset(0 " + (100 - slider.value) + "% 0 0)";
+      el("bar").style.left = slider.value + "%";
+    }
+    function show() {
+      const k = i.value,
+        n = g.selectedIndex,
+        ref = refs[k];
+      const data = [
+        [
+          "R5 精修基线",
+          "R6 共用核心",
+          "baseline/" + k + ".png",
+          "visual/" + k + ".png",
+        ],
+        [
+          "基准体型 · 180 cm",
+          "修长体型 · 185 cm",
+          "body-variants/angler-" + k + ".jpg",
+          "body-variants/tall-" + k + ".jpg",
+        ],
+        [
+          "完整成衣",
+          "固定成衣运行版",
+          "performance/full-" + k + ".png",
+          "performance/balanced-" + k + ".png",
+        ],
+        [
+          versions[l.value],
+          versions[r.value],
+          "game-load/" + l.value + "/" + k + ".jpg",
+          "game-load/" + r.value + "/" + k + ".jpg",
+        ],
+        [
+          "用户原图",
+          "R6 浏览器实拍",
+          "../../tasks/assets/character/" + ref,
+          "visual/" +
+            [0, 1, 10, 11, 12, 2, 20, 15, 9, 20, 24, 4, 3, 6, 21][k] +
+            ".png",
+        ],
+      ][n];
+      el("a").textContent = data[0];
+      el("b").textContent = data[1];
+      el("a").href = el("one").src = data[2];
+      el("b").href = el("two").src = data[3];
+      l.hidden = r.hidden = n !== 3;
+      el("note").textContent =
+        [
+          "同一实验室、动作相位和机位，方形像素。",
+          "同一套动作和服装，针对骨长重新拟合。",
+          "相同材质、灯光与姿态，保留全部可见衣片。",
+          "真实小屋和鱼群。固定机位，水面与草木仍会运动。R3 空闲时无身体。",
+          "原图仅供观察，保留原画幅。",
+        ][n] +
+        "　图像来自本机 Chromium 实拍（用户原图除外），点击图名可查看原尺寸。";
+    }
+    function change() {
+      fill(i, [names, variants, poses, cameras, refs][g.selectedIndex]);
+      pair.classList.toggle("split", [1, 4].includes(g.selectedIndex));
+      slider.hidden = pair.classList.contains("split");
+      show();
+    }
+    g.onchange = change;
+    i.onchange = l.onchange = r.onchange = show;
+    slider.oninput = clip;
+    el("layout").onclick = () =>
+      (slider.hidden = pair.classList.toggle("split"));
+    for (const [key, d] of [
+      ["next", 1],
+      ["prev", -1],
+    ])
+      el(key).onclick = () => {
+        i.selectedIndex = (i.selectedIndex + d + i.length) % i.length;
+        show();
+      };
+    change();
+    clip();
+    const rows = ROWS;
+    document.querySelector("tbody").innerHTML = rows
+      .filter((v) => ["wait", "down"].includes(v.key))
+      .map(
+        (v) =>
+          "<tr>" +
+          [
+            v.source.slice(0, -5),
+            cameras[v.key],
+            versions[v.mode],
+            v.frames,
+            v.fps,
+            v.p50,
+            v.p95,
+            v.p99,
+            v.over50,
+            v.cpu,
+            v.gpu,
+            v.calls,
+            v.triangles,
+          ]
+            .map((x) => "<td>" + x + "</td>")
+            .join("") +
+          "</tr>",
+      )
+      .join("");
+  </script>
+</html>

@@ -4,6 +4,8 @@
 
 ## 人物实验室
 
+R6 仅在开发环境加载，正式小屋沿用 R3。[通用核心与实测](docs/05-A-R6.md) · [双人摄影棚](character-preview.html) · [第二体型](body-lab.html?model=tall) · [真实场景负载](character-load.html?model=balanced&shot=down) · [本机浏览器对照](artifacts/05-A-R6/compare.html)
+
 开发服务打开 [body-lab.html](body-lab.html)，可切换 R4 全身、R5 服装、两份候选及 [原版 R3](body-r3.html)。按 H 收起面板。试试 [坐姿持竿](body-lab.html?pose=9&view=8) 和 [第一人称低头](body-lab.html?pose=9&view=14&clean)。正式小屋继续使用 R3。
 
 [肩颈与动作精修](docs/05-A-study.md) · [半身前伸](body-lab.html?pose=1&view=40&clean) · [外展四视图](body-lab.html?pose=2&view=33&clean) · [肩背俯视](body-lab.html?view=28&clean) · [本机精修对照](artifacts/05-A-study/compare.html#12)

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>小屋 · 人物负载试验</title
+  ><link rel="stylesheet" href="/src/scene.css" />
+  <style>
+    nav {
+      position: fixed;
+      top: 15px;
+      left: 15px;
+      background: #122e29dd;
+      padding: 10px;
+      color: white;
+      border-radius: 6px;
+      font: 14px system-ui;
+    }
+    select {
+      background: #fbf8ef;
+      color: #263e36;
+      border: 0;
+      margin: 3px 6px;
+      padding: 4px;
+      border-radius: 4px;
+    }
+    .watch,
+    .phone,
+    .action,
+    .reticle,
+    .notice {
+      display: none !important;
+    }
+    canvas {
+      pointer-events: none;
+    }
+  </style>
+  <div id="root"></div>
+  <nav>
+    负载试验
+    <select id="version" aria-label="版本">
+      <option value="balanced">成衣运行版</option>
+      <option value="frustum">成衣 · 视锥试验</option>
+      <option value="full">R5 完整</option>
+      <option value="r3">正式 R3</option>
+      <option value="off">关闭人物</option></select
+    ><select id="shot" aria-label="场景"></select
+    ><span id="meter">准备鱼群…</span>
+  </nav>
+  <script type="module" src="/src/lab/r6/load.ts"></script>
+</html>

@@ -8,8 +8,16 @@ import { type Kit, paint } from "../../rendering/palette";
 import { gear } from "../../rod/model";
 import { pole, Tackle } from "../../rod/physics";
 import { offset, pinch, rodLocal, stroke } from "./contacts";
-import { axis, X, front, up, V, palm, type Rig } from "./rig";
-import type { solve } from "./motion";
+import {
+  axis,
+  X,
+  front,
+  up,
+  V,
+  palm,
+  type Rig,
+} from "../../character-core/rig";
+import type { solve } from "../../character-core/motion";
 export function equipment(scene: T.Scene) {
   const time = watch();
   const root = new T.Group();
@@ -34,7 +42,8 @@ export function equipment(scene: T.Scene) {
   bobber.position.y = -0.113;
   line.add(bobber);
   root.add(line);
-  let cup: T.Group,
+  let pot: T.Group,
+    cup: T.Group,
     device: ReturnType<typeof phone>,
     book: T.Group,
     paper: ReturnType<typeof pages>,
@@ -65,6 +74,7 @@ export function equipment(scene: T.Scene) {
     show: boolean,
     band: boolean,
   ) {
+    if (p === 23) p = 9;
     const { L, R } = state.limbs;
     time.root.visible = band && !r.study;
     time.root.quaternion.copy(r.delta.Roll3L ?? L.q).multiply(palm);
@@ -73,9 +83,11 @@ export function equipment(scene: T.Scene) {
       .add(new V(-0.042, 0, -0.005).applyQuaternion(time.root.quaternion));
     time.clock.sync();
     root.visible = show;
-    if (p === 19 && !cup) {
-      cup = tea(new T.Group(), kit).cup;
-      root.add(cup);
+    if ((p === 24 || p === 19) && !cup) {
+      const set = tea(new T.Group(), kit);
+      cup = set.cup;
+      pot = set.pot;
+      root.add(cup, pot);
       const teaSurface = new T.Mesh(
         new T.CircleGeometry(0.042, 48),
         paint(0x865022, 0.19),
@@ -96,6 +108,7 @@ export function equipment(scene: T.Scene) {
       rod.rigging.air.visible = false;
     }
     if (rod) {
+      rod.rigging.air.visible = false;
       rod.root.visible = p >= 7 && p <= 10;
       if (rod.root.visible) {
         const a = tackle.axis.copy(rodLocal(p)).applyQuaternion(R.q);
@@ -125,6 +138,15 @@ export function equipment(scene: T.Scene) {
       line.position.copy(L.hand).add(pinch().applyQuaternion(L.q)).y -= 0.148;
     if (book) book.visible = desk.visible = p === 20;
     if (cup) {
+      pot.visible = p === 24;
+      if (pot.visible) {
+        pot.position.set(
+          -0.1,
+          1.04 + 0.125 * (0.5 + 0.5 * Math.cos((t * Math.PI) / 3)),
+          0.356,
+        );
+        pot.rotation.y = Math.PI;
+      }
       cup.visible = p === 19;
       cup.position.set(
         -0.015,

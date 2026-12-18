@@ -13,36 +13,39 @@ import {
   palm,
   type Rig,
 } from "./rig";
-import { targets } from "./contacts";
-import { fingers } from "./digits";
-import { bench } from "../../walk/site";
-export const poses = [
-  "自然垂臂",
-  "双臂前伸",
-  "上臂外展",
-  "单侧抬肩",
-  "旋前与旋后",
-  "坐姿放松",
-  null, // 旧编号 6 回落到自然垂臂，保留其余动作的历史链接。
-  "携竿",
-  "展竿",
-  "坐姿持竿",
-  "收竿",
-  "标准坐姿",
-  "坐下与起身",
-  "单臂前伸",
-  "屈肘 90°",
-  "深屈肘",
-  "抬腕看表",
-  "交叉伸手",
-  "捏线",
-  "青瓷茶杯",
-  "翻书",
-  "手机",
-  "绑定姿态",
-];
+import { fingers, type Grip } from "./digits";
+export type Side = "L" | "R";
+export type Contact = { at: V; q?: Q; id?: number; pole?: V; grip?: Grip };
+export type Contacts = Partial<Record<Side, Contact>>;
+export const clips = {
+  idle: 0,
+  reach: 1,
+  abduct: 2,
+  shrug: 3,
+  rotate: 4,
+  relax: 5,
+  seated: 9,
+  sit: 11,
+  transition: 12,
+  extend: 13,
+  bend: 14,
+  flex: 15,
+  wrist: 16,
+  cross: 17,
+  inspect: 18,
+  bind: 22,
+} as const;
+export type Clip = keyof typeof clips;
 export type Settings = {
-  pose: number;
+  pose: (typeof clips)[Clip];
+  seatHeight: number;
+  gaze?: V;
+  wrist?: number;
+  yaw?: number;
+  pitch?: number;
+  hand?: Partial<Record<Side, number>>;
+  seatFit?: { base: number; lean: number };
+  supportOffset?: number;
   t: number;
   ik: boolean;
   correct: boolean;
@@ -54,7 +57,8 @@ export type Settings = {
   side: string;
 };
 export type Limb = { hand: V; q: Q; shape: number; goal: V; elbow: V; pole: V };
-export function solve(r: Rig, o: Settings, corner?: V) {
+export function solve(r: Rig, o: Settings, grips: Contacts = {}) {
+  r.begin();
   const { pose: p, t, correct } = o;
   const { turn, move, pos, rest, link, delta } = r;
   const phase = Math.cos((t * Math.PI) / 3),
@@ -63,7 +67,7 @@ export function solve(r: Rig, o: Settings, corner?: V) {
   const angle = p === 2 ? 60 * (1 - Math.cos(((t - 2) * Math.PI) / 3)) : 0;
   const liftRatio = angle / 90;
   const relaxed = step(angle, 0, 88);
-  const check = p === 16 ? step(k, 0.13, 0.92) : 0;
+  const check = o.wrist ?? (p === 16 ? step(k, 0.13, 0.92) : 0);
   const sit = p === 12 ? step(1 - k, 0.055, 0.7) : +[5, 9, 11].includes(p);
   const bend = p === 12 ? Math.sin(sit * Math.PI) : 0;
   const breath =
@@ -76,7 +80,9 @@ export function solve(r: Rig, o: Settings, corner?: V) {
   const baseZ = p === 12 ? 0.36 : 0;
   const stand = hip.y - (p === 12 || o.shoes ? 0.005 : 0.0027) + lift;
   hip.z = baseZ * (1 - sit) + 0.02 * sit + 0.055 * bend;
-  hip.y = stand + (bench.height + 0.089 - stand) * sit;
+  const fit = o.seatFit;
+  const offset = fit ? fit.base + fit.lean * (lean - 8) : 0;
+  hip.y = stand + (o.seatHeight + 0.089 + offset - stand) * sit;
   hip.x += 0.004 * (1 - sit);
   move("Hips", hip);
   turn("Hips", axis(X, lean * 0.25));
@@ -90,13 +96,18 @@ export function solve(r: Rig, o: Settings, corner?: V) {
     "Neck",
     axis(X, lean * 0.6 + check * 12).multiply(axis(up, o.turn * 0.24)),
   );
-  turn(
-    "Head",
-    axis(X, lean * 0.45 + (p === 16 ? 28 * check : p >= 18 ? 12 : 0)).multiply(
-      axis(up, o.turn + (p === 16 ? 9 * check : p === 9 ? -6 : 0)),
-    ),
-  );
-  const grips = targets(p, t, corner);
+  let pitch = lean * 0.45 + (o.pitch ?? 28 * check + (p === 18 ? 12 : 0));
+  let yaw = o.turn + (o.yaw ?? 9 * check);
+  if (o.gaze) {
+    const v = o.gaze.clone().sub(pos("Head"));
+    yaw = Math.max(-70, Math.min(70, (Math.atan2(v.x, v.z) * 180) / Math.PI));
+    pitch = Math.max(
+      -40,
+      Math.min(50, (-Math.atan2(v.y, Math.hypot(v.x, v.z)) * 180) / Math.PI),
+    );
+    turn("Head", axis(up, yaw).multiply(axis(X, pitch)));
+  } else turn("Head", axis(X, pitch).multiply(axis(up, yaw)));
+
   const limbs: Record<string, Limb> = {};
   const extension: Record<string, number> = {};
   const radial: Record<string, number> = {};
@@ -208,9 +219,12 @@ export function solve(r: Rig, o: Settings, corner?: V) {
         .multiply(axis(front, s * outward));
     }
     if (liftArm) {
-      upper.slerp(swing(down, new V(0.18, -0.83, 0.53)), liftArm);
+      upper.slerp(
+        swing(down, new V(0.18 + 0.19 * sit, -0.83 + 0.17 * sit, 0.53)),
+        liftArm,
+      );
       // 先向前屈肘留出躯干净空，再内收。腕部在局部轴中旋前。
-      foreEnd = swing(down, new V(-0.91, 0.149, 0.39));
+      foreEnd = swing(down, new V(-0.91, 0.149 + 0.36 * sit, 0.39));
       const arc = down.clone().applyQuaternion(lower.slerp(foreEnd, liftArm));
       const clear = Math.sin(Math.PI * liftArm);
       arc.z += 0.68 * clear;
@@ -236,7 +250,7 @@ export function solve(r: Rig, o: Settings, corner?: V) {
       x: number,
       y: number,
       z: number,
-      q: Q,
+      q: Q | undefined,
       id: number,
       w = 1,
     ) => {
@@ -249,14 +263,17 @@ export function solve(r: Rig, o: Settings, corner?: V) {
       frame(new V(x, y, z), back.multiplyScalar(s)).multiply(
         palm.clone().invert(),
       );
-    if (sit > 0) {
+    if (sit > 0 && !liftArm) {
       const loose = p === 5 && s === 1;
       const at = knee
         .clone()
         .add(
           new V(
             s * 0.006,
-            0.116 + (loose ? 0.0081 : 0.00725) + (o.shoes ? 0.009 : 0),
+            0.116 +
+              (o.supportOffset ?? 0) +
+              (loose ? 0.0081 : 0.00725) +
+              (o.shoes ? 0.009 : 0),
             loose ? -0.128 : -0.106,
           ),
         );
@@ -284,8 +301,8 @@ export function solve(r: Rig, o: Settings, corner?: V) {
       target(0.174, 1.275, 0.254, facing(1, 0.14, 0.22, new V(0.2, 0.2, 1)), 0);
     const item = grips[side as "L" | "R"];
     if (item) {
-      target(item.at.x, item.at.y, item.at.z, item.q, item.id);
-      if ([8, 10].includes(p)) pole.set(s * 1.34, -1, s > 0 ? -0.66 : 0.38);
+      target(item.at.x, item.at.y, item.at.z, item.q, item.id ?? 0);
+      if (item.pole) pole.copy(item.pole);
     }
     if (!o.ik && blend > 0) {
       blend = 0;
@@ -363,6 +380,7 @@ export function solve(r: Rig, o: Settings, corner?: V) {
     for (let i = 1; i <= 3; i++) turn(n("Roll" + i), rot(correct ? i / 3 : 0));
     const h = r.study ? qHand.clone().multiply(align) : qHand;
     turn(hand, h);
+    shape = o.hand?.[side] ?? shape;
     fingers(
       r,
       side,
@@ -373,6 +391,7 @@ export function solve(r: Rig, o: Settings, corner?: V) {
         : angle > 0
           ? relaxed
           : liftArm || reach || 1,
+      o.ik && o.hand?.[side] === undefined ? item?.grip : undefined,
     );
     limbs[side] = {
       hand: pos(hand),

@@ -1,6 +1,6 @@
 import * as T from "three";
-import { V, up, type Rig } from "./rig";
-import type { solve } from "./motion";
+import { V, up, type Rig } from "../../character-core/rig";
+import type { solve } from "../../character-core/motion";
 // 可视化与求解器分离。重复使用线段、接触标记和碰撞包络的缓冲。
 export function indicators(scene: T.Scene) {
   const goals = new T.Group(),

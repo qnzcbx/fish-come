@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>人物核心 · 双人摄影棚</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #e7e6e2;
+      color: #243f37;
+      font: 14px system-ui;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: calc(100dvh - 166px);
+    }
+    header,
+    footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 4vw;
+    }
+    header {
+      position: absolute;
+      width: 100%;
+    }
+    strong {
+      letter-spacing: 2px;
+    }
+    footer {
+      gap: 4vw;
+      background: #fbfaf6;
+      min-height: 166px;
+      border-top: 1px solid #cbcfc8;
+    }
+    section {
+      width: 48%;
+    }
+    b {
+      display: block;
+      margin-bottom: 9px;
+    }
+    button,
+    select {
+      font: inherit;
+      border: 1px solid #c2c9bf;
+      border-radius: 6px;
+      padding: 6px;
+      color: inherit;
+      background: white;
+      margin: 3px 2px;
+    }
+    button {
+      cursor: pointer;
+    }
+    button:hover,
+    button.active {
+      background: #264c41;
+      color: white;
+    }
+    a {
+      color: inherit;
+    }
+    @media (max-width: 640px) {
+      body {
+        font-size: 12px;
+      }
+      canvas {
+        height: calc(100dvh - 215px);
+      }
+      footer {
+        gap: 1vw;
+        padding: 10px;
+      }
+    }
+  </style>
+  <header>
+    <strong>双人摄影棚</strong><a href="/body-lab.html">人物实验室 ↗</a>
+  </header>
+  <canvas></canvas>
+  <footer></footer>
+  <script type="module" src="/src/lab/r6/preview.ts"></script>
+</html>

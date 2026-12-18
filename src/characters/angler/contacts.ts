@@ -1,5 +1,16 @@
 import * as T from "three";
-import { Q, V, up, X, down, front, palm, frame, axis, rad } from "./rig";
+import {
+  Q,
+  V,
+  up,
+  X,
+  down,
+  front,
+  palm,
+  frame,
+  axis,
+  rad,
+} from "../../character-core/rig";
 import { poses } from "../../life/poses";
 import { pole } from "../../rod/physics";
 export type Goal = { at: V; q: Q; id: number };
@@ -10,7 +21,7 @@ export const stroke = (p: number, t: number) =>
 function right(a: V, z: V) {
   return frame(a, z.negate()).multiply(palm.clone().invert());
 }
-function objectPose(kind: "cup" | "next", center: V, q: Q) {
+function objectPose(kind: "cup" | "next" | "pot", center: V, q: Q) {
   const a = poses[kind];
   const rot = q
     .clone()
@@ -34,6 +45,10 @@ function objectPose(kind: "cup" | "next", center: V, q: Q) {
 }
 export function targets(p: number, t: number, corner?: V): Grips {
   const k = 0.5 + 0.5 * Math.cos((t * Math.PI) / 3);
+  if (p === 24)
+    return {
+      R: objectPose("pot", new V(-0.1, 1.04 + 0.125 * k, 0.356), axis(up, 180)),
+    };
   if (p === 19) {
     const turn = axis(up, 207);
     return {

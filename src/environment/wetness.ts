@@ -14,6 +14,23 @@ export function weathering(scene: T.Scene, e: Environment) {
     m.customProgramCacheKey = () => key + "-rain-" + kind;
     m.onBeforeCompile = (s, r) => {
       prev(s, r);
+      // 只在庭院的太阳投影边缘淡出阴影，不改室内灯光、贴图精度和缓存。
+      if (kind !== "wood") {
+        s.fragmentShader = s.fragmentShader.replace(
+          "#include <lights_fragment_begin>",
+          T.ShaderChunk.lights_fragment_begin.replace(
+            "directionalLightShadow.shadowIntensity,",
+            "directionalLightShadow.shadowIntensity * yardShadow(vDirectionalShadowCoord[ i ]),",
+          ),
+        );
+        s.fragmentShader =
+          `
+        float yardShadow(vec4 proj){
+          vec2 edge=abs(proj.xy/proj.w-.5);
+          return 1.-smoothstep(.365,.498,max(edge.x,edge.y));
+        }
+        ` + s.fragmentShader;
+      }
       s.uniforms.moist = { value: values };
       s.uniforms.cloudLight = { value: sky };
       s.uniforms.gust = { value: e.weather.vector };

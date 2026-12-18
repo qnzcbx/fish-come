@@ -134,6 +134,16 @@ export async function createArm(study = false, supplied?: ArrayBuffer) {
     bumpMap: noise,
     bumpScale: 0.000025,
   });
+  // 近景皮肤用固定方向的五点盘采样，避免逐像素随机旋转把叶影印成网格。
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <shadowmap_pars_fragment>",
+      T.ShaderChunk.shadowmap_pars_fragment.replaceAll(
+        "interleavedGradientNoise( gl_FragCoord.xy )",
+        "0.36",
+      ),
+    );
+  };
   return bindArm(geo, material, j);
 }
 // 镜像手共享两张网格和材质，每侧独立持有骨骼矩阵。

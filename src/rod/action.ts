@@ -20,7 +20,7 @@ const slot = new V(rack.x, rack.y + pole.grip, rack.z);
 const obstacles = fixed.filter(
   (o) => !["water", "step", "rock", "bankBench", "bench"].includes(o.id),
 );
-const duration = 6.25;
+import { duration, finish, strokes } from "./motion";
 export function fishingAction(
   scene: T.Scene,
   cam: T.PerspectiveCamera,
@@ -34,7 +34,9 @@ export function fishingAction(
   const { walk } = player,
     { use } = walk,
     t = new Tackle(),
-    model = gear(scene, t);
+    model = gear(scene, t),
+    motion = strokes(t),
+    grip = motion.state;
   const pivot = new V(),
     axis = t.axis,
     side = t.side,
@@ -95,6 +97,7 @@ export function fishingAction(
       hands.m.piece.clock.sync();
       hands.m.piece.night(env.sky.dark > 0.5);
     } else if (root.parent === assistRoot) {
+      hands.m.leftFit.select("r1");
       root.removeFromParent();
       root.visible = false;
       root.position.setScalar(0);
@@ -316,7 +319,7 @@ export function fishingAction(
     lastYaw = a;
     turn = M.damp(turn, lag, 9, dt);
     const b =
-      1.01 +
+      0.935 +
       M.clamp(cam.rotation.x * 0.19, -0.12, 0.14) +
       0.009 * Math.sin(clock * 1.23);
     const yawHere = a + 0.134 - 0.5 * turn;
@@ -324,12 +327,12 @@ export function fishingAction(
     protect(dt, a);
     posture(yawHere, M.lerp(b, 1.568, shield));
     pivot.set(
-      0.207 - 0.105 * shield + 0.009 * speed * Math.sin(step) + turn * 0.1,
-      -0.29 -
-        shield * 0.109 +
-        0.007 * speed * Math.sin(2 * step) +
+      0.272 - 0.116 * shield + 0.006 * speed * Math.sin(step) + turn * 0.072,
+      -0.36 -
+        shield * 0.028 +
+        0.005 * speed * Math.sin(2 * step + 0.65) +
         Math.sin(clock * 1.67) * 0.002,
-      -0.397 + 0.29 * shield,
+      -0.36 + 0.185 * shield,
     );
     pivot.applyAxisAngle(up, a).add(cam.position);
   }
@@ -340,7 +343,7 @@ export function fishingAction(
     if (progress < 0.59 !== next < 0.59) sound("wood", slot);
     progress = next;
     const s = smooth(progress, 0, 0.29) * (1 - smooth(progress, 0.72, 1));
-    cam.position.lerpVectors(origin, soft.set(0.654, 1.65, 2.455), s);
+    cam.position.lerpVectors(origin, soft.set(0.56, 1.65, 2.288), s);
     cam.quaternion.slerpQuaternions(startCam, rackCam, s);
     const lean = Math.sin(Math.PI * smooth(progress, 0.1, 0.94));
     cam.position.y -= 0.333 * lean;
@@ -382,39 +385,52 @@ export function fishingAction(
     if (lowering && (!drop || drop === 1)) lowering = 0;
     if (opening && (prep === duration || !prep)) opening = 0;
     for (let j = 0; j < 3; j++) {
-      const begin = 0.83 + j * 1.16;
+      const begin = motion.start + (j * 4 + 0.15) * motion.period;
       if (before < begin !== prep < begin) sound("slide");
-      if (before < begin + 0.91 !== prep < begin + 0.91) sound("lock");
+      if (
+        before < begin + 3.49 * motion.period !==
+        prep < begin + 3.49 * motion.period
+      )
+        sound("lock");
     }
-    if (before < 4.67 !== prep < 4.67) sound("nylon");
+    if (before < finish + 0.61 !== prep < finish + 0.61) sound("nylon");
     if (beforeDrop < 0.4 !== drop < 0.4) sound("cloth", pivot, 0.5);
-    const extend = M.clamp((prep - 0.83) / 1.16, 0, 3);
-    t.extension = (Math.floor(extend) + smooth(extend % 1, 0.06, 0.83)) / 3;
-    t.release = smooth(prep, 4.81, 6.17);
-    const enter = smooth(prep, 0, 0.8),
-      hold = smooth(prep, 4.06, 5.53),
+    motion.update(prep);
+    const enter = smooth(prep, 0, motion.start),
+      hold = smooth(prep, finish + 0.25, finish + 1.82),
       down = smooth(drop);
     const view = wrap(cam.rotation.y);
-    yaw = M.damp(yaw, M.clamp(0.17 * view + aim, -0.36, 0.36), 4, dt);
+    yaw = M.damp(yaw, M.clamp(0.17 * view + aim, -0.33, 0.33), 4, dt);
     pitch = M.damp(pitch, lift, 4, dt);
     const breath =
-      0.0021 * Math.sin(1.3 * clock + 0.35 * Math.cos(0.62 * clock));
-    const seatedY = seated() ? -0.359 : -0.37;
-    const weight = 0.009 * Math.sin(clock * 0.54) * Math.sin(clock * 0.251);
-    const a = M.lerp(0.862, 0.186 + yaw, hold);
+      0.0017 * Math.sin(1.3 * clock + 0.35 * Math.cos(0.62 * clock));
+    const support = seated();
+    const weight = 0.004 * Math.sin(clock * 0.54) * Math.sin(clock * 0.251);
+    const a = M.lerp(1.36 + grip.turn, 0.135 + yaw, hold);
     const b = M.lerp(
-      0.4,
-      M.lerp(1.04, seated() ? 0.285 : 0.22, down) +
+      0.195,
+      M.lerp(1.04, support ? 0.285 : 0.22, down) +
         pitch +
         breath -
         0.023 * t.tension,
       hold,
     );
-    const stroke = Math.sin(Math.PI * extend * 2) * 0.044;
+    // 将线夹送向视线，拇食两指撤离后再把竿柄放回等待高度。
+    const bring = grip.guide * (1 - smooth(prep, finish + 0.64, finish + 1.41));
+    const stroke = grip.draw;
     pivot
-      .set(0.255 + stroke, -0.417, -0.11 - stroke)
+      .set(
+        0.424 + 0.083 * stroke,
+        -0.373 - 0.02 * stroke + 0.085 * bring,
+        -0.235 + 0.01 * stroke - 0.056 * bring,
+      )
+      .applyAxisAngle(up, grip.turn)
       .lerp(
-        soft.set(0.188 + weight, seatedY + 0.1 * (1 - down) + breath, -0.53),
+        soft.set(
+          (support ? 0.145 : 0.199) + weight,
+          (support ? -0.343 : -0.38) + 0.081 * (1 - down) + breath,
+          support ? -0.453 : -0.487,
+        ),
         hold,
       )
       .add(cam.position);
@@ -430,67 +446,103 @@ export function fishingAction(
     }
     t.base.copy(pivot).addScaledVector(axis, -pole.grip);
   }
+  const tangent = new V(),
+    across = new V(),
+    retreat = new V();
   function arms() {
     if (!hands) return;
-    const { right, left: l, h } = hands;
-    const k = smooth(progress, 0.15, 0.46),
-      close = smooth(progress, 0.386, 0.538);
-    const a = prep
-      ? wrap(cam.rotation.y) * (1 - smooth(prep, 0, 0.72))
+    const { right, left: l, h, m } = hands;
+    const reach = smooth(progress, 0.14, 0.415),
+      close = smooth(progress, 0.385, 0.538);
+    const turnBody = prep
+      ? wrap(cam.rotation.y) * (1 - smooth(prep, 0, motion.start)) + grip.turn
       : cam.rotation.y;
-    const open = soft.copy(pivot).addScaledVector(side, 0.095 * (1 - close));
-    if (k < 1)
+    const open = soft.copy(pivot).addScaledVector(side, 0.043 * (1 - close));
+    if (reach < 1)
       open.lerp(
-        delta.set(0.235, -0.73, -0.18).applyAxisAngle(up, a).add(cam.position),
-        1 - k,
+        delta
+          .set(0.235, -0.528, -0.14)
+          .applyAxisAngle(up, turnBody)
+          .add(cam.position),
+        1 - reach,
       );
+    const work = prep ? grip.work : 0,
+      rackWeight = 1 - smooth(progress, 0.56, 0.97),
+      down = smooth(drop);
+    const wait = smooth(prep, finish + 0.96, finish + 2.09);
+    const resting = wait * down;
+    const roll =
+      M.lerp(
+        -0.5 * rackWeight - 0.155 * shield,
+        1.29 - 0.09 * grip.draw,
+        work,
+      ) -
+      wait * (0.17 + 0.04 * down);
+    const elbow =
+      M.lerp(
+        M.lerp(0.78 - 0.09 * rackWeight, 0.22, shield * (1 - rackWeight)),
+        1.19 + 0.07 * grip.draw,
+        work,
+      ) +
+      0.37 * resting;
+    const relax = 0.5 + 0.5 * Math.sin(0.62 * clock) * Math.sin(0.97 * clock);
     right.place(
       cam.position,
-      a,
+      turnBody,
       open,
       axis,
       side,
       close,
-      -0.14 +
-        0.22 * smooth(drop) +
-        0.52 * smooth(prep, 0.2, 0.86) * (1 - smooth(prep, 4.1, 5.5)),
+      roll,
+      elbow,
+      work,
+      resting,
+      0,
+      0.32 * (1 - rackWeight) +
+        work * (opening < 0 ? 0.12 : 0.04) +
+        resting * (seated() ? 0.44 : 0.18) * relax,
+      0.77 * (1 - smooth(progress, 0.33, 0.526)),
     );
     h.clothFit.update("corrected");
-    const reach = prep
-      ? smooth(prep, 0.08, 0.87) * (1 - smooth(prep, 4.85, 5.64))
-      : smooth(progress, 0.38, 0.59) * (1 - smooth(progress, 0.66, 0.94));
-    left(reach > 0.001);
-    if (reach > 0.001) {
-      const stage = M.clamp((prep - 0.83) / 1.16, 0, 3),
-        slide = stage % 1,
-        guide = smooth(prep, 3.92, 4.65);
-      const grab = M.lerp(
-        0.895 + 0.129 * smooth(slide, 0.1, 0.75) * (1 - smooth(slide, 0.77, 1)),
-        0.544,
-        guide,
-      );
-      t.at(prep ? grab : 0.477, assist).addScaledVector(
-        side,
-        -0.028 * guide - 0.062 * Math.sin(slide * Math.PI) ** 8,
-      );
-      assist.lerp(
-        delta
-          .set(-0.314, -0.61, -0.236)
-          .applyAxisAngle(up, a)
-          .add(cam.position),
-        1 - reach,
-      );
-      l.place(
-        cam.position,
-        a,
-        assist,
-        axis,
-        side,
-        reach * (0.96 - 0.68 * smooth(slide, 0.76, 0.93)),
-        prep ? -1.32 : -0.44,
-        true,
-      );
-    }
+    const activeLeft = !!prep && grip.reach > 0.0001;
+    left(activeLeft);
+    if (!activeLeft) return;
+    // 在变形后的同一条中心线上采样局部切向。横向换手发生在完全松开之后。
+    const s = M.lerp(grip.at, 0.61, grip.guide);
+    t.at(s, assist);
+    t.at(s + 0.004, tangent)
+      .sub(t.at(s - 0.004, delta))
+      .normalize();
+    across.copy(side).addScaledVector(tangent, -side.dot(tangent)).normalize();
+    // 指尖张开时，沿虎口朝向退开，避免横扫竿身。
+    retreat.crossVectors(across, tangent);
+    assist
+      .addScaledVector(retreat, -grip.side - 0.031 * grip.guide)
+      .addScaledVector(across, 0.02 * grip.guide * (1 - grip.grip));
+    assist.lerp(
+      delta
+        .set(-0.29, -0.51, -0.175)
+        .applyAxisAngle(up, grip.turn)
+        .add(cam.position),
+      1 - grip.reach,
+    );
+    l.place(
+      cam.position,
+      grip.turn,
+      assist,
+      tangent,
+      across,
+      grip.grip,
+      -1.56 + 0.17 * grip.draw,
+      0.3 + 0.14 * grip.draw,
+      work,
+      0,
+      M.lerp(grip.radius, 2.8, grip.guide),
+      0,
+      0.81 * (1 - grip.reach) +
+        0.38 * grip.guide * (1 - grip.grip) * grip.reach,
+    );
+    m.leftFit.update("corrected");
   }
   function tick(dt: number) {
     if (seated() && !walk.busy && !watch.active()) {
@@ -555,9 +607,9 @@ export function fishingAction(
       : opening
         ? opening < 0
           ? "RetractRod"
-          : prep < 0.83
+          : prep < motion.start
             ? "PrepareRod"
-            : prep < 4.1
+            : prep < finish
               ? "ExtendRod"
               : "PrepareRig"
         : lowering
@@ -586,6 +638,7 @@ export function fishingAction(
   return {
     tick,
     state,
+    grip,
     model,
     t,
     pivot,

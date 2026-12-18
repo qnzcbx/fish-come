@@ -1,6 +1,8 @@
 """在 05.A 独立目录中复用旧版验收脚本。"""
 
 from rod_check import *
+
+out = Path("artifacts/05-A-R1")
 import runpy
 
 pond_check.C = out

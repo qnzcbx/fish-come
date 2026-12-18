@@ -3,6 +3,7 @@ import type { fishingAction } from "./action";
 import { bench, fishing, rack, level } from "../walk/site";
 import type { controller } from "../player";
 import type { Environment } from "../environment";
+import { duration } from "./motion";
 import { settings } from "./physics";
 
 type Game = {
@@ -45,7 +46,22 @@ const clips = [
   "玩家操作",
 ];
 const durations = [
-  2.55, 5, 4, 4, 4, 6.35, 6.35, 8, 8, 16, 6, 6, 6.5, 2.6, 7, 1,
+  2.55,
+  5,
+  4,
+  4,
+  4,
+  duration + 0.12,
+  duration + 0.12,
+  8,
+  8,
+  16,
+  6,
+  6,
+  duration + 0.12,
+  2.6,
+  7,
+  1,
 ];
 const views = [
   "第一人称",
@@ -67,6 +83,8 @@ const views = [
   "全臂与坐姿",
   "木凳",
   "外部随行",
+  "左手夹持",
+  "左肘与袖管",
 ];
 function boot(c: Game) {
   const r = c.rod(),
@@ -162,7 +180,7 @@ function boot(c: Game) {
     simulate(0.5);
     r.act(w.use.spot);
     if (n === 5 || n === 6) return;
-    simulate(7.6);
+    simulate(duration + 1.3);
     if (n === 7 || n === 14) return;
     if (n === 12) {
       r.cancel();
@@ -311,6 +329,15 @@ function boot(c: Game) {
       target.lerp(cam.position, 0.33);
       offset.set(1.29, 0.43, -0.63);
     }
+    if (eye === 19 || eye === 20) {
+      const left = r.hands?.left;
+      if (left?.arm.root.visible) {
+        if (eye === 19) target.copy(left.actual);
+        else left.arm.fore.getWorldPosition(target);
+      } else t.at(Math.min(1.025, t.length), target);
+      if (eye === 19) offset.set(0.072, 0.026, 0.106);
+      else offset.set(-0.45, 0.235, -0.21);
+    }
     const spherical = new T.Spherical().setFromVector3(offset);
     spherical.theta += yaw;
     spherical.phi += pitch;
@@ -382,7 +409,14 @@ function boot(c: Game) {
       for (const g of [r.hands.right, r.hands.left]) {
         if (!g.arm.root.visible) continue;
         const v = (o: T.Object3D) => o.getWorldPosition(new T.Vector3());
-        line([g.shoulder, v(g.arm.fore), v(g.arm.wrist), r.pivot], "#ef7a58");
+        line([g.shoulder, v(g.arm.fore), v(g.arm.wrist), g.actual], "#ef7a58");
+        if (r.hands.left === g && r.grip.grip > 0.99 && r.grip.guide === 0) {
+          const marker = t.at(
+            t.offset(r.grip.section) + r.grip.local,
+            new T.Vector3(),
+          );
+          line([marker, g.actual], "#ff348b");
+        }
         for (let i = 9; i < 24; i += 3)
           line(g.arm.bones.slice(i, i + 3).map(v), "#ebf5a0");
       }
@@ -429,6 +463,16 @@ function boot(c: Game) {
           (c.metrics().quality ? "高画质" : "轻量") +
           "　" +
           w.seat,
+        ...(r.hands?.left.arm.root.visible && r.grip.guide === 0
+          ? [
+              "第 " +
+                (r.grip.section + 1) +
+                " 节　行程 " +
+                (1 + (r.grip.index % 4)) +
+                "/4　" +
+                (r.grip.grip > 0.99 ? "夹持" : "换握"),
+            ]
+          : []),
         "竿长 " + e.rod.toFixed(3) + " m　张力 " + e.tension.toFixed(3) + " N",
         t.release === 1
           ? "最大段误差 " + (e.max * 1000).toFixed(2) + " mm"

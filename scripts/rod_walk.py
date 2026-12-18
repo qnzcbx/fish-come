@@ -2,7 +2,7 @@
 
 import os, base64
 
-os.environ["B_OUT"] = "artifacts/05-A/walk"
+os.environ["B_OUT"] = "artifacts/05-A-R1/walk"
 os.environ["B_URL"] = "http://127.0.0.1:5295/?profile&hour=10"
 from b_common import p, go, shot, save, finish, out
 from cabin_bench import init
@@ -133,8 +133,8 @@ try:
     aim(1.13, 0.15, 5.32)
     shot("steps-player")
     trail = p.evaluate("cabin.site.trail")
-    step("west", trail[3:16] + [[2.02, -1.87]])
-    aim(2.83, -0.02, -1.905)
+    step("west", trail[3:16] + [[1.61, -1.81]])
+    aim(2.47, -0.02, -1.905)
     shot("bench")
     act("bankBench")
     assert state()["seat"] == "FishingBench"

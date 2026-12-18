@@ -1,5 +1,7 @@
 from rod_check import *
 
+out = Path("artifacts/05-A-R1")
+
 folder = out / "probe"
 folder.mkdir(exist_ok=True)
 
@@ -20,10 +22,10 @@ def start(p, port=5293):
  c.lens.before=()=>0
  window.go=s=>{for(let j=0;j<Math.round(s*60);j++){w.tick(1/60,0,0,false);r.tick(1/60)}}
  window.rack=()=>{w.stage(.92,2.41);cam.lookAt(.245,1.23,2.31)}
- window.bank=sit=>{w.stage(...(sit?[2.83,-1.95,true]:[2.02,-1.87,false]));cam.rotation.set(-.235,0,0,"YXZ")}
+ window.bank=sit=>{w.stage(...(sit?[2.47,-1.95,true]:[1.61,-1.81,false]));cam.rotation.set(-.235,0,0,"YXZ")}
  window.command=()=>w.act()
  window.inspectRod=()=>{
- const h=r.hands?.right,A=h?.arm,v=new a.T.Vector3(77.666,0,-49.02)
+ const h=r.hands?.right,A=h?.arm,v=h?.local.clone()
  return [r.state().phase,w.state().target,r.pivot.toArray(),A&&A.wrist.localToWorld(v).distanceTo(r.pivot),A?.report,h?.shoulder.toArray(),r.hands?.left.arm.report,t.float.toArray(),t.errors()]
  }
  }""")
@@ -47,10 +49,10 @@ if __name__ == "__main__":
             ("take", "go(.44)"),
             ("carry", "go(.8)"),
             ("door", "w.stage(1.2,3.5);cam.lookAt(1.3,1.2,5);go(.7)"),
-            ("bench", "bank(false);cam.lookAt(2.83,0,-1.9);go(.3)"),
+            ("bench", "bank(false);cam.lookAt(2.47,0,-1.9);go(.3)"),
             ("seat", "command();go(2)"),
             ("extend", "command();go(1.2)"),
-            ("rig", "go(3.5)"),
+            ("rig", "go(10.8)"),
             ("held", "go(2)"),
             ("dip", "command();go(1.3)"),
             ("wait", "go(6)"),

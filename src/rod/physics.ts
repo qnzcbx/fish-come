@@ -44,6 +44,7 @@ export class Tackle {
   base = new V();
   axis = new V(0, 1, 0);
   side = new V(1, 0, 0);
+  private winding = new V();
   force = new V();
   wind = new V();
   // 分布弯矩用一阶主振型近似，积分切向量而非拉伸网格。外力在梢端施加一次。
@@ -120,7 +121,7 @@ export class Tackle {
   }
   offset(i: number): number {
     const [, closed, open] = pole.sections[i];
-    const t = M.smoothstep(this.extension * 3, 3 - i, 4 - i);
+    const t = M.clamp(this.extension * 3 - (3 - i), 0, 1);
     // 先抽梢节。外管移动时带着已经锁定的内管一起前进。
     return i === 0
       ? 0
@@ -259,6 +260,23 @@ export class Tackle {
       p[i - 1].addScaledVector(d[i], inv[i - 1] * f[i]);
     }
   }
+  // 理线前主线在手的外侧留一段垂弧，随展竿和出线连续收放，不让线切过夹持的拇指。
+  private clippedLine(end: V, n: number) {
+    const slack =
+      (0.045 + 0.059 * M.smoothstep(this.extension, 0, 0.64)) *
+      (1 - this.release);
+    for (let i = 1; i <= n; i++) {
+      const u = i / n;
+      this.nodes[i]
+        .lerpVectors(this.tip, end, u)
+        .addScaledVector(this.winding, slack * 4 * u * (1 - u))
+        .addScaledVector(
+          this.side,
+          // 只在线夹前绕过竿身，峰值约 17 毫米，留出左手换握空间。
+          0.017 * u ** 13 * (1 - u) * 36 * (1 - this.release),
+        );
+    }
+  }
   private rig(dt: number) {
     const {
       nodes: p,
@@ -275,7 +293,8 @@ export class Tackle {
     const above = cfg.main - 0.19,
       step = above / n;
     p[0].copy(this.tip);
-    // 预绕线板在竿身左侧。抽节时放出主线，理线时从固定夹中逐渐释放末端，反向即收纳。
+    this.winding.crossVectors(this.side, this.axis);
+    // 预绕线板在竿身下侧。抽节时放出主线，理线时从固定夹中逐渐释放末端，反向即收纳。
     if (this.previousRelease === 1 && this.release < 1) {
       for (let i = 1; i <= end; i++) this.stored[i].subVectors(p[i], this.tip);
       this.returning = true;
@@ -283,8 +302,8 @@ export class Tackle {
     if (this.release === 0 || this.release === 1) this.returning = false;
     this.previousRelease = this.release;
     if (this.release === 0) {
-      this.at(0.55, dir).addScaledVector(this.side, -0.031);
-      for (let i = 1; i <= n; i++) p[i].lerpVectors(this.tip, dir, i / n);
+      this.at(0.61, dir).addScaledVector(this.winding, -0.031);
+      this.clippedLine(dir, n);
       for (let i = n + 1; i <= end; i++)
         p[i]
           .copy(dir)
@@ -304,7 +323,7 @@ export class Tackle {
     const guide = 1 - this.release;
     if (guide > 0) {
       // 理线时手指控制漂座离夹距离，线尾沿同一路径收入护钩槽。
-      this.at(0.55, dir).addScaledVector(this.side, -0.031);
+      this.at(0.61, dir).addScaledVector(this.winding, -0.031);
       const radial = tmp
         .copy(this.axis)
         .multiplyScalar(-1)
@@ -318,7 +337,7 @@ export class Tackle {
         .normalize()
         .multiplyScalar(radius)
         .add(this.tip);
-      for (let i = 1; i <= n; i++) p[i].lerpVectors(this.tip, dir, i / n);
+      this.clippedLine(dir, n);
       for (let i = n + 1; i <= end; i++)
         p[i]
           .copy(dir)

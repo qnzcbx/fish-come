@@ -5,6 +5,7 @@ import { living } from "../life/action";
 import type { Props } from "../life/motion";
 import { createArm } from "./rig";
 import { watch } from "./watch";
+import { elbowCloth } from "./elbow";
 import { sleeve } from "./sleeve";
 import { phone } from "../phone/model";
 import { hold, type Tap } from "../phone/hold";
@@ -76,7 +77,7 @@ export function watchAction(
     const arm = await createArm(false, bytes);
     end();
     const endTools = begin("tools");
-    sleeve(arm);
+    const shirt = sleeve(arm);
     const piece = watch();
     piece.clock.setSource(env.clock.now);
     arm.socket.add(piece.root);
@@ -85,19 +86,21 @@ export function watchAction(
       (n) => (mobile.dataset.unread = String(n > 0)),
     );
     const grip = hold(arm, device);
+    const leftFit = elbowCloth(arm, shirt);
     // 与主场景共用深度与光源。独立可见层避免手臂进入环境探针和水面相机。
     for (const root of [arm.root, grip.held]) {
       root.traverse((o) => o.layers.set(2));
       root.visible = false;
     }
     endTools();
-    return { arm, piece, device, grip };
+    return { arm, piece, device, grip, leftFit };
   }
   type Model = Awaited<ReturnType<typeof load>>;
   let model: Model | undefined;
   function release(m: Model) {
     m.arm.skeleton.dispose();
     m.grip.clothFit.dispose();
+    m.leftFit.dispose();
     m.grip.hand.skeleton.dispose();
     const materials = new Set<T.Material>(),
       textures = new Set<T.Texture>(),

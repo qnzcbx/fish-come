@@ -2,7 +2,7 @@ import { lilies as patches } from "../walk/site";
 import { Assets } from "../startup/resources";
 import { begin } from "../startup/trace";
 import { sectors } from "./sectors";
-import { pathDist } from "../walk/site";
+import { bench, pathDist } from "../walk/site";
 import { flowers } from "../objects/blossoms";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -176,6 +176,16 @@ export function marsh(
       tmp.rotation.set(0, angle, 0);
       tmp.scale.set(...scale);
       if (root === bank) {
+        // 以凳脚和坐板的圆角外廓限制高度。边缘随根部位置变化，给风吹花茎留余量。
+        const dx = Math.max(0, Math.abs(position[0] - bench.x) - 0.385);
+        const dz = Math.max(0, Math.abs(position[2] - bench.z) - 0.16);
+        const room = Math.hypot(dx, dz);
+        if (room < 0.65) {
+          const edge =
+            room + 0.036 * Math.sin(position[0] * 19 + position[2] * 11);
+          const light = T.MathUtils.smoothstep(edge, 0.07, 0.52);
+          tmp.scale.multiplyScalar(0.22 + 0.78 * light);
+        }
         const d = pathDist(position[0], position[2]);
         const factor = T.MathUtils.smoothstep(d, 0.19, 0.74);
         if (d < 0.29 && name !== "grass") return;

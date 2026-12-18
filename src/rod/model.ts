@@ -129,16 +129,16 @@ function handle(root: T.Group) {
       12,
       6,
     );
-  box(root, rim, -0.012, 0.465, 0, 0.009, 0.18, 0.004, 0.001);
+  box(root, rim, -0.012, 0.525, 0, 0.009, 0.18, 0.004, 0.001);
   for (let i = 0; i < 9; i++)
-    box(root, brass, -0.012, 0.389 + i * 0.002, 0, 0.011, 0.00055, 0.0047);
-  for (const y of [0.369, 0.551]) {
+    box(root, brass, -0.012, 0.449 + i * 0.002, 0, 0.011, 0.00055, 0.0047);
+  for (const y of [0.429, 0.611]) {
     box(root, brass, -0.014, y, 0, 0.032, 0.003, 0.006, 0.001);
     cyl(root, rim, -0.031, y, 0, 0.0034, 0.009);
   }
   batch(root);
   // 预装线板的绕线层随放线减薄，收线时逆向复原。
-  const coil = group(root, "winder", -0.019, 0.46, 0);
+  const coil = group(root, "winder", -0.019, 0.52, 0);
   const thread = material(0x94a595, 0.43);
   for (let i = 0; i < 8; i++) {
     const x = 0.004 + i * 0.00044;
@@ -160,7 +160,7 @@ function handle(root: T.Group) {
     );
   }
   batch(coil);
-  box(root, rim, -0.021, 0.234, 0, 0.03, 0.017, 0.008, 0.003);
+  box(root, rim, -0.021, 0.294, 0, 0.03, 0.017, 0.008, 0.003);
   return { leather, coil };
 }
 // 远端四节共用一张动态网格。截面沿离散中心线的局部法平面移动，节口套箍与节管共用变形。
@@ -507,8 +507,11 @@ function rig(t: Tackle) {
 }
 export function gear(scene: T.Scene, t: Tackle) {
   const root = group(scene, "reed-36"),
-    { leather, coil } = handle(root),
+    grip = group(root, "wrap", 0, 0, 0),
+    { leather, coil } = handle(grip),
     shaft = blank(root, t);
+  // 线板朝下，内侧的竿身从拇食指之间通过。
+  grip.rotation.y = -Math.PI / 2;
   const cord = group(root, "lillian"),
     red = material(0xa12621, 0.86);
   red.bumpMap = grain(false);

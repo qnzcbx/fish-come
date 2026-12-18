@@ -3,7 +3,7 @@ export type Point = [number, number];
 export const level = -0.61,
   radius = 0.26;
 export const seatExit: Point = [2.5, 1.98],
-  fishing: Point = [2.02, -1.87];
+  fishing: Point = [1.61, -1.81];
 export const trees: Record<"oak" | "willow" | "alder", number[][]> = {
   oak: [
     [10.95, 1, 0.95],
@@ -173,9 +173,9 @@ export const lilies = [
   ["pink", 5.72, -5.38, 0.82, -1.85],
 ] as const;
 
-// 侧面保留原站姿钓位，座面与岸线平行，脚下高度使用实际三角网格。
-const bx = fishing[0] + 0.81,
-  bz = fishing[1] - 0.035;
+// 座面沿岸线左移，左侧留出站钓及起身的圆形落脚区。
+const bx = 2.47,
+  bz = -1.905;
 export const bench = {
   x: bx,
   z: bz,

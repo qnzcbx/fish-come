@@ -10,16 +10,16 @@ def clocks():
     )
 
 
-def profile(b, card, q):
+def profile(b, card, q, port=5295, prefix=""):
     p = page(b)
-    enter(p, "eco", q)
+    enter(p, "eco", q, port=port)
     p.wait_for_function("c.rod?.()&&c.pond()?.fish", timeout=90000)
     data = p.evaluate("""()=>{
  const g=a.r.getContext()
  window.r=c.rod();window.t=r.t;window.w=c.walk
- window.sit=()=>{w.stage(2.83,-1.95,true);a.cam.rotation.set(-.235,0,0,'YXZ')}
+ window.sit=()=>{w.stage(c.site.bench.x,c.site.bench.z-.045,true);a.cam.rotation.set(-.235,0,0,'YXZ')}
  window.go=s=>{for(let i=0;i<Math.round(s*20);i++)r.tick(.05)}
- window.equip=()=>{w.stage(.9,2.4);a.cam.lookAt(.245,1.24,2.31);w.act();go(2.6);sit();go(.7);w.act();go(7.5)}
+ window.equip=()=>{w.stage(.9,2.4);a.cam.lookAt(.245,1.24,2.31);w.act();go(2.6);sit();go(.7);w.act();go(14.8)}
  sit();c.env.preview(10,"clear")
  const buffers=new Set(),textures=new Set(),geos=new Set()
  for(const root of [r.model.root,r.model.rigging.air,a.scene.getObjectByName("bankBench"),a.scene.getObjectByName("rodSlot")]){
@@ -55,18 +55,25 @@ def profile(b, card, q):
             == dict(empty="Idle", repeat="Idle", hold="HoldRod", waiting="Waiting")[key]
         )
     data["errors"] = p.errors
-    save(out / "perf" / (card + "-" + q + ".json"), data)
+    save(
+        Path("artifacts/05-A-R1/perf")
+        / (prefix + str(port) + "-" + card + "-" + q + ".json"),
+        data,
+    )
     assert not p.errors
     p.close()
 
 
 if __name__ == "__main__":
     with sync_playwright() as pw:
-        for card in sys.argv[1:] or ["mx", "xe"]:
-            b = browser(pw, card)
-            for q in ["high", "low"]:
-                profile(b, card, q)
-                bench(b, card, q, "final", "initial", ["window", "rack", "bank"], 24)
-            if card == "mx":
-                capture(b, "eco", ["window", "bank", "rack"], 5295)
+        if sys.argv[1:] in (["pair"], ["final"]):
+            b = browser(pw, "mx")
+            for port in [5297, 5295] if sys.argv[1] == "pair" else [5295]:
+                profile(b, "mx", "high", port, sys.argv[1] + "-")
             b.close()
+            sys.exit(0)
+        for port in [int(n) for n in sys.argv[1:]] or [5297, 5295]:
+            for card in ["mx", "xe"]:
+                b = browser(pw, card)
+                profile(b, card, "high", port)
+                b.close()

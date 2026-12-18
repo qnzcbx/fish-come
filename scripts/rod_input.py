@@ -2,10 +2,12 @@
 
 from rod_check import *
 
+out = Path("artifacts/05-A-R1")
+
 folder = out / "input"
 folder.mkdir(exist_ok=True)
 with sync_playwright() as pw:
-    b = browser(pw, "xe")
+    b = browser(pw, "mx")
     p = b.new_page(
         viewport={"width": 1024, "height": 640}, device_scale_factor=1.5, has_touch=True
     )
@@ -55,7 +57,7 @@ with sync_playwright() as pw:
     p.mouse.click(512, 320)
     phase("Idle")
     check("点击归还")
-    p.evaluate("w.stage(2.02,-1.87);cam.lookAt(2.83,-.05,-1.905)")
+    p.evaluate("w.stage(1.61,-1.81);cam.lookAt(2.47,-.05,-1.905)")
     p.touchscreen.tap(512, 320)
     wait("w.seat==='FishingBench'")
     check("触屏坐下")
@@ -72,7 +74,7 @@ with sync_playwright() as pw:
     p.evaluate("rack()")
     p.keyboard.press("e")
     phase("CarryRod")
-    p.evaluate("w.stage(2.02,-1.87);cam.lookAt(2.83,-.05,-1.905)")
+    p.evaluate("w.stage(1.61,-1.81);cam.lookAt(2.47,-.05,-1.905)")
     p.mouse.click(512, 320)
     wait("w.seat==='FishingBench'")
     p.touchscreen.tap(512, 320)

@@ -7,7 +7,7 @@ export type ClothMode = "r1" | "weights" | "rigid" | "corrected";
 // 袖子每圈权重相同，两个变换共享肘心。把混合结果写入每圈一根辅助骨，
 // 渲染、阴影、法线和 getVertexPosition 因而仍走 Three 的同一条蒙皮路径。
 export function elbowCloth(arm: Arm, cloth: T.SkinnedMesh) {
-  // 左臂腕表仍用原几何，右臂只改自己的索引与权重。
+  // 保留初始权重，使用腕表或手机时可独立恢复每侧袖管。
   const original = cloth.geometry;
   const g = (cloth.geometry = original.clone());
   // 卷边折回处向外留出少量活动空间，袖长与皮肤资产不变。

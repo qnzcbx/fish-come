@@ -12,7 +12,7 @@ def stress(p):
  window.record={cycles:0,seats:0,drift:0,seatError:0,reset:0,errors:0,hook:1e5,clearance:1e5,connection:0,buoy:0,limits:{},mesh:[],interrupt:[],log:[]}
  window.stats=()=>{
  const m=r.state(),{right:h,left:l}=r.hands
- const pivot=h.arm.wrist.localToWorld(new T.Vector3(77.666,0,-49.02))
+ const pivot=h.arm.wrist.localToWorld(h.local.clone())
  if(m.progress>=.55)record.drift=Math.max(record.drift,pivot.distanceTo(r.pivot))
  for(const g of [h,l]){
  if(!g.arm.root.visible)continue
@@ -66,7 +66,7 @@ def stress(p):
  check(delta<1e-6&&r.state().phase==="Idle"&&!r.hands&&!c.watch.state().occupied.right,"归还")
  }
  window.bankSeat=()=>{
- bank(false);cam.lookAt(2.83,0,-1.905)
+ bank(false);cam.lookAt(2.47,0,-1.905)
  check(w.state().target==="bankBench","坐下")
  w.act();step(2)
  check(w.seat==="FishingBench","座位")
@@ -83,13 +83,13 @@ def stress(p):
  sample(1.3,true);sample(1.3,true)
  check(r.state().phase==="CarryRod","携带")
  bankSeat()
- w.act();sample(1.5,true);sample(5.5,true)
+ w.act();sample(1.5,true);sample(12.6,true)
  check(r.state().phase==="HoldRod","展竿")
  w.act();sample(4,true);stats()
  check(r.state().phase==="Waiting"&&t.float.y<-.61,"入水")
  w.act();sample(3)
  check(t.hook.y>-.61&&r.state().phase==="HoldRod","提起")
- r.cancel();sample(6.5)
+ r.cancel();sample(14)
  w.act(undefined,true);step(1.4);check(w.seat==="Standing","起身")
  rack();w.act();sample(2.6);back();record.cycles++
  }
@@ -100,7 +100,7 @@ def stress(p):
         print((i + 1) * 10, flush=True)
     p.evaluate("""()=>{
  for(let j=0;j<10;j++){
- bank(false);cam.lookAt(2.83,0,-1.905);w.act();step(.15+j*.12);w.cancel();step(2)
+ bank(false);cam.lookAt(2.47,0,-1.905);w.act();step(.15+j*.12);w.cancel();step(2)
  check(w.seat==="Standing","落座取消")
  bankSeat();w.act();step(.32);w.cancel();step(.5);check(w.seat==="FishingBench","起身取消")
  w.act();step(1.4);check(w.seat==="Standing","起身")
@@ -109,16 +109,16 @@ def stress(p):
  rack();w.act();step(s);record.interrupt.push(r.state());w.cancel();step(2.6);back()
  }
  rack();w.act();step(2.6)
- for(const s of [.24,1.1,2.2,3.4,4.6,5.2,6.2]){
- bank(true);w.act();step(s);record.interrupt.push(r.state());w.cancel();step(6.6)
+ for(const s of [.24,1.1,2.2,3.4,4.6,5.2,6.2,9.43,11.92,13.05]){
+ bank(true);w.act();step(s);record.interrupt.push(r.state());w.cancel();step(14)
  check(r.state().phase==="CarryRod","展竿中断")
  }
- bank(true);w.act();step(6.6)
+ bank(true);w.act();step(14)
  for(const s of [.12,.75,1.4,2.15]){
  w.act();step(s);record.interrupt.push(r.state());w.cancel();step(2.45)
  check(r.state().phase==="HoldRod","垂放中断")
  }
- r.cancel();step(6.6)
+ r.cancel();step(14)
  const obs=[]
  for(const [x,z] of [[.3,3.79],[5.19,3.36],[.56,-2.03],[1.18,4.88]]){
  w.stage(x,z)
@@ -143,7 +143,7 @@ def stress(p):
 
 if __name__ == "__main__":
     with sync_playwright() as pw:
-        b = browser(pw, "xe")
+        b = browser(pw, "mx")
         p = page(b)
         start(p)
         stress(p)

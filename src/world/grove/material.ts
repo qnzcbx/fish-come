@@ -1,3 +1,5 @@
+import { Assets } from "../../startup/resources";
+import { measure } from "../../startup/trace";
 import * as T from "three";
 import { random } from "../../model";
 
@@ -5,7 +7,7 @@ export const base = "/assets/vegetation/";
 export type Species = "alder" | "oak" | "willow";
 
 // 图集上下两行分别为叶面和叶背。首列是单叶，其余三列是枝梢，叶柄均朝下。
-function sprays(color: HTMLImageElement, mask: HTMLImageElement) {
+export function sprays(color: HTMLImageElement, mask: HTMLImageElement) {
   const r = random(321);
   const src = document.createElement("canvas");
   src.width = src.height = 1024;
@@ -82,18 +84,34 @@ function sprays(color: HTMLImageElement, mask: HTMLImageElement) {
   return map;
 }
 
-export async function treeskin() {
-  const loader = new T.TextureLoader().setPath(base),
-    image = new T.ImageLoader().setPath(base);
+export async function treeskin(pool = new Assets(), high = true) {
+  const full = (name: string) =>
+    pool.texture(base + "jolcham_oak_bark_01_" + name + ".jpg");
   const barkMap = (name: string) =>
-    loader.loadAsync("jolcham_oak_bark_01_" + name + ".jpg");
-  const [map, normalMap, roughnessMap, color, opacity] = await Promise.all([
+    high
+      ? full(name)
+      : pool.texture(base + "bark-" + name + ".webp").catch(() => full(name));
+  // 仅图集不可用时从原始色图和遮罩重建，避免空白树冠。
+  const leaf = pool.texture(base + "sprays.webp").catch(async () => {
+    pool.signal.throwIfAborted();
+    const loader = new T.ImageLoader().setPath(base);
+    const [color, opacity] = await Promise.all(
+      ["Color", "Opacity"].map((k) =>
+        loader.loadAsync("Leaf001_1K-JPG_" + k + ".jpg"),
+      ),
+    );
+    pool.signal.throwIfAborted();
+    return pool.own(measure("sprays", () => sprays(color, opacity)));
+  });
+  const [map, normalMap, roughnessMap, atlas] = await Promise.all([
     barkMap("Diffuse"),
     barkMap("nor_gl"),
     barkMap("Rough"),
-    image.loadAsync("Leaf001_1K-JPG_Color.jpg"),
-    image.loadAsync("Leaf001_1K-JPG_Opacity.jpg"),
+    leaf,
   ]);
+  atlas.colorSpace = T.SRGBColorSpace;
+  atlas.anisotropy = 4;
+  atlas.name = "leaf sprays";
   map.colorSpace = T.SRGBColorSpace;
   for (const t of [map, normalMap, roughnessMap]) {
     t.wrapS = t.wrapT = T.RepeatWrapping;
@@ -109,7 +127,7 @@ export async function treeskin() {
     vertexColors: true,
   });
   const leaves = new T.MeshLambertMaterial({
-    map: sprays(color, opacity),
+    map: atlas,
     side: T.DoubleSide,
     alphaTest: 0.32,
     alphaToCoverage: true,
@@ -172,6 +190,33 @@ export async function treeskin() {
           );
     };
   }
-  return { bark, leaves, time, flow };
+  let upgraded = high;
+  // 轻量入场后若切回高画质，等待整套贴图齐备再替换，低档切换不反复回收。
+  async function upgrade() {
+    if (upgraded || pool.signal.aborted) return;
+    upgraded = true;
+    try {
+      const [color, normal, rough] = await Promise.all(
+        ["Diffuse", "nor_gl", "Rough"].map(full),
+      );
+      pool.signal.throwIfAborted();
+      color.colorSpace = T.SRGBColorSpace;
+      for (const t of [color, normal, rough]) {
+        t.wrapS = t.wrapT = T.RepeatWrapping;
+        t.anisotropy = 4;
+      }
+      bark.map = color;
+      bark.normalMap = normal;
+      bark.roughnessMap = rough;
+      bark.needsUpdate = true;
+      // 轻量贴图失败时该通道已回退到原图，升级不能关闭仍在使用的位图。
+      if (map !== color) pool.drop(map);
+      if (normalMap !== normal) pool.drop(normalMap);
+      if (roughnessMap !== rough) pool.drop(roughnessMap);
+    } catch {
+      upgraded = false;
+    }
+  }
+  return { bark, leaves, time, flow, upgrade };
 }
 export type Skin = Awaited<ReturnType<typeof treeskin>>;

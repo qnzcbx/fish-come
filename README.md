@@ -146,3 +146,6 @@ React 挂载画布、载入提示和隐藏工具栏。Three.js 在 src/core.ts �
 
 使用自制几何、Canvas 图案、public/surfaces 和 public/assets/vegetation 下的本地纹理。需要重制材质时，安装 numpy、scipy、Pillow 后在根目录运行 `python scripts/surfaces.py`，会改写生成贴图。概念图仅供比对。手部绑定、衣袖和腕表由 src/hands 管理。手机机身与应用由 src/phone 管理。世界时间、天气和环境声在 src/environment，暂未实现钓鱼玩法。
 
+### 小屋启动与回归
+
+`pnpm dev --host 127.0.0.1 --port 5293` 后打开 [小屋](http://127.0.0.1:5293/)，轻量入口加 `?q=low`。单独诊断加 `?profile`，在控制台读取 `startup.report()` 的阶段与逐帧计数。主性能对照关闭该参数。构建、基线隔离、浏览器采样和视觉回归步骤见 [04.A-R1](docs/04-A-R1.md)。所有新产物位于 `artifacts/04-A-R1/`，勿覆盖历史目录。

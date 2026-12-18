@@ -67,19 +67,21 @@ export function precipitation(scene: T.Scene, e: Environment) {
     n: number,
     generate: () => number[],
   ) {
-    const v = [],
-      s = [],
-      points = mode === "SPLASH";
+    const points = mode === "SPLASH",
+      copies = points ? 1 : 2;
+    const v = new Float32Array(3 * n * copies),
+      s = new Float32Array(4 * n * copies);
     for (let i = 0; i < n; i++) {
       const a = generate();
       for (let j = 0; j < (points ? 1 : 2); j++) {
-        v.push(...a.slice(0, 3));
-        s.push(...a.slice(3));
+        const offset = i * copies + j;
+        for (let k = 0; k < 3; k++) v[3 * offset + k] = a[k];
+        for (let k = 0; k < 4; k++) s[4 * offset + k] = a[3 + k];
       }
     }
     const g = new T.BufferGeometry();
-    g.setAttribute("position", new T.Float32BufferAttribute(v, 3));
-    g.setAttribute("seed", new T.Float32BufferAttribute(s, 4));
+    g.setAttribute("position", new T.BufferAttribute(v, 3));
+    g.setAttribute("seed", new T.BufferAttribute(s, 4));
     const mat = new T.ShaderMaterial({
       uniforms,
       defines: mode ? { [mode]: 1 } : {},

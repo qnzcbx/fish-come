@@ -1,3 +1,4 @@
+import { begin, measure } from "../startup/trace";
 import type { Environment } from "../environment";
 import * as T from "three";
 
@@ -25,6 +26,13 @@ export function lighting(scene: T.Scene, r: T.WebGLRenderer) {
   scene.add(sun, sun.target, ambient, fill);
   const env = new T.WebGLCubeRenderTarget(128, { type: T.HalfFloatType });
   // 自主管理探针的预过滤目标，确保在渲染器清空资源索引前释放临时缓冲。
+  function placeholder() {
+    // 与 Three 当前 128 像素立方探针预过滤后的尺寸及映射一致。
+    const blank = new T.DataTexture(new Uint8Array(384 * 512 * 4), 384, 512);
+    blank.mapping = T.CubeUVReflectionMapping;
+    blank.needsUpdate = true;
+    return blank;
+  }
   const filter = new T.PMREMGenerator(r);
   let reflection: T.WebGLRenderTarget | undefined;
   const probe = new T.CubeCamera(0.12, 180, env);
@@ -78,9 +86,17 @@ export function lighting(scene: T.Scene, r: T.WebGLRenderer) {
     ) {
       const lake = scene.getObjectByName("pond");
       if (lake) lake.visible = false;
-      scene.environment = null;
-      probe.update(r, scene);
-      reflection = filter.fromCubemap(env.texture, reflection);
+      const strength = scene.environmentIntensity;
+      // 采集时不叠加旧反射。沿用相同规格的采样器，避免为每种材质再编译一套无环境贴图的程序。
+      const blank = reflection ? undefined : placeholder();
+      scene.environment = reflection?.texture ?? blank!;
+      scene.environmentIntensity = 0;
+      measure("probe", () => probe.update(r, scene));
+      scene.environmentIntensity = strength;
+      blank?.dispose();
+      reflection = measure("pmrem", () =>
+        filter.fromCubemap(env.texture, reflection),
+      );
       scene.environment = reflection.texture;
       if (lake) lake.visible = true;
       oldHour = h;
@@ -92,6 +108,47 @@ export function lighting(scene: T.Scene, r: T.WebGLRenderer) {
   }
   return {
     mode,
+    async warm(camera: T.Camera, signal: AbortSignal, high: boolean) {
+      // compileAsync 使用材质属性轮询。这里直接查询同一扩展，以便场景取消后停止访问已释放的程序。
+      const end = begin("precompile");
+      const gl = r.getContext(),
+        ext = gl.getExtension("KHR_parallel_shader_compile");
+      const blank = placeholder();
+      scene.environment = blank;
+      try {
+        r.setRenderTarget(env);
+        r.compile(scene, camera);
+        r.setRenderTarget(null);
+        // 轻量档直出屏幕，需要独立的颜色空间和色调映射变体。
+        if (!high) r.compile(scene, camera);
+        filter.compileCubemapShader();
+      } finally {
+        r.setRenderTarget(null);
+        scene.environment = null;
+        blank.dispose();
+      }
+      gl.flush();
+
+      signal.throwIfAborted();
+      if (ext) {
+        const pending = new Set(r.info.programs ?? []);
+        while (pending.size) {
+          signal.throwIfAborted();
+          if (gl.isContextLost()) throw Error("图形设备已断开");
+          for (const program of pending) {
+            if (
+              gl.getProgramParameter(program.program, ext.COMPLETION_STATUS_KHR)
+            )
+              pending.delete(program);
+          }
+          if (pending.size)
+            await new Promise<void>((resolve) =>
+              requestAnimationFrame(() => resolve()),
+            );
+        }
+      }
+      end();
+    },
     dispose() {
       scene.environment = null;
       reflection?.dispose();

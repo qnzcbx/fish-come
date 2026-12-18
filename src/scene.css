@@ -136,12 +136,25 @@ button {
   inset: 0;
   display: grid;
   place-items: center;
-  background: #211e17;
+  align-content: center;
+  gap: 18px;
+  background: radial-gradient(ellipse at center, #323329, #211e17);
   color: #e6d6b6;
   font:
     16px KaiTi,
     serif;
   letter-spacing: 2px;
+}
+.loading strong {
+  font:
+    36px KaiTi,
+    serif;
+  letter-spacing: 0.35em;
+  margin-right: -0.35em;
+}
+.loading span {
+  font-size: 14px;
+  color: #cdc2a9;
 }
 canvas[data-ready] + .loading {
   display: none;

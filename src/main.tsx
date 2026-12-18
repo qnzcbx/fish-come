@@ -1,3 +1,4 @@
+import { mark } from "./startup/trace";
 import { createRoot } from "react-dom/client";
 import { useEffect, useRef, useState } from "react";
 import { start } from "./core";
@@ -10,7 +11,9 @@ function App() {
     notice = useRef<HTMLSpanElement>(null);
   const hint = useRef<HTMLButtonElement>(null);
   const [error, fail] = useState("");
+  const [visit, retry] = useState(0);
   useEffect(() => {
+    mark("mount");
     try {
       return start(
         canvas.current!,
@@ -25,13 +28,14 @@ function App() {
     } catch (e) {
       fail(String(e));
     }
-  }, []);
+  }, [visit]);
   return (
     <>
       <canvas ref={canvas} aria-label="临水小屋 · 拖动环视，R 复位" />
       {!error && (
         <div className="loading" role="status">
-          鱼来　·　正在载入临水小屋
+          <strong>鱼来</strong>
+          <span>准备木料与织物</span>
         </div>
       )}
       <span className="reticle" aria-hidden="true" />
@@ -109,10 +113,19 @@ function App() {
       </aside>
       {error && (
         <aside role="alert">
-          场景加载失败，请检查 WebGL2 和本地资源。{error}
+          暂时无法进入小屋。
+          <button
+            onClick={() => {
+              fail("");
+              retry((n) => n + 1);
+            }}
+          >
+            重新进入
+          </button>
         </aside>
       )}
     </>
   );
 }
+mark("react");
 createRoot(document.getElementById("root")!).render(<App />);

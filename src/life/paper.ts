@@ -1,5 +1,5 @@
 import * as T from "three";
-import { leafPrint, type journal } from "../objects/journal";
+import { clearPaper, leafPrint, type journal } from "../objects/journal";
 import { mesh } from "../model";
 
 export function pages({ book, sheet }: ReturnType<typeof journal>) {
@@ -18,6 +18,7 @@ export function pages({ book, sheet }: ReturnType<typeof journal>) {
     leafPrint(true, 2),
     leafPrint(false, 2),
   ];
+  clearPaper();
   const nx = 44,
     ny = 14;
   const moving = new T.Group();

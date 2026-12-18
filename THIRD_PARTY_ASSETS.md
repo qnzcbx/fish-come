@@ -130,3 +130,17 @@ tevy 文件来自各来源页后缀 `/v1/lod0.glb`。实验页通过 Three.js �
 |kit/fish/README.md|9465|`212a04239aa3227b5c3a71926482e4429cab0d6c5a89b67426cc86f0b66d57e8`|
 |kit/fish/LICENSE.txt|1179|`9293a9587d7fe2d8037ba10beef10d04d89c7e1c50cc87dcb82b4ace0ac00dd0`|
 |kit/fish/fish-kit.js|627617|`96796b67e6ba9cd200d48a8050c10d8590048de4333c8972c07d6bb43371793c`|
+
+## 04.A-R1 小屋植被派生贴图
+
+复用本清单所列 CC0 原件。在仓库启动开发服务后，运行 `python -B scripts/cabin_atlas.py` 可重新生成。浏览器 WebP 编码实现可能影响重建指纹。
+
+- `public/assets/vegetation/sprays.webp` 来自 [ambientCG Leaf 001](https://ambientcg.com/a/Leaf001) 的 Color 和 Opacity。用原程序固定种子 321 绘制正反枝梢，导出 2048 × 1024 透明 WebP，质量 0.96。两档共用，源图保留作失败回退。
+- `public/assets/vegetation/bark-*.webp` 来自 Charlotte Baglioni 的 [Poly Haven Jolcham Oak Bark 01](https://polyhaven.com/a/jolcham_oak_bark_01)。Diffuse、nor_gl、Rough 各自缩为 512 × 1024，质量 0.95，仅供轻量入场。高档仍使用原 JPG。
+
+|文件|SHA-256|
+|---|---|
+|bark-Diffuse.webp|d93ae152efbaef58e49513267032b740a4590eac4f90c35bb5910990bdd52361|
+|bark-nor_gl.webp|98bcfcadba5e1841d59e7305e20e71328f276ee6e0188c95a8e9824d34420779|
+|bark-Rough.webp|045139d5bd3abd533c2651a65403602bedc6ea2495ca81e6a366cf05f1306679|
+|sprays.webp|12184ca7a62a29d0ead077d726b0ca8d6ad4c2ebb3bbf97f65b0399bfa2fdc42|

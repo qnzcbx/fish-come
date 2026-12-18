@@ -1,3 +1,4 @@
+import { begin, measure } from "../startup/trace";
 import { terrain, rocks } from "../walk/site";
 import { falling } from "./fall";
 import { soil, yard } from "./yard";
@@ -23,6 +24,7 @@ export function pond(
   const meadow = paint(0x92a258, 1, 0, k.fleck);
   meadow.side = T.DoubleSide;
 
+  const endGround = begin("ground");
   const lawn = surface(fixed, meadow, 132, 60, (u, v) => {
     const x = u * 58 - 26,
       z = 20 - v * 24;
@@ -91,7 +93,10 @@ export function pond(
       return [x, y, -54 - 19 * j - 7 * v + Math.sin(x * 0.28 + v)];
     });
   }
-  const trees = forest(p, stock, terrain, hill, slope.geometry);
+  endGround();
+  const trees = measure("trees", () =>
+    forest(p, stock, terrain, hill, slope.geometry),
+  );
   // 固定旧版第一块岸石前的随机状态，使树林的改动不会移动花草和石头。
   const r = random(4206813389);
   for (let i = 0; i < 105; i++)
@@ -110,13 +115,15 @@ export function pond(
     oval(fixed, k.stone, x, terrain(x, z) - 0.09, z, h * 1.26, h, h * 1.21, 12);
   }
   batch(fixed);
-  const water = lake(p, k, env);
-  const foliage = marsh(p, plants, terrain, water.water.position.y);
-  const fall = falling(p, stock.skin.leaves);
+  const water = measure("skyLake", () => lake(p, k, env));
+  const foliage = measure("plants", () =>
+    marsh(p, plants, terrain, water.water.position.y),
+  );
+  const fall = measure("leaves", () => falling(p, stock.skin.leaves));
   trees.partition();
   return {
     ...water,
-    hedge: yard(p, k, stock.skin.leaves.map!),
+    hedge: measure("yard", () => yard(p, k, stock.skin.leaves.map!)),
     dirt,
     fall,
     wind: trees.time,
@@ -127,15 +134,12 @@ export function pond(
       water.setNight(night);
     },
     setQuality(high: boolean) {
+      if (high) void stock.skin.upgrade();
       foliage.quality(high);
       water.water
         .getRenderTarget()
         .setSize(high ? 1024 : 512, high ? 576 : 288);
       water.invalidate();
-    },
-    release() {
-      dirt.dispose();
-      foliage.release();
     },
   };
 }

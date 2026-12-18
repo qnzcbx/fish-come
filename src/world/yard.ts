@@ -1,3 +1,4 @@
+import { Assets } from "../startup/resources";
 import { sectors } from "./sectors";
 import * as T from "three";
 import { group, random, tau, type P } from "../model";
@@ -47,19 +48,13 @@ function masks() {
   m.needsUpdate = true;
   return m;
 }
-export async function soil() {
-  const leaf = await new T.TextureLoader().loadAsync(
-    "/assets/vegetation/litter.webp",
-  );
+export async function soil(pool = new Assets()) {
+  const leaf = await pool.texture("/assets/vegetation/litter.webp", false);
   leaf.colorSpace = T.SRGBColorSpace;
   leaf.flipY = false;
-  const mask = masks(),
+  const mask = pool.own(masks()),
     enabled = { value: 1 };
   return {
-    dispose() {
-      mask.dispose();
-      leaf.dispose();
-    },
     enabled,
     coat(mat: T.MeshStandardMaterial) {
       mat.onBeforeCompile = (s) => {

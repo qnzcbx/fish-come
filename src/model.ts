@@ -1,6 +1,7 @@
+import { begin } from "./startup/trace";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+
 export type P = T.Object3D;
 export type V = [number, number, number];
 export type M = T.Material;
@@ -186,6 +187,7 @@ export function surface(
 }
 // Only collapse explicitly static subtrees. Keep hinges and pickup origins intact.
 export function batch(p: P) {
+  const end = begin("batch." + p.name);
   p.updateWorldMatrix(true, true);
   const inv = p.matrixWorld.clone().invert(),
     sets = new Map<M, T.Mesh[]>();
@@ -201,23 +203,71 @@ export function batch(p: P) {
   });
   for (const [m, list] of sets) {
     if (list.length < 2) continue;
-    const gs = list.map((o) => {
-      const g = o.geometry.index
-        ? o.geometry.toNonIndexed()
-        : o.geometry.clone();
-      if (!g.attributes.color && m.userData.wood)
-        g.setAttribute(
-          "color",
-          new T.BufferAttribute(
-            new Float32Array(g.attributes.position.count * 3).fill(1),
-            3,
-          ),
-        );
-      g.applyMatrix4(new T.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+    // 这些静态模型使用浮点位置、法线、UV 及可选顶点色。一次分配最终缓冲，直接写入父空间。
+    let count = 0,
+      indices = 0,
+      hasIndex = false;
+    const channels = new Map<string, number>();
+    for (const { geometry: g } of list) {
+      count += g.attributes.position.count;
+      indices += g.index?.count ?? g.attributes.position.count;
+      hasIndex ||= !!g.index;
+      for (const [key, attribute] of Object.entries(g.attributes))
+        channels.set(key, attribute.itemSize);
+    }
+    if (m.userData.wood) channels.set("color", 3);
+    const result = new T.BufferGeometry();
+    for (const [key, size] of channels) {
+      const data = new Float32Array(count * size);
+      if (key === "color") data.fill(1);
+      result.setAttribute(key, new T.BufferAttribute(data, size));
+    }
+    const index = hasIndex
+      ? count > 65535
+        ? new Uint32Array(indices)
+        : new Uint16Array(indices)
+      : null;
+    const matrix = new T.Matrix4(),
+      normal = new T.Matrix3(),
+      v = new T.Vector3();
+    let vertex = 0,
+      cursor = 0;
+    for (const o of list) {
+      const g = o.geometry,
+        attrs = g.attributes,
+        n = attrs.position.count;
+      matrix.multiplyMatrices(inv, o.matrixWorld);
+      normal.getNormalMatrix(matrix);
+      for (const [key, a] of Object.entries(attrs)) {
+        const dest = result.attributes[key].array;
+        if (key === "position" || key === "normal") {
+          const point = key === "position";
+          for (let i = 0; i < n; i++) {
+            v.fromBufferAttribute(a, i);
+            if (point) v.applyMatrix4(matrix);
+            else v.applyNormalMatrix(normal);
+            v.toArray(dest, (vertex + i) * 3);
+          }
+        } else {
+          if (a instanceof T.InterleavedBufferAttribute || a.normalized) {
+            for (let i = 0; i < n; i++)
+              for (let j = 0; j < a.itemSize; j++)
+                dest[(vertex + i) * a.itemSize + j] = a.getComponent(i, j);
+          } else dest.set(a.array, vertex * a.itemSize);
+        }
+      }
+      if (index) {
+        const source = g.index;
+        if (source)
+          for (let j = 0; j < source.count; j++)
+            index[cursor++] = vertex + source.getX(j);
+        else for (let j = 0; j < n; j++) index[cursor++] = vertex + j;
+      }
+      vertex += n;
       o.removeFromParent();
-      return g;
-    });
-    mesh(p, mergeGeometries(gs), m);
-    gs.forEach((g) => g.dispose());
+    }
+    if (index) result.setIndex(new T.BufferAttribute(index, 1));
+    mesh(p, result, m);
   }
+  end();
 }

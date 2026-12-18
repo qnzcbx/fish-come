@@ -1,3 +1,5 @@
+import { Assets } from "../startup/resources";
+import { begin, measure } from "../startup/trace";
 import * as T from "three";
 import { mesh, type P } from "../model";
 export const paint = (
@@ -15,18 +17,17 @@ export function canvasMap(
   const el = document.createElement("canvas");
   el.width = w;
   el.height = h;
-  draw(el.getContext("2d")!);
+  measure("canvas." + w + "x" + h, () => draw(el.getContext("2d")!));
   const t = new T.CanvasTexture(el);
   t.colorSpace = T.SRGBColorSpace;
   t.anisotropy = 4;
   return t;
 }
-export async function palette() {
-  const loader = new T.TextureLoader();
+export async function palette(pool = new Assets()) {
   const [oak, relief, fleck, weft, glaze, bark, ripple] = await Promise.all(
     ["oak", "relief", "fleck", "weft", "glaze", "bark", "ripple"].map(
       async (name) => {
-        const t = await loader.loadAsync("/surfaces/" + name + ".jpg");
+        const t = await pool.texture("/surfaces/" + name + ".jpg");
         t.wrapS = t.wrapT = T.RepeatWrapping;
         t.anisotropy = 4;
         t.name = name;
@@ -34,6 +35,7 @@ export async function palette() {
       },
     ),
   );
+  const end = begin("palette");
   oak.colorSpace =
     glaze.colorSpace =
     weft.colorSpace =
@@ -78,6 +80,7 @@ export async function palette() {
   celadon.bumpScale = 0.00018;
   celadon.roughnessMap = fleck;
   celadon.side = T.DoubleSide;
+  end();
   return {
     oak: wood(0xc4d4ec, 0.86),
     trim: wood(0x97aec3, 0.83),

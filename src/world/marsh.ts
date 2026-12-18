@@ -1,3 +1,5 @@
+import { Assets } from "../startup/resources";
+import { begin } from "../startup/trace";
 import { sectors } from "./sectors";
 import { pathDist } from "../walk/site";
 import { flowers } from "../objects/blossoms";
@@ -17,10 +19,15 @@ type Kind =
   | "rush"
   | "meadow"
   | "fern";
-export async function loadPlants() {
+export async function loadPlants(pool = new Assets()) {
   const [gltf, atlas] = await Promise.all([
-    new GLTFLoader().loadAsync(assets + "pond.glb"),
-    new T.TextureLoader().loadAsync(assets + "pond.webp"),
+    pool.bytes(assets + "pond.glb").then(async (buf) => {
+      const end = begin("glb");
+      const gltf = await new GLTFLoader().parseAsync(buf, assets);
+      end();
+      return gltf;
+    }),
+    pool.texture(assets + "pond.webp", false),
   ]);
   atlas.colorSpace = T.SRGBColorSpace;
   atlas.flipY = false;
@@ -28,7 +35,7 @@ export async function loadPlants() {
   const shapes = {} as Record<Kind, T.BufferGeometry>;
   gltf.scene.traverse((o) => {
     if (!(o instanceof T.Mesh)) return;
-    const g = o.geometry as T.BufferGeometry;
+    const g = pool.own(o.geometry as T.BufferGeometry);
     shapes[o.name as Kind] = g;
     g.computeBoundingSphere();
     g.boundingSphere!.radius += 0.12;
@@ -380,7 +387,7 @@ export function marsh(
       );
     }
   }
-  const fine = blade.index!,
+  const fine = blade.index!.clone(),
     coarse = new T.Uint16BufferAttribute([0, 4, 1, 4, 5, 1], 1);
   const grassBatch = batches.find((o) => o.name === "grass")!;
   batches.splice(batches.indexOf(grassBatch), 1);
@@ -388,7 +395,11 @@ export function marsh(
   const fullCounts = batches.map((o) => o.count);
   return {
     quality(high: boolean) {
-      blade.setIndex(high ? fine : coarse);
+      // 两档复用同一块 GPU 索引缓冲，缩短绘制范围即可切换。
+      const source = high ? fine : coarse;
+      blade.index!.array.set(source.array);
+      blade.index!.needsUpdate = true;
+      blade.setDrawRange(0, source.count);
       batches.forEach((o, i) => {
         // 顺序固定，轻量档仅抽稀低层草叶和外围群落，不移动主花株。
         const fraction: Record<string, number> = {
@@ -404,11 +415,6 @@ export function marsh(
           ? fullCounts[i]
           : Math.round(fullCounts[i] * (fraction[o.name] ?? 1));
       });
-    },
-    release() {
-      blade.setIndex(fine);
-      blade.dispose();
-      blade.setIndex(coarse);
     },
   };
 }

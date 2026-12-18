@@ -1,3 +1,5 @@
+import type { Assets } from "../startup/resources";
+import { begin, mark } from "../startup/trace";
 import * as T from "three";
 import { living } from "../life/action";
 import type { Props } from "../life/motion";
@@ -63,8 +65,16 @@ export function watchAction(
     clearTimeout(timer);
     timer = window.setTimeout(() => (notice.textContent = ""), 1800);
   }
-  async function load() {
-    const arm = await createArm();
+  let loading = false,
+    pool: Assets | undefined;
+  let pending: { item: Item } | { id: string } | undefined;
+  async function load(assets: Assets) {
+    const end = begin("arm");
+    const bytes = await assets.bytes("/assets/hands/arm.bin");
+    signal.signal.throwIfAborted();
+    const arm = await createArm(false, bytes);
+    end();
+    const endTools = begin("tools");
     sleeve(arm);
     const piece = watch();
     piece.clock.setSource(env.clock.now);
@@ -79,6 +89,7 @@ export function watchAction(
       root.traverse((o) => o.layers.set(2));
       root.visible = false;
     }
+    endTools();
     return { arm, piece, device, grip };
   }
   type Model = Awaited<ReturnType<typeof load>>;
@@ -107,8 +118,15 @@ export function watchAction(
     }
     textures.forEach((t) => t.dispose());
   }
-  function prepare() {
-    load()
+  function prepare(assets: Assets) {
+    if (model || loading || signal.signal.aborted) return;
+    loading = true;
+    pool = assets;
+    button.hidden = mobile.hidden = false;
+    walk.use.setLife((id) => {
+      if (enabled() && !active()) enqueue({ id });
+    });
+    load(assets)
       .then((m) => {
         if (signal.signal.aborted) {
           release(m);
@@ -142,12 +160,28 @@ export function watchAction(
             change("TouchPhone");
           },
         );
-        button.hidden = mobile.hidden = false;
+        mark("tools");
+        button.dataset.available = "true";
+        const task = pending;
+        pending = undefined;
+        if (task && enabled()) {
+          notice.textContent = "";
+          if ("item" in task) toggle(task.item);
+          else life?.begin(task.id);
+        }
       })
-      .catch((e) => {
-        console.error(e);
-        tell("随身物品载入失败");
-      });
+      .catch(() => {
+        pending = undefined;
+        if (!signal.signal.aborted) tell("随身物品未能载入，请再试一次");
+      })
+      .finally(() => (loading = false));
+  }
+  // 只保留最后一次明确请求。模型完成后再按当前姿势、距离和占用状态验证。
+  function enqueue(task: NonNullable<typeof pending>) {
+    if (!pool) return;
+    pending = task;
+    tell("正在准备随身物品…");
+    prepare(pool);
   }
   function show(root: T.Group, on: boolean) {
     root.visible = on;
@@ -218,7 +252,8 @@ export function watchAction(
     raise();
   }
   function toggle(next: Item = "watch") {
-    if (!model || !enabled()) return;
+    if (!enabled()) return;
+    if (!model) return enqueue({ item: next });
     if (life?.active())
       return life.cancel(false, () => {
         if (enabled()) start(next);
@@ -244,6 +279,8 @@ export function watchAction(
       );
   }
   function cancel(immediate = false) {
+    if (pending) notice.textContent = "";
+    pending = undefined;
     queued = undefined;
     if (life?.active()) return life.cancel(immediate);
     if (!active()) return;
@@ -325,6 +362,9 @@ export function watchAction(
       return life;
     },
     prepare,
+    get paperMaps() {
+      return props?.paper.maps ?? [];
+    },
     tick,
     toggle,
     cancel,
@@ -364,6 +404,8 @@ export function watchAction(
       props?.paper.dispose();
       props?.drink.dispose();
       signal.abort();
+      button.hidden = mobile.hidden = true;
+      delete button.dataset.available;
       input?.dispose();
       clearTimeout(timer);
       if (model) release(model);

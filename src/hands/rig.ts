@@ -60,13 +60,14 @@ export function grain(n: number, kind: "linen" | "skin" | "strap") {
   return tex;
 }
 
-export async function createArm(study = false) {
+export async function createArm(study = false, supplied?: ArrayBuffer) {
   const base = "/assets/hands/";
   const [buf, map] = await Promise.all([
-    fetch(base + (study ? "study" : "arm") + ".bin").then((r) => {
-      if (!r.ok) throw Error(r.url);
-      return r.arrayBuffer();
-    }),
+    supplied ??
+      fetch(base + (study ? "study" : "arm") + ".bin").then((r) => {
+        if (!r.ok) throw Error(r.url);
+        return r.arrayBuffer();
+      }),
     study ? new T.TextureLoader().loadAsync(base + "study.png") : null,
   ]);
   if (map) map.colorSpace = T.SRGBColorSpace;

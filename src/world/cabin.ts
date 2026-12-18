@@ -1,4 +1,5 @@
 import * as T from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { box, group, rod, oval, batch, pi, random, type P } from "../model";
 import { contact, paint, type Kit } from "../rendering/palette";
 import { deskY, center } from "../plan";
@@ -149,21 +150,25 @@ export function cabin(root: P, k: Kit) {
     const shingle = [0x615248, 0x736350, 0x665448, 0x6c5b49].map((c) =>
       paint(c, 0.91, 0, k.fleck),
     );
+    // 每坡 522 片同形瓦。先按原顺序取颜色和偏移，再按材质分桶，保留檐口和阴影。
+    const rows = shingle.map(() => [] as T.Matrix4[]);
     for (let i = 0; i < 18; i++)
       for (let j = 0; j < 29; j++) {
         const x = (j - 14) * 0.25 + (i % 2 ? 0.051 : -0.051);
-        box(
-          roof,
-          shingle[Math.floor(rand() * 4)],
-          x,
-          0.083,
-          s * ((i + 0.5) * 0.19 + rand() * 0.009),
-          0.247,
-          0.046,
-          0.208,
-          0.006,
-        ).rotation.x = s * 0.171;
+        rows[Math.floor(rand() * 4)].push(
+          new T.Matrix4()
+            .makeRotationX(s * 0.171)
+            .setPosition(x, 0.083, s * ((i + 0.5) * 0.19 + rand() * 0.009)),
+        );
       }
+    const tile = new RoundedBoxGeometry(0.247, 0.046, 0.208, 1, 0.006);
+    rows.forEach((transforms, i) => {
+      const tiles = new T.InstancedMesh(tile, shingle[i], transforms.length);
+      tiles.name = "shingles";
+      tiles.castShadow = tiles.receiveShadow = true;
+      transforms.forEach((t, j) => tiles.setMatrixAt(j, t));
+      roof.add(tiles);
+    });
     for (const a of [-1, 1])
       box(roof, trim, a * 3.605, -0.022, s * 1.71, 0.064, 0.168, 3.46, 0.005);
     for (let i = 0; i < 12; i++)

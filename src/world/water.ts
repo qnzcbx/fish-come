@@ -1,3 +1,4 @@
+import { begin } from "../startup/trace";
 import { ripples, waves } from "../environment/ripples";
 import { atmosphere } from "../environment/sky";
 import type { Environment } from "../environment";
@@ -119,7 +120,9 @@ export function lake(p: P, k: Kit, env: Environment) {
     count++;
     last.copy(cam.matrixWorld);
     dirty = false;
+    const end = count === 1 ? begin("water") : undefined;
     update.apply(this, args);
+    end?.();
   };
   return {
     water,

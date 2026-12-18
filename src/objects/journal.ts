@@ -15,19 +15,35 @@ import {
 } from "../model";
 import { contact, canvasMap, paint, type Kit } from "../rendering/palette";
 import { deskY } from "../plan";
+// 同侧内页共用纸张底纹。首对纸页绘制后保留底图，页中文字和墨迹仍独立生成。
+const paperGround = new Map<boolean, HTMLCanvasElement>();
+export function clearPaper() {
+  paperGround.clear();
+}
 export function leafPrint(left: boolean, spread = 0) {
   return canvasMap(896, 1152, (c) => {
     const r = random(left ? 31 : 17);
-    const grad = c.createLinearGradient(0, 0, 896, 0);
-    grad.addColorStop(0, left ? "#ddc59c" : "#96775b");
-    grad.addColorStop(0.12, "#f3e4c8");
-    grad.addColorStop(0.83, "#f2e3ca");
-    grad.addColorStop(1, left ? "#9e7958" : "#dfc29b");
-    c.fillStyle = grad;
-    c.fillRect(0, 0, 896, 1152);
-    for (let i = 0; i < 27000; i++) {
-      c.fillStyle = "rgba(115,74,34," + r() * 0.22 + ")";
-      c.fillRect(r() * 896, r() * 1152, r() * 4, r() * 2);
+    const ground = paperGround.get(left);
+    if (ground) {
+      c.drawImage(ground, 0, 0);
+      for (let i = 0; i < 27000 * 5; i++) r();
+    } else {
+      const grad = c.createLinearGradient(0, 0, 896, 0);
+      grad.addColorStop(0, left ? "#ddc59c" : "#96775b");
+      grad.addColorStop(0.12, "#f3e4c8");
+      grad.addColorStop(0.83, "#f2e3ca");
+      grad.addColorStop(1, left ? "#9e7958" : "#dfc29b");
+      c.fillStyle = grad;
+      c.fillRect(0, 0, 896, 1152);
+      for (let i = 0; i < 27000; i++) {
+        c.fillStyle = "rgba(115,74,34," + r() * 0.22 + ")";
+        c.fillRect(r() * 896, r() * 1152, r() * 4, r() * 2);
+      }
+      const base = document.createElement("canvas");
+      base.width = 896;
+      base.height = 1152;
+      base.getContext("2d")!.drawImage(c.canvas, 0, 0);
+      paperGround.set(left, base);
     }
     const draw = (d: string, fill = false) => {
       const path = new Path2D(d);

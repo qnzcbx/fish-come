@@ -1,3 +1,5 @@
+import { Assets, Work } from "./startup/resources";
+import { begin as startPhase, measure, trace, mark } from "./startup/trace";
 import * as T from "three";
 import { weathering } from "./environment/wetness";
 import { precipitation } from "./environment/precipitation";
@@ -35,7 +37,14 @@ export function start(
   notice: HTMLElement,
   fail: (msg: string) => void,
 ) {
-  const r = new T.WebGLRenderer({ canvas, antialias: true });
+  const pool = new Assets(),
+    background = new Work();
+  const r = measure(
+    "renderer",
+    () => new T.WebGLRenderer({ canvas, antialias: true }),
+  );
+  const statsTrace = trace(r);
+  const endBase = startPhase("world");
   r.shadowMap.enabled = true;
   r.shadowMap.type = T.PCFShadowMap;
   r.shadowMap.autoUpdate = false;
@@ -43,6 +52,7 @@ export function start(
     cam = new T.PerspectiveCamera(49, 1, 0.012, 300);
   const opt = new URLSearchParams(location.search),
     dev = import.meta.env.DEV;
+  delete canvas.dataset.ready;
   const block = dev && opt.has("white");
   r.info.autoReset = false;
   let exterior: ReturnType<typeof pond> | undefined,
@@ -53,7 +63,7 @@ export function start(
     warm = new T.Color(0x836642),
     cold = new T.Color(0x131b28);
   let wet: (() => void) | undefined;
-  const rain = block ? null : precipitation(scene, env);
+  let rain: ReturnType<typeof precipitation> | undefined;
   const draft = new T.Vector4();
   const particles = block ? null : dust(scene, env);
   const lab = location.pathname.endsWith("/environment-lab.html");
@@ -100,6 +110,10 @@ export function start(
     r.setPixelRatio(scale);
     r.setSize(innerWidth, innerHeight, false);
     exterior?.invalidate();
+  }
+  function progress(text: string) {
+    const message = canvas.parentElement?.querySelector(".loading span");
+    if (message) message.textContent = text;
   }
   function lightingState() {
     const forced = revision !== env.revision;
@@ -148,7 +162,7 @@ export function start(
     }
   }
   function command(code: string) {
-    if (!ready) return;
+    if (!ready && (disposed || code !== "KeyP" || !(dev || lab))) return;
     if (code === "KeyB") return watch.toggle("phone");
     if (code === "KeyT") return watch.toggle();
     if (code === "Escape") return watch.cancel();
@@ -169,6 +183,7 @@ export function start(
       overlay.toggle();
     }
     if (!dev && !lab) return;
+    if (/^Digit[2-9]$/.test(code)) completeRoom();
     if (code === "KeyH") panel.hidden = !panel.hidden;
     if (code === "KeyF") control.toggle();
     if (code === "KeyN") {
@@ -205,6 +220,9 @@ export function start(
       fps,
       frames,
       completed,
+      full,
+      remaining: background.size,
+      programs: r.info.programs?.length,
       calls: r.info.render.calls,
       triangles: r.info.render.triangles,
       textures: r.info.memory.textures,
@@ -225,14 +243,49 @@ export function start(
   }
   const gl = r.getContext() as WebGL2RenderingContext;
   const pending: WebGLSync[] = [];
-  let completed = 0;
+  let completed = 0,
+    stable = false,
+    settled = false,
+    full = false;
+  function completeRoom() {
+    if (settled || !ready) return;
+    background.flush();
+    settled = true;
+    if (!block) {
+      walk.use.bind(scene);
+      r.shadowMap.needsUpdate = true;
+    }
+    mark("details");
+  }
+  const previous = new T.Quaternion(),
+    look = new T.Vector3();
+  function buildDetails(dt: number) {
+    if (settled || completed < 2) return;
+    cam.getWorldDirection(look);
+    const moving = previous.angleTo(cam.quaternion) > 0.03;
+    previous.copy(cam.quaternion);
+    // 高速转身只需补齐装饰。机位直切在切换前同步完成，几何主体从不延后。
+    const focus = look.z > 0.3 ? "south" : look.x > 0 ? "east" : "west";
+    if (look.z > -0.28 || control.free) return completeRoom();
+    background.step(
+      dt,
+      moving || watch.active() || env.weather.rain > 0.4,
+      focus,
+      !walk.seated || Math.abs(look.x) > 0.35,
+    );
+    if (!background.size) completeRoom();
+  }
   function tick(t: number) {
     while (pending.length) {
       const result = gl.clientWaitSync(pending[0], 0, 0);
       if (result === gl.TIMEOUT_EXPIRED) break;
       gl.deleteSync(pending.shift()!);
       completed++;
-      if (completed === 1) canvas.dataset.ready = "true";
+      if (completed === 1) {
+        mark("gpu");
+        canvas.dataset.ready = "true";
+        if (!block) watch.prepare(pool);
+      }
       count++;
     }
     if (pending.length >= 2) return;
@@ -242,6 +295,15 @@ export function start(
     cpu += performance.now() - start;
     ticks++;
     env.update(dt);
+    buildDetails(dt);
+    if (completed >= 2 && !stable) {
+      stable = true;
+      mark("stable");
+    }
+    if (!full && settled && (block || watch.inspect())) {
+      mark("all");
+      full = true;
+    }
     draft.set(
       env.time,
       walk.use.values.window,
@@ -249,6 +311,15 @@ export function start(
       env.weather.vector.length(),
     );
     wet?.();
+    // 晴天不分配 5.4 万条雨线。首次有降水或檐滴时一次建好，随后随小屋复用。
+    if (
+      !block &&
+      !rain &&
+      (env.weather.rain > 0.003 ||
+        env.weather.wet > 0.045 ||
+        env.weather.drain > 0.005)
+    )
+      rain = precipitation(scene, env);
     rain?.update(quality);
     particles?.update((walk.use.values.window + walk.use.right) * 0.5);
     lightingState();
@@ -284,6 +355,8 @@ export function start(
     )
       post.draw(scene, quality);
     else r.render(scene, cam);
+    statsTrace.frame();
+    if (!frames) mark("submit");
     const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     if (fence) pending.push(fence);
     gl.flush();
@@ -320,8 +393,12 @@ export function start(
     site,
     fixed,
     control,
-    inspect: dev || lab ? () => ({ scene, cam, r, T, exterior }) : undefined,
+    inspect:
+      dev || lab || opt.has("profile")
+        ? () => ({ scene, cam, r, T, exterior })
+        : undefined,
     view(i: number, n = false, l = true, opened = false) {
+      if (i) completeRoom();
       watch.cancel(true);
       control.preset(i);
       env.preview(n ? 21 : 10);
@@ -362,75 +439,94 @@ export function start(
       return [a.min.toArray(), a.max.toArray()];
     },
   };
+  endBase();
   async function load() {
     if (block) white(scene);
     else {
       r.toneMapping = T.ACESFilmicToneMapping;
       r.toneMappingExposure = 1;
+      const endAssets = startPhase("assets");
       const [k, stock, plants, dirt] = await Promise.all([
-        palette(),
-        nursery(),
-        loadPlants(),
-        soil(),
+        palette(pool),
+        nursery(pool, quality),
+        loadPlants(pool),
+        soil(pool),
       ]);
-      if (disposed) {
-        for (const m of [stock.skin.bark, stock.skin.leaves]) {
-          for (const t of Object.values(m))
-            if (t instanceof T.Texture) t.dispose();
-          m.dispose();
-        }
-        stock.atlas.dispose();
-        plants.dispose();
-        dirt.dispose();
-        for (const o of Object.values(k))
-          if (o instanceof T.Material || o instanceof T.Texture) o.dispose();
-        return;
-      }
-      cabin(scene, k);
+      endAssets();
+      if (disposed) return;
+      await pool.pause();
+      progress("布置窗前书桌");
+      measure("cabin", () => cabin(scene, k));
       post.bind(scene, k.glass);
-      desk(scene, k);
-      furniture = room(scene, k, plants);
-      cloth = curtains(scene, k, draft);
-      watch.bind(props(scene, k, part("radio")), () => {
-        r.shadowMap.needsUpdate = true;
-        exterior?.invalidate();
-      });
-      switchLamp = lamp(scene, k);
-      tackle(scene, k);
-      frame(scene, k);
-      bouquet(scene, k);
-      walk.use.bind(scene);
-      exterior = pond(scene, env, k, stock, plants, dirt);
+      await pool.pause();
+      measure("desk", () => desk(scene, k));
+      furniture = measure("room", () => room(scene, k, plants, background));
+      await pool.pause();
+      cloth = measure("curtains", () => curtains(scene, k, draft));
+      await pool.pause();
+      watch.bind(
+        measure("props", () => props(scene, k, part("radio"))),
+        () => {
+          r.shadowMap.needsUpdate = true;
+          exterior?.invalidate();
+        },
+      );
+      await pool.pause();
+      switchLamp = measure("lamp", () => lamp(scene, k));
+      measure("tackle", () => tackle(scene, k));
+      measure("frame", () => frame(scene, k));
+      measure("bouquet", () => bouquet(scene, k));
+      measure("picking", () => walk.use.bind(scene));
+      await pool.pause();
+      progress("准备池岸与林木");
+      exterior = measure("pond", () =>
+        pond(scene, env, k, stock, plants, dirt),
+      );
       exterior.water.name = "pond";
-      wet = weathering(scene, env);
-      rig = lighting(scene, r);
+      await pool.pause();
+      wet = measure("weathering", () => weathering(scene, env));
+      rig = measure("lights", () => lighting(scene, r));
       exterior.setQuality(quality);
       rig.shadows(quality);
     }
     size();
     control.preset(0);
+    progress("点亮临水小屋");
+    await rig?.warm(cam, pool.signal, quality);
+    if (disposed) return;
     lightingState();
     scene.children.forEach((o) => {
       if (o.name === "pitch") roof.push(o);
     });
     ready = true;
-    if (!block) watch.prepare();
-    if (dev || lab) Object.assign(window, { cabin: debug });
+    mark("input");
+
+    if (dev || lab || opt.has("profile"))
+      Object.assign(window, { cabin: debug });
 
     r.setAnimationLoop(tick);
   }
   load().catch((e) => {
+    if (disposed) return;
+    dispose();
     console.error(e);
     fail(String(e));
   });
-  return () => {
+  return dispose;
+  function dispose() {
+    if (disposed) return;
     disposed = true;
+    pool.cancel();
+    background.dispose();
+    delete canvas.dataset.ready;
     ready = false;
     r.setAnimationLoop(null);
     overlay?.dispose();
+    const paper = watch.paperMaps;
     watch.dispose();
     control.dispose();
-    if (dev || lab) Reflect.deleteProperty(window, "cabin");
+    if (Reflect.get(window, "cabin") === debug)
+      Reflect.deleteProperty(window, "cabin");
     panel.removeEventListener("click", click);
     window.removeEventListener("resize", size);
     pending.forEach((f) => gl.deleteSync(f));
@@ -439,10 +535,14 @@ export function start(
     post.dispose();
     rig?.dispose();
     exterior?.water.dispose();
-    exterior?.release();
+    if (exterior) {
+      exterior.water.removeFromParent();
+      exterior.water.geometry.dispose();
+    }
+
     const resources = new Set<T.BufferGeometry | T.Material | T.Texture>();
     scene.traverse((o) => {
-      if (o instanceof T.Mesh) {
+      if (o instanceof T.Mesh || o instanceof T.Points || o instanceof T.Line) {
         resources.add(o.geometry);
         for (const m of [o.material].flat()) {
           resources.add(m);
@@ -463,12 +563,19 @@ export function start(
       }
       if (o instanceof T.InstancedMesh || o instanceof T.Light) o.dispose();
     });
+    for (const tex of paper) resources.delete(tex);
     resources.forEach((o) => o.dispose());
+    pool.dispose(resources);
     scene.clear();
     reset();
     // 同一画布重新挂载时，三维占位纹理要求关闭上次二维上传留下的翻转和预乘。
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    statsTrace.dispose();
     r.dispose();
-  };
+    // 当前渲染器独占上下文。Three 的内部深度材质可能仍留有程序，重挂同一画布前释放底层句柄。
+    gl.useProgram(null);
+    for (const program of r.info.programs ?? [])
+      if (program.program) program.destroy();
+  }
 }

@@ -1,3 +1,5 @@
+import type { Work } from "../startup/resources";
+import { begin } from "../startup/trace";
 import * as T from "three";
 import {
   batch,
@@ -115,7 +117,7 @@ export function curtains(root: P, k: Kit, air: T.Vector4) {
   batch(p);
   return linen;
 }
-export function room(root: P, k: Kit, plants: Plants) {
+export function room(root: P, k: Kit, plants: Plants, queue: Work) {
   const p = group(root, "furniture"),
     r = random(62),
     { oak, trim, brass, dark, linen, bronze, steel } = k;
@@ -127,15 +129,47 @@ export function room(root: P, k: Kit, plants: Plants) {
     oval(g, brass, x, y, z + 0.024, 0.016, 0.016, 0.012);
   }
   function books(g: P, x: number, y: number, z: number, n: number) {
+    const heights: number[] = [];
     for (let i = 0; i < n; i++) {
       const h = 0.16 + r() * 0.113,
         m = colors[Math.floor(r() * colors.length)];
       box(g, m, x + i * 0.048, y + h / 2, z, 0.045, h, 0.177, 0.004);
-      for (const t of [0.025, h - 0.024])
-        box(g, brass, x + i * 0.048, y + t, z + 0.089, 0.039, 0.003, 0.001);
-      box(g, linen, x + i * 0.048, y + h - 0.001, z, 0.036, 0.002, 0.155);
+      heights.push(h);
     }
+    // 书壳、尺寸和随机颜色在主阶段确定。书脊及纸边不再消耗共享随机序列。
+    queue.add(
+      "east.books." + g.name + y,
+      () => {
+        const rows = group(g, "book-trim");
+        heights.forEach((h, i) => {
+          for (const t of [0.025, h - 0.024])
+            box(
+              rows,
+              brass,
+              x + i * 0.048,
+              y + t,
+              z + 0.089,
+              0.039,
+              0.003,
+              0.001,
+            );
+          box(
+            rows,
+            linen,
+            x + i * 0.048,
+            y + h - 0.001,
+            z,
+            0.036,
+            0.002,
+            0.155,
+          );
+        });
+        batch(rows);
+      },
+      1,
+    );
   }
+  const endShelf = begin("shelf");
   const shelf = group(p, "shelf", 5.485, 0, 0.175);
   box(shelf, dark, 0, 1.052, -0.13, 0.76, 2.07, 0.018);
   for (const x of [-0.392, 0.392])
@@ -152,6 +186,8 @@ export function room(root: P, k: Kit, plants: Plants) {
   // 保留书架之后各道具原本的随机序列。
   for (let i = 0; i < 17; i++) r();
   // A duvet with a rolled drop on each side and a turned hem
+  endShelf();
+  const endBed = begin("bed");
   const bed = group(p, "bed", 5, 0, 1.39);
   for (const x of [-0.94, 0.94])
     for (const z of [-0.414, 0.414]) {
@@ -198,25 +234,52 @@ export function room(root: P, k: Kit, plants: Plants) {
     ];
   }
   surface(bed, wool, 86, 64, quilt);
+  // 主被面先完成，缝边和流苏分批生成，使用预先消费的原始随机值。
+  const tassels = Array.from({ length: 92 }, () => [
+    0.008 * r(),
+    0.025 + r() * 0.018,
+  ]);
   for (const v of [0.042, 0.066, 0.934, 0.958])
-    surface(bed, linen, 86, 2, (u, t) => {
-      const [x, y, z] = quilt(u, v + t * 0.008);
-      return [x, y + 0.001, z + Math.sign(z) * 0.002];
-    });
-  for (let i = 0; i < 92; i++) {
-    const [x, y, z] = quilt(i / 92, 1);
-    rod(
-      bed,
-      linen,
-      [x, y, z],
-      [x + 0.008 * r(), y - 0.025 - r() * 0.018, z],
-      0.0025,
-      0.001,
-      5,
+    queue.add(
+      "east.border." + v,
+      () =>
+        surface(bed, linen, 86, 2, (u, t) => {
+          const [x, y, z] = quilt(u, v + t * 0.008);
+          return [x, y + 0.001, z + Math.sign(z) * 0.002];
+        }),
+      2,
+    );
+  const fringe = group(bed, "fringe");
+  for (let a = 0; a < 92; a += 23) {
+    queue.add(
+      "east.fringe." + a,
+      () => {
+        for (let i = a; i < a + 23; i++) {
+          const [x, y, z] = quilt(i / 92, 1);
+          rod(
+            fringe,
+            linen,
+            [x, y, z],
+            [x + tassels[i][0], y - tassels[i][1], z],
+            0.0025,
+            0.001,
+            5,
+          );
+        }
+      },
+      2,
     );
   }
+  queue.add(
+    "east.fringe.merge",
+    () => batch(fringe),
+    2,
+    [0, 23, 46, 69].map((i) => "east.fringe." + i),
+  );
   box(p, k.fabric(0xd3b58c), 4.82, 0.006, 2.316, 1.44, 0.012, 0.704, 0.006);
   contact(bed, 0, 0, 0, 2.97, 1.61, 0.92);
+  endBed();
+  const endOther = begin("otherFurniture");
   const night = group(p, "nightstand", 5.755, 0, 2.238);
   night.rotation.y = -pi / 2;
   for (const x of [-0.186, 0.186])
@@ -330,18 +393,27 @@ export function room(root: P, k: Kit, plants: Plants) {
   }
   const sand = paint(0xceaf79, 0.86, 0, k.fleck);
   box(tank, sand, 0, 0.049, 0, 0.69, 0.036, 0.363);
-  for (let i = 0; i < 126; i++)
-    oval(
-      tank,
-      i % 3 ? sand : k.stone,
-      r() * 0.638 - 0.319,
-      0.066,
-      r() * 0.292 - 0.146,
-      0.022,
-      r() * 0.021 + 0.006,
-      0.024,
-      8,
-    );
+  // 砂床、水草、鱼缸和灯光首屏常驻。砂砾只在靠近边柜时有可辨识的细节。
+  const gravel = group(tank, "gravel");
+  const stones = Array.from({ length: 126 }, () => [
+    r() * 0.638 - 0.319,
+    r() * 0.292 - 0.146,
+    r() * 0.021 + 0.006,
+  ]);
+  for (let a = 0; a < 126; a += 21) {
+    queue.add("south.gravel." + a, () => {
+      for (let i = a; i < a + 21; i++) {
+        const [x, z, h] = stones[i];
+        oval(gravel, i % 3 ? sand : k.stone, x, 0.066, z, 0.022, h, 0.024, 8);
+      }
+    });
+  }
+  queue.add(
+    "south.gravel.merge",
+    () => batch(gravel),
+    0,
+    [0, 21, 42, 63, 84, 105].map((i) => "south.gravel." + i),
+  );
   const weed = paint(0x7c9b33);
   for (let i = 0; i < 47; i++) {
     const x = (i % 2 ? 1 : -1) * (0.084 + r() * 0.198);
@@ -406,34 +478,46 @@ export function room(root: P, k: Kit, plants: Plants) {
   rim.scale.y = 1.38;
   rod(net, trim, [0, 0.223, 0], [0, 0.52, 0], 0.016, 0.021);
   rod(net, bronze, [0, 0.466, -0.117], [0, 0.466, 0.032], 0.008);
-  for (let j = -8; j <= 8; j++) {
-    const u = j / 9,
-      v = Math.sqrt(1 - u * u);
-    tube(
-      net,
-      colors[3],
-      [
-        [u * 0.175, -v * 0.24, 0],
-        [u * 0.175, 0, 0.074 * v],
-        [u * 0.175, v * 0.24, 0],
-      ],
-      0.0016,
-      12,
-      4,
+  const threads = group(net, "threads");
+  for (let j = -8; j <= 8; j++)
+    queue.add(
+      "west.thread." + j,
+      () => {
+        const u = j / 9,
+          v = Math.sqrt(1 - u * u);
+        tube(
+          threads,
+          colors[3],
+          [
+            [u * 0.175, -v * 0.24, 0],
+            [u * 0.175, 0, 0.074 * v],
+            [u * 0.175, v * 0.24, 0],
+          ],
+          0.0016,
+          12,
+          4,
+        );
+        tube(
+          threads,
+          colors[3],
+          [
+            [-v * 0.175, u * 0.24, 0],
+            [0, u * 0.24, 0.074 * v],
+            [v * 0.175, u * 0.24, 0],
+          ],
+          0.0016,
+          12,
+          4,
+        );
+      },
+      1,
     );
-    tube(
-      net,
-      colors[3],
-      [
-        [-v * 0.175, u * 0.24, 0],
-        [0, u * 0.24, 0.074 * v],
-        [v * 0.175, u * 0.24, 0],
-      ],
-      0.0016,
-      12,
-      4,
-    );
-  }
+  queue.add(
+    "west.threads.merge",
+    () => batch(threads),
+    1,
+    Array.from({ length: 17 }, (_, j) => "west.thread." + (j - 8)),
+  );
   const boots = group(p, "boots", 0.181, 0, 3.066);
   for (const z of [-0.082, 0.082]) {
     oval(boots, dark, 0.012, 0.028, z, 0.146, 0.028, 0.071);
@@ -472,6 +556,7 @@ export function room(root: P, k: Kit, plants: Plants) {
     box(p, trim, 0.191, 0.196, z, 0.274, 0.392, 0.046, 0.004);
   box(p, trim, 0.191, 0.105, 4.427, 0.259, 0.039, 0.55, 0.003);
   contact(p, 0.19, 0, 4.427, 0.625, 1.04);
+  endOther();
   for (const child of [...p.children])
     if (child instanceof T.Group) batch(child);
   plantFern(pot, plants);

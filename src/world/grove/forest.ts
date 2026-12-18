@@ -1,3 +1,4 @@
+import { Assets } from "../../startup/resources";
 import { sectors } from "../sectors";
 import { trees } from "../../walk/site";
 import * as T from "three";
@@ -5,10 +6,10 @@ import { group, random, tau } from "../../model";
 import { base, treeskin, type Species } from "./material";
 import { grow } from "./tree";
 
-export async function nursery() {
+export async function nursery(pool = new Assets(), high = true) {
   const [skin, atlas] = await Promise.all([
-    treeskin(),
-    new T.TextureLoader().loadAsync(base + "woodland.webp"),
+    treeskin(pool, high),
+    pool.texture(base + "woodland.webp"),
   ]);
   atlas.colorSpace = T.SRGBColorSpace;
   atlas.name = "woodland";

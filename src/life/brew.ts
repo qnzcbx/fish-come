@@ -279,8 +279,11 @@ export function brew(root: T.Object3D, cup: T.Group) {
         (0.8 + 0.2 * Math.cos(clock * 2));
     }
   }
+  // 第一次探针采集前就定位杯面与蒸汽，避免手部到达前按精灵默认的一米尺寸绘制。
+  update(0);
   return {
     dispose() {
+      mist.removeFromParent();
       haze.dispose();
       mist.geometry.dispose();
       mist.material.dispose();

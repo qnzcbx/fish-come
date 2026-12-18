@@ -1,3 +1,4 @@
+import { measure } from "../startup/trace";
 import { rainGlass } from "../environment/glass";
 import * as T from "three";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
@@ -65,6 +66,7 @@ export function finish(
  #include <colorspace_fragment>
  }`,
   });
+  let first = true;
   const panes: T.Mesh[] = [];
   const quad = new FullScreenQuad(effect);
   return {
@@ -95,7 +97,8 @@ export function finish(
         cam.projectionMatrix.elements[5],
       );
       r.setRenderTarget(target);
-      r.render(scene, cam);
+      if (first) measure("main", () => r.render(scene, cam));
+      else r.render(scene, cam);
       for (let i = 0; i < panes.length; i++) {
         const o = panes[i];
         planes[i].copy(o.matrixWorld);
@@ -104,7 +107,9 @@ export function finish(
         planes[i].invert();
       }
       r.setRenderTarget(null);
-      quad.render(r);
+      if (first) measure("post", () => quad.render(r));
+      else quad.render(r);
+      first = false;
     },
     dispose() {
       target.dispose();

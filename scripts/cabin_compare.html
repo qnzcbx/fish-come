@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>鱼来 · 窗前与屋外</title>
+<style>
+:root{color-scheme:dark;--ink:#e9e0cb;--tea:#b8cba1}
+*{box-sizing:border-box}
+body{background:#141a18;color:var(--ink);margin:0 auto;width:min(1280px,94%);font:15px/1.65 system-ui,sans-serif;padding:4vh 0}
+header,nav,section,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:normal clamp(25px,3vw,36px)/1.3 KaiTi,serif;letter-spacing:.12em;margin:0}
+header span,footer,small{color:#aeb3a2;font-size:13px;letter-spacing:.08em}
+nav{justify-content:start;gap:5px;margin:22px 0 12px}
+button{font:inherit;cursor:pointer;color:inherit;border:0;background:transparent;padding:6px 13px;border-radius:4px}
+button:hover:not([aria-pressed=true]){background:#334037}
+[aria-pressed=true]{background:var(--tea);color:#122016}
+figure{margin:0;position:relative;aspect-ratio:16/9;isolation:isolate;--split:50%;background:#232b26;overflow:hidden}
+img,figure input{position:absolute;inset:0;width:100%;height:100%;margin:0}
+figure input{opacity:0;cursor:ew-resize;touch-action:pan-y}
+figure:focus-within{outline:2px solid var(--tea)}
+#old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#rule{position:absolute;top:0;left:var(--split);bottom:0;border-left:2px solid #fffaea}
+#rule:before{content:"‹  ›";font:600 20px/36px system-ui;text-align:center;position:absolute;top:50%;left:-19px;background:#fffaea;color:#182420;border-radius:50%;width:36px}
+b{position:absolute;top:3%;padding:.3em 1em;background:#131714be;font-weight:400;letter-spacing:.2em;font-size:13px}
+b:first-of-type{left:2%}b:last-of-type{right:2%}
+section{margin:15px 0}
+section input{accent-color:var(--tea);flex:1}
+section[hidden]{display:none}
+footer{margin-top:14px}
+a{color:var(--tea)}
+</style>
+<header><h1>鱼来 · 窗前与屋外</h1><span>04.A–R1　/　画面对照　　1280 × 720</span></header>
+<nav aria-label="选择机位"></nav>
+<figure>
+<img id="fresh" alt="更新后"><img id="old" alt="原版">
+<b>原版</b><b>更新后</b><div id="rule"></div>
+<input type="range" aria-label="原版显示比例" min="0" max="100" value="50" id="split">
+</figure>
+<section hidden><button id="play">播放</button><input id="frame" type="range" min="0" max="6" value="0" aria-label="选择提交帧"><output></output></section>
+<footer><span>左右拖动分隔线　·　连续帧按提交顺序对齐　·　风、水与雨滴相位可能不同</span><a href="performance.md">性能附表 ↗</a></footer>
+<script>
+const $=id=>document.querySelector(id)
+let key,clock
+const items={window:'窗前',desk:'桌面',room:'室内',night:'夜晚',pond:'池岸',yard:'屋后',storm:'大雨',start:'启动连续帧',turn:'快速转身'}
+function draw(){
+ const i=+$('#frame').value
+ const name=key+($('section').hidden?'':i)+'.png'
+ $('#fresh').src='visual/after-'+name
+ $('#old').src='visual/before-'+name
+ $('output').textContent='第 '+(i+1)+' / 7 帧'
+}
+function stop(){
+ clearInterval(clock);clock=null;$('#play').textContent='播放'
+}
+for(const [id,label] of Object.entries(items)){
+ const b=document.createElement('button')
+ b.textContent=label
+ b.onclick=()=>{
+  stop()
+  key=id
+  for(const item of $('nav').children)item.setAttribute('aria-pressed',String(item===b))
+  $('section').hidden=!['start','turn'].includes(id)
+  $('#frame').value=0
+  draw()
+ }
+ $('nav').append(b)
+}
+$('#play').onclick=()=>{
+ if(clock)return stop()
+ $('#play').textContent='暂停'
+ clock=setInterval(()=>{$('#frame').value=(Number($('#frame').value)+1)%7;draw()},430)
+}
+$('#split').oninput=e=>$('figure').style.setProperty('--split',e.target.value+'%')
+$('#frame').oninput=()=>{stop();draw()}
+$('nav button').click()
+</script>
+</html>

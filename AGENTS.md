@@ -17,3 +17,4 @@
 - 02.C-R2 生活动作与桌面布局参见 docs/02-C-R2.md，手部实验室 29 检验袖管。保持书、笔、页角拾取、阅读机位同移，勿覆盖 artifacts/02-C-R2。
 - 03.A/B 用 environment-lab.html 复用正式场景。日历、动作秒数、风雨表现、音频时钟分离，开发预览 N、U 不改变台灯。保留独立左右窗扇、阴影与反射缓存、屋檐遮挡和室内干燥范围。水面事件复用 emitRipple。
 - 验收见 docs/03-A.md、docs/03-B.md。新产物放独立阶段目录，保留 artifacts/03-A/baseline。性能采样与录音、截图分开。环境录音仅使用已核实授权的本地文件。
+- 04.A 独立入口 fish-lab.html。鱼类共用代码在 src/fish，按米制、+X 吻向、+Y 背向工作。保持注册表纯数据，禁止在小屋入口预载鱼。变更几何、顶点变形或 LOD 时用 scripts/fish-verify.py 核对口尾锚点与恢复状态，切换释放和长测见 docs/04-A.md。新阶段验收另设目录，保留 artifacts/04-A。原件指纹及许可见 THIRD_PARTY_ASSETS.md。

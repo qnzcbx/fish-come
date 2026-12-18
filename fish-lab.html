@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>鱼来 · 鱼类实验室</title>
+    <link rel="stylesheet" href="/src/fish/lab.css" />
+  </head>
+  <body>
+    <header>
+      <h1>
+        <svg
+          viewBox="0 0 46 34"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linejoin="round"
+        >
+          <path
+            d="M2 17Q16 1 34 16L44 8Q41 17 44 26L34 18Q16 33 2 17ZM12 10L19 5L29 10M17 25L23 29L27 24M14 10Q20 17 14 24M23 13Q27 17 23 21M29 15Q31 17 29 19"
+          />
+          <circle cx="9" cy="16" r="1.5" fill="currentColor" stroke="none" />
+        </svg>
+        鱼来
+        <span>鱼类实验室</span>
+      </h1>
+      <nav id="modes"></nav>
+      <div class="meter"><span id="fps">—</span> FPS <button id="quality">高画质</button></div>
+    </header>
+    <main>
+      <div id="desk">
+        <section id="stage">
+          <canvas aria-label="三维鱼类观察区，可拖动旋转，滚轮缩放"></canvas>
+          <div class="label">
+            <small id="no"></small>
+            <h2 id="name"></h2>
+            <i id="latin"></i>
+          </div>
+          <div id="notes"></div>
+          <div id="tools">
+            <button id="reset" title="复位视角" aria-label="复位视角">⟲</button>
+            <button id="minus" aria-label="缩小">−</button>
+            <button id="zoom" aria-label="还原比例">100%</button>
+            <button id="plus" aria-label="放大">＋</button>
+          </div>
+          <div id="scale"></div>
+          <div id="drag">拖动旋转　·　滚轮缩放</div>
+          <div id="status" role="status"></div>
+        </section>
+        <div id="player">
+          <button id="pause" aria-label="暂停">Ⅱ</button
+          ><button id="step" title="逐帧" aria-label="前进一帧">▷│</button
+          ><span id="playing">巡游</span><span id="time"></span>
+          <div id="speeds"></div>
+        </div>
+        <section id="strip" aria-label="选择鱼种"></section>
+      </div>
+      <aside>
+        <div class="block">
+          <h3>观察设置 <span id="lodTag"></span></h3>
+          <div class="pair">
+            <label>模型<select id="model"></select></label
+            ><label>精度<select id="lod"></select></label>
+          </div>
+          <label>光照<select id="light"></select></label>
+          <div id="views"></div>
+          <div class="ticks">
+            <label><input type="checkbox" id="fixed" checked />固定位置</label>
+            <label><input type="checkbox" id="wire" />线框</label>
+            <label><input type="checkbox" id="axes" />中线与轴</label>
+          </div>
+        </div>
+        <div class="block">
+          <h3>生命动作<button id="defaults">重置参数</button></h3>
+          <div id="motions"></div>
+          <div id="sliders"></div>
+        </div>
+        <div class="block">
+          <h3>个体记录 <button id="shuffle">换一尾 ↻</button></h3>
+          <div class="pair">
+            <label>全长 cm<input type="number" id="length" step="0.1" /></label>
+            <label>
+              种子<input type="number" min="0" max="4294967295" id="seed" value="731" />
+            </label>
+          </div>
+          <div class="pair" id="school">
+            <label>数量<select id="count"></select></label>
+            <label>组合<select id="mix"></select></label>
+          </div>
+          <label id="engineLabel">绘制<select id="engine"></select></label>
+          <div id="facts"></div>
+        </div>
+        <footer id="stats"></footer>
+      </aside>
+    </main>
+    <script type="module" src="/src/fish/lab.ts"></script>
+  </body>
+</html>

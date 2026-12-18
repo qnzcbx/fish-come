@@ -96,3 +96,37 @@ tevy 文件来自各来源页后缀 `/v1/lod0.glb`。实验页通过 Three.js �
 |Kresiek The Furry · [AMB Rain Loop 1](https://opengameart.org/content/amb-rain-loop-1)|amb_rain_loop_1.ogg|rain.ogg|远雨、池面与树叶，独立空间位置与播放相位|
 
 加工脚本 [environment-sound.py](scripts/environment-sound.py) 读取 `.cache/weather/`，前三份 WAV 只需开头约 11 MB。用 FFmpeg 去掉首秒，各取 32 至 48 秒，逐条高低通、混为单声道、响度目标 −21 LUFS、峰值上限 −3 dBTP，24 kHz、首尾交叉淡化 2 秒、Vorbis q4。六份成品合计约 1.34 MB。运行时单声源经 Web Audio 定位后汇入立体声总线。蛙声、屋内木响、风、帘布、玻璃、水滴、溅水和雷声为项目内程序合成。
+
+## 04.A · 淡水鱼
+
+2026-12-18 取得 [Nachat’s Aquarium / なちゃっと水族館](https://cda-social.github.io/aquarium/)（なちゃっと / @nachat_dayo，cda-social 发布）的 [Fish Kit](https://cda-social.github.io/aquarium/models-gallery.html)。按[官方清单](https://cda-social.github.io/aquarium/kit/manifest.json)获取下列文件。路径相对于 `https://cda-social.github.io/aquarium/`。文件均按原始字节计算 SHA-256。
+
+[随包许可](public/assets/fish/LICENSE.txt)明确涵盖套件的模型、图像、代码及脚本，[CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/legalcode)。Three.js 由项目单独安装，遵循 MIT。验收用 Playwright、NumPy、SciPy、Pillow、FFmpeg 仅作本机工具，各自许可独立。其他页面、站点 UI 和环境资产未纳入。
+
+银鲫原型 ginbuna → 手记鲫，真鲤 magoi → 鲤，motsugo → 麦穗鱼，yaritanago → 日本鱊，dojou → 泥鳅。原件在本机 `.cache/04/`，可按 [校验清单](scripts/fish-source.json)以 [提取脚本](scripts/fish-source.py)重取。套件仅用于离线装配、实拍和对照。经 [烘焙脚本](scripts/fish-bake.py)把高模与低模转换为 `public/assets/fish/<标识>-{0,1,2}.bin`，原图集导出 near / far 两级 WebP，头、盖图原样保留。补口腔、口须和左右腹鳍，加载时按物种调整形体，重写中线变形、材质和实例驱动。plates 缩略图来自精修模型实拍。供独立鱼类实验室及未来复用，未进入小屋首屏。详见[物种对应](docs/04-A-assets.md)。
+
+|原始路径|字节|SHA-256|
+|---|---:|---|
+|fish/v2/ginbuna.glb|455192|`4b56a9dc45a27f7159d78c5a2226b34f51b0f5bf2cca33d9b4dd666cfb5b81c1`|
+|fish/v2/ginbuna_lo.glb|303240|`d712b7bb29e24a1cbb65878f0ea6485f8dbc77b4717c2ae87ff7f768e1fd2ce6`|
+|fish/v2/ginbuna_head.webp|44108|`61e5a730d826c576651153f204e1009413dee57bcc070e275fe0f65ab189af2c`|
+|fish/v2/ginbuna_cover.webp|16498|`c72f93be3fa8fcd4e130f82199d02339a7f692fab546ae34dae5489df3a3c1b5`|
+|fish/v2/magoi.glb|452716|`9478c0ae301fb6e6f0f22355f93add73cc913c424bdde27a22b96f638de43129`|
+|fish/v2/magoi_lo.glb|302088|`95d084a6e973808c18febfed65e6145b6c5bdbf9439039f6c12f725ebb600fab`|
+|fish/v2/magoi_head.webp|34268|`9dcd66d6f4ced94490420989dff15ee17c4af99f507a9020fa148c1cf6abaa48`|
+|fish/v2/magoi_cover.webp|12880|`5fee58d99266c2b4eab8f77be43dcc6b4122ab2f77511f44165717747de7e85c`|
+|fish/v2/motsugo.glb|431564|`9d469576077e1af1a8775beae0a8369513b616cc3627bc3cc492ec02ab473881`|
+|fish/v2/motsugo_lo.glb|282700|`3dffe24929402e5c3c40c9b860250257dba53ff9cff1f10c070adf2e36350186`|
+|fish/v2/motsugo_head.webp|29998|`c2936c8d6a5dc4381ed9a9a49ade4ef219878d6a89d8ec28ec889a9e31bfddfb`|
+|fish/v2/motsugo_cover.webp|9566|`7584f2e827ec60c8590a1af89574c6f1ce41376feb62bc5acc431a2e4a00f68f`|
+|fish/v2/yaritanago.glb|434252|`40127d8e9990dff5b4b4f273af2a7d78489a713a0b75d1855733cc89e5e4d6de`|
+|fish/v2/yaritanago_lo.glb|285988|`07514042deb491bb68ab747d1fbbfd23a7c4a48b9a8dcdbf878a06af2c9fd06c`|
+|fish/v2/yaritanago_head.webp|33510|`38d63759ffc3c233b733ee50e941cca032651d432cc3f57de4396167faf3194b`|
+|fish/v2/yaritanago_cover.webp|10716|`609bbe36a6dfb9b739628cdf61f8b298e883b11b0223e8142a622edab316dcd5`|
+|fish/v2/dojou.glb|400064|`0762a69476ece3ce5d3eb77d24b07ce304e78dfe79fc81d5b30517c632752e25`|
+|fish/v2/dojou_lo.glb|255812|`694aed9b906566f9e64cd1e3f3e70932da036a7ce3901ebc5adb61b4f0613bd8`|
+|fish/v2/dojou_head.webp|16754|`4dc5c6bc8fc8940937f3bcdee077ec357699384705d58f706295dc5d523a816a`|
+|fish/v2/dojou_cover.webp|5382|`5d857aafd07deadaf1ec768893f9bf87d0c3a44dcf9f8d6ee732bc234bbadfcd`|
+|kit/fish/README.md|9465|`212a04239aa3227b5c3a71926482e4429cab0d6c5a89b67426cc86f0b66d57e8`|
+|kit/fish/LICENSE.txt|1179|`9293a9587d7fe2d8037ba10beef10d04d89c7e1c50cc87dcb82b4ace0ac00dd0`|
+|kit/fish/fish-kit.js|627617|`96796b67e6ba9cd200d48a8050c10d8590048de4333c8972c07d6bb43371793c`|

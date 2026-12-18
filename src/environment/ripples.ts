@@ -6,6 +6,7 @@ export function ripples() {
   const meta = events.map(() => new T.Vector2());
   const history: Partial<Record<Disturbance, number>> = {};
   let cursor = 0,
+    fishCursor = 0,
     elapsed = 0;
   function emitRipple(
     position: { x: number; z: number },
@@ -22,7 +23,19 @@ export function ripples() {
       duration <= 0
     )
       return;
-    const i = cursor++ % events.length;
+    // 鱼群最多占末三槽，同一区域的连续摆尾合并，保留落叶、檐滴和未来钓具事件。
+    if (kind === "fish") {
+      for (let j = 9; j < 12; j++) {
+        const e = events[j];
+        if (
+          e.w &&
+          (e.x - position.x) ** 2 + (e.y - position.z) ** 2 < 0.12 &&
+          elapsed - meta[j].x < 0.45
+        )
+          return;
+      }
+    }
+    const i = kind === "fish" ? 9 + (fishCursor++ % 3) : cursor++ % 9;
     events[i].set(position.x, position.z, radius, strength);
     meta[i].set(elapsed, 1 / duration);
     history[kind] = (history[kind] ?? 0) + 1;
@@ -67,6 +80,7 @@ export const waves = `
  }
  for(int i=0;i<12;i++){
  if(i>=total)break;
+ if(events[i].w==0.||events[i].z<=0.)continue;
  vec2 d=p-events[i].xy;
  float r=length(d)/events[i].z;
  float t=(time-meta[i].x)*meta[i].y;

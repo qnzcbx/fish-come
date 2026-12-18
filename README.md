@@ -149,3 +149,9 @@ React 挂载画布、载入提示和隐藏工具栏。Three.js 在 src/core.ts �
 ### 小屋启动与回归
 
 `pnpm dev --host 127.0.0.1 --port 5293` 后打开 [小屋](http://127.0.0.1:5293/)，轻量入口加 `?q=low`。单独诊断加 `?profile`，在控制台读取 `startup.report()` 的阶段与逐帧计数。主性能对照关闭该参数。构建、基线隔离、浏览器采样和视觉回归步骤见 [04.A-R1](docs/04-A-R1.md)。所有新产物位于 `artifacts/04-A-R1/`，勿覆盖历史目录。
+
+## 04.B 与 04.C　池塘和野生鱼
+
+[池塘实验室](http://127.0.0.1:5293/pond-lab.html) 与正式入口共用水面、鱼群、时钟和天气。实验室可查看水深、栖息地、障碍、鱼体轨迹与局部惊扰，普通入口保持原有控制。
+
+查看 [水域与光学](docs/04-B.md)、[生态与接口](docs/04-C.md)、[实测数据](docs/04-BC-performance.md)。本机验收文件位于 `artifacts/04-B/`、`artifacts/04-C/` 和 [统一观察簿](artifacts/04-BC/index.html)，这些目录继续由 Git 忽略。

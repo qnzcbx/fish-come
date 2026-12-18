@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>鱼来 · 池塘实验室</title>
+    <link rel="stylesheet" href="/src/scene.css" />
+    <link rel="stylesheet" href="/src/environment/lab.css" />
+    <link rel="stylesheet" href="/src/pond/lab.css" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <canvas id="paths" hidden></canvas>
+    <button id="fold" aria-controls="weather" aria-expanded="true">
+      ☷　池塘实验室
+    </button>
+    <section id="weather" aria-label="池塘实验室">
+      <header>
+        <span>鱼来　 /　 水域观察</span><small id="phase">准备池岸</small>
+      </header>
+      <div class="row">
+        <select id="view" aria-label="观察机位"></select
+        ><button id="quality">高画质</button>
+      </div>
+      <div class="row" id="hours"></div>
+      <div class="row">
+        <select id="climate" aria-label="天气"></select
+        ><button id="live">本地时间</button>
+      </div>
+      <div class="rule">水下视野</div>
+      <div class="row" id="optics"></div>
+      <div class="row">
+        <select id="debug" aria-label="显示层"></select
+        ><label
+          >浑浊 <input id="mud" type="range" min="0" max="180" value="0"
+        /></label>
+      </div>
+      <div class="rule">鱼群观察</div>
+      <div id="species" class="row"></div>
+      <div class="row">
+        <select id="actor" aria-label="选中个体"></select
+        ><button id="follow">跟随</button><button id="take">接管</button>
+      </div>
+      <div class="row">
+        <button id="pause">暂停</button><button id="step">单步</button
+        ><button id="path">轨迹与包络</button>
+      </div>
+      <div class="row">
+        <button id="shock">局部惊扰</button><button id="impact">水面落点</button
+        ><button id="stim">水下刺激</button>
+      </div>
+      <div class="row">
+        <label>种子 <input type="number" id="seed" value="731" min="0" /></label
+        ><select id="total" aria-label="压力规模">
+          <option>56</option>
+          <option>50</option>
+          <option>100</option>
+          <option>200</option></select
+        ><button id="reset">重新进入</button>
+      </div>
+      <footer id="state" aria-live="off">正在等待池塘数据</footer>
+      <small
+        >拖动环视，WASD 移动。接管后用方向键引导。<br />刺激围绕选中个体，空白水面可点击落点。</small
+      >
+    </section>
+    <script type="module" src="/src/main.tsx"></script>
+    <script type="module" src="/src/pond/lab.ts"></script>
+  </body>
+</html>

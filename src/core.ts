@@ -66,7 +66,37 @@ export function start(
   let rain: ReturnType<typeof precipitation> | undefined;
   const draft = new T.Vector4();
   const particles = block ? null : dust(scene, env);
-  const lab = location.pathname.endsWith("/environment-lab.html");
+  const pondLab = location.pathname.endsWith("/pond-lab.html");
+  const lab = pondLab || location.pathname.endsWith("/environment-lab.html");
+  let aquatic:
+    ReturnType<typeof import("./pond/system").underwater> | undefined;
+  let requested = false;
+  function preparePond() {
+    if (requested || !exterior || disposed) return;
+    requested = true;
+    const lake = exterior;
+    void pool
+      .request("water-world", () => import("./pond/system"))
+      .then(async ({ underwater, prepareBasin }) => {
+        if (disposed) return;
+        const basin = await prepareBasin(pool);
+        if (disposed) return;
+        aquatic = underwater(
+          basin,
+          r,
+          cam,
+          lake,
+          env,
+          pool,
+          (x, z, size) => watch.life?.sound.mix?.ambient.fish(x, z, size),
+          lab || opt.has("profile") || dev ? opt : new URLSearchParams(),
+        );
+        mark("basin");
+      })
+      .catch((error) => {
+        if (!disposed) console.warn("水域暂不可用", error);
+      });
+  }
   if (dev && opt.has("hour")) env.preview(Number(opt.get("hour")));
   if (dev && opt.has("weather"))
     env.weather.set(
@@ -340,13 +370,20 @@ export function start(
     }
     r.info.reset();
     const { x, y, z } = cam.position;
+    if (!block && stable && (full || z < 0 || pondLab)) preparePond();
     const inside = x > 0 && x < 6 && z > 0 && z < 5 && y > 0 && y < 3;
     // 离开有灯的室内后逐渐适应月光，坐姿仍用原曝光。
     const outside = Math.max(-x, x - 6, -z, z - 5);
     r.toneMappingExposure =
       1 + env.sky.dark * 1.28 * T.MathUtils.smoothstep(outside, 0, 1.48);
     for (const o of roof) o.visible = !inside || r.shadowMap.needsUpdate;
-    if (
+    const direct = aquatic?.update(
+      dt,
+      quality,
+      !control.free && !walk.seated ? walk.state().speed : 0,
+    );
+    if (direct) r.render(direct, cam);
+    else if (
       (quality ||
         (env.weather.glass > 0.003 &&
           Math.abs(z) < 5 &&
@@ -386,6 +423,7 @@ export function start(
   }
   const roof: T.Object3D[] = [];
   const debug = {
+    pond: () => aquatic,
     env,
     command,
     watch,
@@ -532,6 +570,7 @@ export function start(
     pending.forEach((f) => gl.deleteSync(f));
     rain?.dispose();
     particles?.dispose();
+    aquatic?.dispose();
     post.dispose();
     rig?.dispose();
     exterior?.water.dispose();

@@ -141,6 +141,7 @@ export function ambience(
     frog = path("frog", 2, 3, -0.2, -3.4);
   const drip = path("drip", 4, 1, 0.1, -0.62),
     splash = path("splash", 4, 0.92, -0.35, 6.3);
+  const wake = path("fish", 1, 2, -0.61, -4);
   const roll = path("thunder", 5, 4, 5, -9);
   roll.pan.rolloffFactor = 0.065;
   let live = 0,
@@ -249,6 +250,7 @@ export function ambience(
       drip: 0.095 * w.wet,
       splash: 0.1 * wet,
       thunder: 1,
+      fish: 0.19,
     };
     for (const b of beds) {
       b.level = levels[b.id];
@@ -293,6 +295,12 @@ export function ambience(
   return {
     tick,
     isolate,
+    fish(x: number, z: number, size: number) {
+      wake.x = x;
+      wake.pan.setPosition(x, -0.61, z);
+      fire(wake, 0.18, 870, 0.36 * size);
+      fire(wake, 0.09, 1580, 0.25 * size, 0.06);
+    },
     stats: () => ({
       opened,
       indoor,

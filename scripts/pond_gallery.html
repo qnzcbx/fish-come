@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>鱼来　池塘观察簿</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      --paper: #f6f4ec;
+      --ink: #1a3933;
+      --light: #777969;
+      --rule: #cdccbc;
+      --warm: #9a5638;
+      --serif: "Songti SC", "SimSun", serif;
+    }
+    body {
+      font:
+        15px/1.85 system-ui,
+        "Microsoft Yahei",
+        sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+      margin: 0;
+    }
+    main,
+    header,
+    footer {
+      width: min(1180px, 91vw);
+      margin: auto;
+    }
+    header,
+    nav,
+    .row,
+    .bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    header {
+      padding: 25px 0 16px;
+      border-bottom: 1px solid var(--ink);
+    }
+    header b {
+      font: bold 21px var(--serif);
+      letter-spacing: 0.18em;
+    }
+    header span,
+    small,
+    figcaption {
+      font-size: 13px;
+      color: #666e60;
+    }
+    a {
+      color: inherit;
+      text-underline-offset: 4px;
+    }
+    nav a {
+      text-decoration: none;
+      font-size: 14px;
+    }
+    a:hover,
+    button:hover {
+      color: var(--warm);
+    }
+    section {
+      padding: 48px 0;
+      border-bottom: 1px solid var(--rule);
+      scroll-margin-top: 10px;
+    }
+    h1,
+    h2 {
+      font: normal clamp(30px, 4.6vw, 57px)/1.32 var(--serif);
+      letter-spacing: 0.04em;
+      margin: 7px 0 14px;
+    }
+    h2 {
+      font-size: clamp(26px, 3.4vw, 38px);
+    }
+    h3 {
+      font: 600 19px var(--serif);
+      margin: 30px 0 12px;
+    }
+    em {
+      font:
+        normal 14px Georgia,
+        serif;
+      color: var(--warm);
+      letter-spacing: 0.17em;
+    }
+    p {
+      max-width: 54em;
+      margin: 0 0 20px;
+    }
+    button,
+    select {
+      background: none;
+      font: inherit;
+      cursor: pointer;
+      color: inherit;
+      border: 1px solid var(--rule);
+      padding: 5px 15px;
+      border-radius: 3px;
+    }
+    button[aria-pressed="true"],
+    #play {
+      color: var(--paper);
+      background: var(--ink);
+      border-color: var(--ink);
+    }
+    .bar {
+      justify-content: flex-start;
+      gap: 6px;
+      margin: 20px 0 14px;
+    }
+    .bar button {
+      font-size: 14px;
+    }
+    .frame {
+      position: relative;
+      overflow: hidden;
+      aspect-ratio: 16/9;
+      background: #173430;
+    }
+    .frame img {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      inset: 0;
+    }
+    #new {
+      clip-path: inset(0 0 0 var(--split));
+    }
+    #split {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: var(--split);
+      width: 2px;
+      background: white;
+    }
+    #split:after {
+      content: "↔";
+      font-size: 22px;
+      border: 1px solid white;
+      background: #153733c9;
+      color: white;
+      padding: 0 9px;
+      border-radius: 50%;
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+    }
+    #drag {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: ew-resize;
+    }
+    .frame:focus-within {
+      outline: 2px solid var(--warm);
+    }
+    .tag {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      color: white;
+      background: #102c27cf;
+      font: 13px/2.1 system-ui;
+      padding: 1px 12px;
+    }
+    #right {
+      left: auto;
+      right: 14px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+      gap: 22px 16px;
+      margin-top: 22px;
+    }
+    figure {
+      margin: 0;
+    }
+    figure img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16/9;
+      cursor: zoom-in;
+    }
+    figcaption {
+      margin-top: 6px;
+    }
+
+    #scrub {
+      flex: 1;
+      accent-color: var(--ink);
+    }
+    #num {
+      font-variant-numeric: tabular-nums;
+    }
+    #player {
+      max-width: 940px;
+      margin: auto;
+    }
+    #player .row {
+      margin: 12px 0;
+    }
+    #film {
+      position: relative;
+      display: block;
+    }
+    .sheet {
+      overflow: auto;
+    }
+    table {
+      font-size: 14px;
+      width: 100%;
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    th,
+    td {
+      padding: 11px;
+      text-align: right;
+      border-bottom: 1px solid var(--rule);
+    }
+    th {
+      background: #e5e8db;
+      font-weight: 500;
+    }
+    th:first-child,
+    td:first-child {
+      text-align: left;
+    }
+    dialog {
+      border: 0;
+      padding: 0;
+      max-width: 96vw;
+      max-height: 96vh;
+      background: transparent;
+      color: white;
+    }
+    dialog img {
+      max-width: 96vw;
+      max-height: 86vh;
+      display: block;
+    }
+    dialog::backdrop {
+      background: #061b19ef;
+    }
+    dialog button {
+      color: white;
+    }
+    footer {
+      padding: 32px 0 60px;
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    @media (max-width: 760px) {
+      .grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      section {
+        padding: 28px 0;
+      }
+      nav {
+        gap: 10px;
+      }
+      .bar button {
+        padding: 4px 10px;
+      }
+      #player .row {
+        gap: 8px;
+      }
+    }
+    @media (max-width: 500px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+  <header>
+    <b>鱼来 〰</b>
+    <nav>
+      <a href="#see">水色</a><a href="#place">池底</a><a href="#sky">天气</a
+      ><a href="#fish">野生鱼</a><a href="#move">连续帧</a
+      ><a href="#test">实测</a>
+    </nav>
+    <span>04.B　/　04.C</span>
+  </header>
+  <main>
+    <section id="see">
+      <em>01　/　POND JOURNAL</em>
+      <h1>池塘观察簿</h1>
+      <p>
+        在窗前看树影，沿小径走近水岸，再低头找一找草叶间的鱼。拖动分界线，对照同一机位的真实渲染。
+      </p>
+      <div class="bar" id="tabs"></div>
+      <div class="frame" style="--split: 39%" id="pair">
+        <img id="old" alt="对照左图" /><img id="new" alt="对照右图" /><span
+          class="tag"
+          id="left"
+        ></span
+        ><span class="tag" id="right"></span>
+        <div id="split"></div>
+        <input
+          type="range"
+          id="drag"
+          min="0"
+          max="100"
+          value="39"
+          aria-label="左右对照分界线"
+        />
+      </div>
+      <small
+        >原版为
+        95cf704。相同时间和天气下，风、波纹、飞叶与鱼的相位会有差别。点选下方照片可放大。</small
+      >
+    </section>
+    <section id="place">
+      <em>02　/　BENEATH THE SURFACE</em>
+      <h2>水深与草沿</h2>
+      <p>
+        水位固定在 −0.61 米。沿浅滩向外，底泥向浅沟和深潭延伸。按 12
+        厘米间距采样，有效水域约 1,477 平方米，最深约 3.49 米。
+      </p>
+      <div class="grid" id="depth"></div>
+      <h3>同一片浅滩的三种处理</h3>
+      <div class="grid" id="optics"></div>
+      <p id="why"></p>
+    </section>
+    <section id="sky">
+      <em>03　/　LIGHT & RAIN</em>
+      <h2>从晨光到雨后</h2>
+      <div class="grid" id="light"></div>
+    </section>
+    <section id="fish">
+      <em>04　/　RESIDENTS</em>
+      <h2>四种鱼，五十六尾</h2>
+      <p>
+        鱼保持真实尺度。水下特写使用同一群鱼的跟随镜头，岸上仍能看到波纹和树木的倒影。觅食镜头等待个体自行低头后暂停观察。
+      </p>
+      <div class="grid" style="--n: 2" id="species"></div>
+      <div class="grid" id="more"></div>
+    </section>
+    <section id="move">
+      <em>05　/　FIELD SEQUENCES</em>
+      <h2>动静之间</h2>
+      <p>
+        逐段查看实机连续采样。播放速度供检查姿态变化，采样间隔随镜头和硬件变化。走动段按距离抽帧，受惊段后半程拉长采样间隔。
+      </p>
+      <div class="bar" id="clips"></div>
+      <div id="player">
+        <div class="frame"><img id="film" alt="连续帧" /></div>
+        <div class="row">
+          <button id="play">播放</button
+          ><input
+            type="range"
+            id="scrub"
+            value="0"
+            min="0"
+            aria-label="选择帧"
+          /><output id="num"></output>
+        </div>
+        <small id="caption"></small>
+      </div>
+    </section>
+    <section id="test">
+      <em>06　/　CHROMIUM · ANGLE</em>
+      <h2>生产实测</h2>
+      <p>
+        视口 1280 × 720，DPR 1。窗前 WebGL 分配量不变，岸边高画质增加约 11.72 MiB，轻量增加约 8.86 MiB。首屏为交替启动中位数，帧间隔与 GPU
+        耗时单位均为毫秒。长尾、时钟波动和首进程样本保留在<a href="results.md"
+          >完整记录</a
+        >中。
+      </p>
+      <div class="sheet">
+        <table>
+          <thead>
+            <tr>
+              <th>设备与画质</th>
+              <th>首屏原版 → 新版</th>
+              <th>增幅</th>
+              <th>岸边 P50 原 → 新</th>
+              <th>新版 P95</th>
+              <th>新版 GPU</th>
+              <th>短测 FPS¹</th><th>40 秒平均 FPS</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <small
+        >¹ 以 1000 除以帧间隔中位数估算。帧率会波动，短时间达到 40 FPS
+        不能说明持续达标。长测列只覆盖 MX330 高画质与 Iris Xe 轻量，破折号表示未做这项附加测试。</small
+      >
+      <h3>资源的进入与退出</h3>
+      <p id="lifetime"></p>
+      <div class="grid" id="tools"></div>
+      <h3>检查中做过的修正</h3>
+      <p>
+        全池俯视的两翼在边缘前淡回倒影。增加鲤鱼腹鳍、泥鳅胸鳍和尾段净空，三档变形网格复测未发现越界。跳过空涟漪槽，消除水面异常条纹。水下向上看时增加浮叶背光和水面背面。叶柄连接实际浮叶，鱼尾纹与檐滴、落叶分槽。相机移动时更新可见池底索引，缩减细小砾石的几何开销。
+      </p>
+      <h3>还看得到的限制</h3>
+      <p>
+        室内保留原来的反射，水下透射在接近池岸时淡入。水下特写能看出长叶和砾石的简化形状。水草可穿行，硬障碍用包络近似，鱼与鱼偶有交错。浑浊和翻泥采用简化模型。显卡频率变化明显，岸边长时间稳定
+        40 FPS 未达标。
+      </p>
+    </section>
+  </main>
+  <footer>
+    <a href="http://127.0.0.1:5295/">进入小屋 ↗</a
+    ><a href="http://127.0.0.1:5295/pond-lab.html">池塘实验室 ↗</a
+    ><a href="../04-C/soak.json">十分钟运行数据</a
+    ><a href="../04-C/verified.json">加速生态抽检</a
+    ><a href="../04-C/remount.json">卸载与重挂</a
+    ><a href="results.md">性能明细</a>
+  </footer>
+  <dialog id="zoom">
+    <img alt="放大查看" />
+    <div class="row">
+      <span id="legend"></span><button id="close">关闭 ×</button>
+    </div>
+  </dialog>
+  <script>
+    const data = __REPORT__;
+    const $ = (id) => document.getElementById(id),
+      root = "../04-C/final/",
+      photo = (k) => {
+ const files={depth:"depth",habitat:"habitat",ginbuna:"ginbuna0",dojou:"dojou2",overview:"over"}
+ return files[k]?"../04-C/angles/"+files[k]+".jpg":root+k+".jpg"
+};
+    function options(id, items, activate) {
+      const box = $(id);
+      items.forEach((row, i) => {
+        const b = document.createElement("button");
+        b.innerText = row[0];
+        box.append(b);
+        b.onclick = () => {
+          [...box.children].forEach((x) =>
+            x.setAttribute("aria-pressed", String(b === x)),
+          );
+          activate(...row);
+        };
+        if (!i) b.click();
+      });
+    }
+    options(
+      "tabs",
+      [
+        ["岸边俯视", "shoal"],
+        ["窗前", "window"],
+        ["平视", "bank"],
+        ["睡莲", "lilies"],
+        ["贴近水面", "low"],
+        ["高 / 轻", "shoal", 1],
+        ["晴 / 阴", "sun", 2],
+      ],
+      (_, key, alt) => {
+        $("old").src = alt ? photo(key) : "../04-B/base/" + key + ".jpg";
+        $("new").src = photo(alt === 2 ? "cloud" : key + (alt ? "-low" : ""));
+        $("left").textContent = alt === 2 ? "晴天" : alt ? "高画质" : "原版";
+        $("right").textContent = alt === 2 ? "阴天" : alt ? "轻量" : "新版";
+      },
+    );
+    $("drag").oninput = (e) =>
+      $("pair").style.setProperty("--split", e.target.value + "%");
+    function grid(id, items) {
+      for (const [k, text] of items) {
+        const figure = document.createElement("figure"),
+          img = new Image(),
+          caption = document.createElement("figcaption");
+        img.src = photo(k);
+        img.alt = text;
+        img.loading = "lazy";
+        caption.textContent = text;
+        const link = document.createElement("a");
+        link.href = photo(k);
+        link.append(img);
+        link.onclick = (e) => {
+          e.preventDefault();
+          $("zoom").querySelector("img").src = img.src;
+          $("legend").textContent = text;
+          $("zoom").showModal();
+        };
+        figure.append(link, caption);
+        $(id).append(figure);
+      }
+    }
+    $("zoom").onclick = () => $("zoom").close();
+    grid("depth", [
+      ["depth", "水深　浅黄到深蓝，金线标出边界"],
+      ["habitat", "栖息地　绿为草沿，赭黄为叶下"],
+      ["solid", "硬障碍　石块和沉木"],
+      ["overview", "全池边界与深浅过渡"],
+      ["under", "水下侧视"],
+      ["target", "透射目标预览"],
+    ]);
+    grid("optics", [
+      ["flat", "固定采样，不施加折射偏移"],
+      ["fullres", "全尺寸透射与折射"],
+      ["native", "默认高画质，长宽各取 76%"],
+    ]);
+    $("why").textContent = data.optics;
+    grid("light", [
+      ["dawn", "清晨 · 睡莲"],
+      ["sun", "正午 · 浅水焦散"],
+      ["cloud", "阴天 · 漫射光"],
+      ["dusk", "黄昏 · 林影"],
+      ["evening", "黄昏 · 叶下"],
+      ["night", "入夜 · 窗前台灯"],
+      ["light", "小雨"],
+      ["heavy", "大雨"],
+      ["after", "雨后 · 水色逐渐恢复"],
+    ]);
+    grid("species", [
+      ["ginbuna", "鲫 · 12 尾　草沿觅食"],
+      ["magoi", "鲤 · 3 尾　深水缓游"],
+      ["motsugo", "麦穗鱼 · 34 尾　浅水结群"],
+      ["dojou", "泥鳅 · 7 尾　贴底穿行"],
+    ]);
+    grid("more", [
+      ["group", "受惊前"],
+      ["escape4", "局部刺激后"],
+      ["escape15", "安静一段时间后"],
+    ]);
+    const slider = $("scrub");
+    let seq = [],
+      timer;
+    function show() {
+      const n = +slider.value;
+      $("film").src = seq[n];
+      $("num").textContent = n + 1 + " / " + seq.length;
+    }
+    function stop() {
+      clearInterval(timer);
+      timer = null;
+      $("play").textContent = "播放";
+    }
+    slider.oninput = show;
+    $("play").onclick = () => {
+      if (timer) return stop();
+      $("play").textContent = "暂停";
+      timer = setInterval(() => {
+        slider.value = (+slider.value + 1) % seq.length;
+        show();
+      }, 380);
+    };
+    options("clips", data.clips, (_, frames, note) => {
+      stop();
+      seq = frames;
+      slider.max = seq.length - 1;
+      slider.value = 0;
+      $("caption").textContent = note;
+      show();
+    });
+    for (const row of data.rows) {
+      const tr = $("rows").insertRow();
+      for (const val of row) tr.insertCell().textContent = val;
+    }
+    $("lifetime").textContent = data.life;
+    grid("tools", [
+      ["lab5295", "池塘实验室"],
+      ["follow5295", "跟随与身体包络"],
+      ["beds-low", "轻量画质 · 水草"],
+    ]);
+  </script>
+</html>

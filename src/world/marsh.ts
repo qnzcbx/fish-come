@@ -1,3 +1,4 @@
+import { lilies as patches } from "../walk/site";
 import { Assets } from "../startup/resources";
 import { begin } from "../startup/trace";
 import { sectors } from "./sectors";
@@ -212,13 +213,8 @@ export function marsh(
       ),
     );
   }
-  lilies("white", 4.58, -5.78, 1.06, 0.48);
-  lilies("white", 5.95, -8.93, 1.12, -1.37);
-  lilies("edge", 4.7, -8.15, 0.87, -0.38);
-  lilies("edge", 7.08, -10.12, 0.69, 2.74);
-  lilies("edge", 6.24, -6.72, 0.73, 1.55);
-  lilies("pink", 4.48, -9.21, 1.07, 0.54);
-  lilies("pink", 5.72, -5.38, 0.82, -1.85);
+  for (const [kind, x, z, size, angle] of patches)
+    lilies(kind, x, z, size, angle);
   const patch = {
     gold: cluster(bank, "gold", plants.shapes.gold, plants.bank, 40),
     amber: cluster(bank, "amber", plants.shapes.amber, plants.bank, 20),

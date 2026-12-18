@@ -123,6 +123,9 @@ export function pond(
   trees.partition();
   return {
     ...water,
+    fleck: k.fleck,
+    ripple: k.ripple,
+    pads: p.getObjectByName("lily beds") as T.Group,
     hedge: measure("yard", () => yard(p, k, stock.skin.leaves.map!)),
     dirt,
     fall,

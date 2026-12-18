@@ -1,0 +1,56 @@
+#paths {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+#paths[hidden],
+#weather[hidden] {
+  display: none;
+}
+#weather .rule {
+  color: #77735c;
+  border-top: 1px solid #d9d4c3;
+  padding-top: 10px;
+  margin-top: 11px;
+  letter-spacing: 0.15em;
+  font:
+    14px KaiTi,
+    serif;
+}
+#weather .row {
+  margin: 8px 0;
+}
+#weather button[aria-pressed="true"] {
+  background: #335e4f;
+  color: #fff9e8;
+}
+#weather label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+#weather #mud {
+  width: 86px;
+}
+#weather footer {
+  white-space: pre-wrap;
+  color: #3b5144;
+  line-height: 1.85;
+  min-height: 100px;
+}
+#weather button:disabled {
+  opacity: 0.65;
+}
+#weather header {
+  margin-bottom: 13px;
+}
+@media (max-width: 650px) {
+  #weather {
+    width: min(320px, calc(100% - 24px));
+    left: 12px;
+  }
+  #fold {
+    left: 12px;
+  }
+}

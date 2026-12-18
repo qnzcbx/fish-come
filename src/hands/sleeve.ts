@@ -92,12 +92,77 @@ export function sleeve(a: Arm) {
       }
     }
   }
+  // 从原有第一圈向肩头反向续织，保留肘部、卷边和袖口全部原索引。
+  // 将布纹和褶皱逐渐收进圆弧袖山，顶点落在肩胛内侧。袖根没有可见截面。
+  let prev = 0;
+  const stitch = (
+    x: number,
+    y: number,
+    z: number,
+    t: number,
+    shade: number,
+  ) => {
+    pos.push(x, y, z);
+    ids.push(a.bones.indexOf(a.upper), 0, 0, 0);
+    ws.push(1, 0, 0, 0);
+    uv.push(t * 11, x / 23);
+    colors.push(shade, shade, shade);
+  };
+  for (const [depth, width, shade] of [
+    [10, 1.018, 1],
+    [13, 1.021, 0.87],
+    [15, 1.04, 1.04],
+    [18, 1.037, 1],
+    [28, 1.015, 1],
+    [40, 0.955, 0.98],
+    [53, 0.84, 0.97],
+    [64, 0.68, 0.94],
+    [73, 0.48, 0.93],
+    [78, 0.26, 0.88],
+  ]) {
+    const first = pos.length / 3;
+    for (let j = 0; j <= segments; j++) {
+      const f = depth / 81;
+      const x = -554 - depth * 0.58 + (pos[j * 3] + 554) * (1 - f);
+      stitch(
+        x,
+        pos[j * 3 + 1] * width,
+        (pos[j * 3 + 2] + 2) * width - 2,
+        j / segments,
+        shade,
+      );
+      if (j)
+        idx.push(
+          first + j - 1,
+          first + j,
+          prev + j,
+          prev + j,
+          prev + j - 1,
+          first + j - 1,
+        );
+    }
+    prev = first;
+  }
+  const pole = pos.length / 3;
+  stitch(-601, 0, -2, 0.5, 0.86);
+  for (let j = 0; j < segments; j++) idx.push(pole, prev + j + 1, prev + j);
   const g = new T.BufferGeometry();
   g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
   g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
   g.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
   g.setIndex(idx);
   g.computeVertexNormals();
+  // 贴图接缝的两列顶点同位，合并法线，逆光下不出现纵向亮线。
+  const normals = g.attributes.normal,
+    v = new T.Vector3(),
+    w = new T.Vector3();
+  for (let j = 0; j < pole; j += segments + 1) {
+    v.fromBufferAttribute(normals, j)
+      .add(w.fromBufferAttribute(normals, j + segments))
+      .normalize();
+    normals.setXYZ(j, v.x, v.y, v.z);
+    normals.setXYZ(j + segments, v.x, v.y, v.z);
+  }
   g.setAttribute("skinIndex", new T.Uint8BufferAttribute(ids, 4));
   g.setAttribute("skinWeight", new T.Float32BufferAttribute(ws, 4));
   const cloth = grain(128, "linen");

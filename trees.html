@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="zh-CN">
-  <meta charset="utf-8" /><title>鱼来 · 植被标本室</title>
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>鱼来 · 植被标本室</title>
   <style>
     body {
       margin: 0;
@@ -34,6 +37,60 @@
       padding: 6px;
       cursor: pointer;
     }
+    form {
+      width: min(236px, calc(100vw - 64px));
+      max-height: calc(100dvh - 70px);
+      overflow: auto;
+      gap: 7px;
+      box-shadow: 0 8px 32px #17291630;
+      backdrop-filter: blur(12px);
+    }
+    label,
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    input {
+      min-width: 0;
+      flex: 1;
+      accent-color: #b9dba9;
+    }
+    .row > * {
+      flex: 1;
+      min-width: 0;
+    }
+    form[hidden],
+    #windTools[hidden] {
+      display: none;
+    }
+    #windTools {
+      display: grid;
+      gap: 8px;
+      border-top: 1px solid #66817a;
+      padding-top: 10px;
+    }
+    #fold {
+      position: absolute;
+      right: 14px;
+      top: 12px;
+      padding: 2px 9px;
+    }
+    form.compact > *:not(strong, #fold) {
+      display: none;
+    }
+    small {
+      color: #d2e0ca;
+      line-height: 1.5;
+    }
+    #legend {
+      font-size: 12px;
+      line-height: 1.6;
+      padding-top: 5px;
+      background: linear-gradient(90deg, #24476c, #1e9786, #edb44c, #d8451c)
+        top/100% 3px no-repeat;
+    }
     output {
       font-size: 12px;
       color: #bad3bd;
@@ -41,6 +98,7 @@
   </style>
   <form>
     <strong>鱼来　/　植被标本室</strong>
+    <button type="button" id="fold" aria-label="展开或折叠工具">−</button>
     <select id="kind">
       <option value="hero">A　窗前桤木</option>
       <option value="oak">A　橡树</option>
@@ -60,7 +118,9 @@
       <option value="rock_moss_set_01">Poly Haven · 苔岩</option></select
     ><select id="view">
       <option value="full">全景</option>
-      <option value="fork">主干</option>
+      <option value="root">根颈</option>
+      <option value="fork">主干与一级分叉</option>
+      <option value="crown">冠层与细枝</option>
       <option value="leaf">叶簇</option>
       <option value="shore">倒影</option>
     </select>
@@ -69,7 +129,57 @@
       <option value="front">顺光</option>
       <option value="back">逆光</option>
     </select>
-    <button id="wind" type="button">暂停风动</button><output>加载中</output>
+    <div id="windTools">
+      <div class="row">
+        <select id="version" aria-label="风动方案">
+          <option value="1">分层风动</option>
+          <option value="0">原版风动</option>
+          <option value="2">左旧右新</option>
+        </select>
+        <select id="preset" aria-label="风力预设">
+          <option value="0">无风</option>
+          <option value=".32">微风</option>
+          <option value=".86" selected>普通晴天</option>
+          <option value="2.05">强风</option>
+          <option value="2.48">雷雨风力</option>
+        </select>
+      </div>
+      <label
+        >风力<input
+          id="strength"
+          type="range"
+          min="0"
+          max="2.8"
+          step=".01"
+          value=".86" /><span id="amount"></span
+      ></label>
+      <label
+        >方向<input
+          id="angle"
+          type="range"
+          min="-180"
+          max="180"
+          value="20" /><span id="degrees"></span
+      ></label>
+      <label
+        ><input
+          type="checkbox"
+          id="weights"
+          style="flex: none"
+        />显示枝干与叶片权重</label
+      >
+      <div id="legend" hidden>固定　　粗枝　　细枝　　叶尖</div>
+      <small>拖动旋转，右键平移，滚轮拉近。分屏共用相机与时间。</small>
+    </div>
+    <div class="row">
+      <button id="wind" type="button">暂停风动</button>
+      <select id="speed" aria-label="播放速度">
+        <option value="1">原速</option>
+        <option value=".5">半速</option>
+        <option value=".25">四分之一速</option>
+      </select>
+    </div>
+    <output>加载中</output>
   </form>
   <script type="module" src="/src/lab/lab.js"></script>
 </html>

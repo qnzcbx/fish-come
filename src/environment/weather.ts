@@ -190,14 +190,7 @@ export class WeatherSystem {
         0.022,
         dt,
       );
-    const h =
-      (this.direction * Math.PI) / 180 + 0.126 * Math.sin(this.gust * 0.31);
-    const strength =
-      this.wind *
-      (1 +
-        0.15 * Math.sin(0.71 * this.gust) +
-        0.08 * Math.sin(1.63 * this.gust));
-    this.vector.set(Math.cos(h), Math.sin(h)).multiplyScalar(strength);
+    sampleWind(this.vector, this.gust, this.wind, this.direction);
     this.offset.addScaledVector(this.vector, dt);
     const scale = this.replay ? 8 : 1;
     const settle = (v: number, target: number, rise: number, dry: number) =>
@@ -226,4 +219,22 @@ export class WeatherSystem {
         this.thunder
       : 0;
   }
+}
+
+// 标本室和正式场景共用阵风采样。缓慢调制相位，避免两个固定节拍反复重合。
+export function sampleWind(
+  out: T.Vector2,
+  t: number,
+  speed: number,
+  degrees: number,
+) {
+  const slow = Math.sin(t * 0.187);
+  const h =
+    (degrees * Math.PI) / 180 +
+    0.11 * Math.sin(0.31 * t + 0.54 * slow) +
+    0.024 * Math.sin(0.73 * t);
+  const burst =
+    0.15 * Math.sin(0.71 * t + 0.67 * slow) +
+    0.08 * Math.sin(1.63 * t + 0.58 * Math.sin(0.48 * t));
+  return out.set(Math.cos(h), Math.sin(h)).multiplyScalar(speed * (1 + burst));
 }

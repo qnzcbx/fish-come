@@ -1,3 +1,4 @@
+import { windClock, windShader } from "./wind";
 import { Assets } from "../../startup/resources";
 import { measure } from "../../startup/trace";
 import * as T from "three";
@@ -117,7 +118,7 @@ export async function treeskin(pool = new Assets(), high = true) {
     t.wrapS = t.wrapT = T.RepeatWrapping;
     t.anisotropy = 4;
   }
-  const time = { value: 0 },
+  const { clock: time, slow, fast } = windClock(),
     flow = { value: new T.Vector2(1, 0.37) };
   const bark = new T.MeshStandardMaterial({
     map,
@@ -135,31 +136,22 @@ export async function treeskin(pool = new Assets(), high = true) {
   });
   for (const m of [bark, leaves]) {
     m.onBeforeCompile = (shader) => {
-      shader.uniforms.breeze = time;
-      shader.uniforms.flow = flow;
+      Object.assign(shader.uniforms, { flow, slow, fast });
       shader.vertexShader =
-        "uniform float breeze; uniform vec2 flow; attribute vec3 flex;\n" +
-        shader.vertexShader.replace(
-          "#include <begin_vertex>",
-          `
-    #include <begin_vertex>
-    vec4 root=vec4(position,1.);
-    #ifdef USE_INSTANCING
-      root=instanceMatrix*root;
-    #endif
-    vec3 wp = (modelMatrix*root).xyz;
-    float delay = dot(wp.xz,vec2(.54,.23));
-    float t=breeze-delay;
-    float surge=.73+.26*sin(.58*t);
-    float roll=sin(1.41*t)*flex.x + .5*sin(2.82*t-.6*wp.y)*flex.y;
-    float ripple=sin(6.3*t+dot(position,vec3(6.,2.,5.)))*flex.z;
-    vec3 wind=surge*(vec3(.043*flow.x,.006,.043*flow.y)*roll+vec3(.009,.014,.006)*ripple*length(flow));
-    #ifdef USE_INSTANCING
-      wind=transpose(mat3(instanceMatrix))*wind/max(.01,dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz));
-    #endif
-    transformed+=wind;
-    `,
-        );
+        (m === leaves ? "#define PETIOLE\n" : "") +
+        windShader +
+        shader.vertexShader
+          .replace(
+            "#include <beginnormal_vertex>",
+            `
+          #include <beginnormal_vertex>
+          vec3 breezeOffset=canopy(objectNormal);
+        `,
+          )
+          .replace(
+            "#include <begin_vertex>",
+            "#include <begin_vertex>\ntransformed+=breezeOffset;",
+          );
       if (m === leaves)
         shader.fragmentShader = shader.fragmentShader
           .replace(
@@ -217,6 +209,6 @@ export async function treeskin(pool = new Assets(), high = true) {
       upgraded = false;
     }
   }
-  return { bark, leaves, time, flow, upgrade };
+  return { bark, leaves, time, flow, slow, fast, upgrade };
 }
 export type Skin = Awaited<ReturnType<typeof treeskin>>;

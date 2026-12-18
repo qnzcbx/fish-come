@@ -62,10 +62,10 @@ export function forest(
     alphaToCoverage: true,
   });
   leaves.onBeforeCompile = (s) => {
-    s.uniforms.breeze = skin.time;
+    s.uniforms.fast = skin.fast;
     s.uniforms.flow = skin.flow;
     s.vertexShader =
-      "attribute vec2 tile; uniform float breeze;uniform vec2 flow;\n" +
+      "attribute vec2 tile; uniform vec4 fast;uniform vec2 flow;\n" +
       s.vertexShader
         .replace(
           "#include <uv_vertex>",
@@ -75,8 +75,10 @@ export function forest(
           "#include <begin_vertex>",
           `
     #include <begin_vertex>
-    float t=breeze-dot(instanceMatrix[3].xz,vec2(.54,.23));
-    transformed.xz+=flow*.008*sin(1.41*t)*uv.y*uv.y;
+    float delay=dot(instanceMatrix[3].xz,vec2(.54,.23));
+    float wave=dot(fast.xy,vec2(cos(delay),sin(delay)));
+    vec2 move=flow*(.014+.008*wave)*smoothstep(.34,1.,uv.y);
+    transformed.xz+=vec2(dot(instanceMatrix[0].xz,move),dot(instanceMatrix[2].xz,move))/max(.01,dot(instanceMatrix[0].xz,instanceMatrix[0].xz));
    `,
         );
   };

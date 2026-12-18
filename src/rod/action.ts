@@ -1,6 +1,7 @@
 import * as T from "three";
 import { Tackle, pole } from "./physics";
 import { gear } from "./model";
+import { shoulders } from "./shoulders";
 import { grasp } from "./grasp";
 import { bench, rack, fishing, radius } from "../walk/site";
 import { gap, fixed } from "../walk/collision";
@@ -78,10 +79,12 @@ export function fishingAction(
     frozen = () => !!(taking || opening || prep);
   const assistRoot = new T.Group();
   assistRoot.name = "rodAssist";
+  let shirt: ReturnType<typeof shoulders> | undefined;
   function borrow() {
     const m = watch.inspect()!,
       h = m.grip;
-    scene.add(h.held, assistRoot);
+    shirt ??= shoulders(h.hand);
+    scene.add(h.held, assistRoot, shirt);
     h.held.visible = true;
     h.device.root.visible = false;
     h.hand.resetPlane();
@@ -113,6 +116,7 @@ export function fishingAction(
     h.held.visible = false;
     h.held.removeFromParent();
     h.resetGrip();
+    shirt?.removeFromParent();
     assistRoot.removeFromParent();
     hands = undefined;
   }
@@ -455,8 +459,17 @@ export function fishingAction(
     const reach = smooth(progress, 0.14, 0.415),
       close = smooth(progress, 0.385, 0.538);
     const turnBody = prep
-      ? wrap(cam.rotation.y) * (1 - smooth(prep, 0, motion.start)) + grip.turn
+      ? wrap(cam.rotation.y) *
+          (1 -
+            smooth(prep, 0, motion.start) +
+            0.1 * smooth(prep, finish + 1.25, duration)) +
+        grip.turn
       : cam.rotation.y;
+    // 携带时身随步转，展竿时面向工作侧，持竿后只让上身跟随少量视线偏转。
+    if (shirt) {
+      shirt.position.copy(cam.position);
+      shirt.rotation.y = turnBody;
+    }
     const open = soft.copy(pivot).addScaledVector(side, 0.043 * (1 - close));
     if (reach < 1)
       open.lerp(
@@ -504,9 +517,12 @@ export function fishingAction(
       0.77 * (1 - smooth(progress, 0.33, 0.526)),
     );
     h.clothFit.update("corrected");
-    const activeLeft = !!prep && grip.reach > 0.0001;
-    left(activeLeft);
-    if (!activeLeft) return;
+    if (watch.active()) return;
+    left(true);
+    // 低头转身时也能看见空闲左臂。手垂在身侧，随后沿原轨迹靠近竿节。
+    const ready = prep ? grip.reach : 0;
+    const restYaw = turnBody + 1.36;
+    const raise = smooth(ready, 0, 0.72);
     // 在变形后的同一条中心线上采样局部切向。横向换手发生在完全松开之后。
     const s = M.lerp(grip.at, 0.61, grip.guide);
     t.at(s, assist);
@@ -521,26 +537,50 @@ export function fishingAction(
       .addScaledVector(across, 0.02 * grip.guide * (1 - grip.grip));
     assist.lerp(
       delta
-        .set(-0.29, -0.51, -0.175)
-        .applyAxisAngle(up, grip.turn)
+        .set(
+          -0.259 - 0.031 * raise,
+          -0.605 + 0.095 * raise,
+          -0.13 - 0.045 * raise,
+        )
+        .applyAxisAngle(up, turnBody)
         .add(cam.position),
-      1 - grip.reach,
+      1 - ready,
     );
+    if (raise < 1) {
+      tangent
+        .lerp(
+          delta.set(-Math.sin(restYaw), 0.196, -Math.cos(restYaw)).normalize(),
+          1 - raise,
+        )
+        .normalize();
+      across.lerp(
+        delta.set(Math.cos(restYaw), 0, -Math.sin(restYaw)),
+        1 - raise,
+      );
+      across.addScaledVector(tangent, -across.dot(tangent)).normalize();
+    }
     l.place(
       cam.position,
-      grip.turn,
+      turnBody,
       assist,
       tangent,
       across,
-      grip.grip,
-      -1.56 + 0.17 * grip.draw,
-      0.3 + 0.14 * grip.draw,
+      prep ? grip.grip : 0,
+      -1.32 - 0.24 * raise + 0.17 * grip.draw * raise,
+      0.3 * raise + 0.14 * grip.draw * raise,
       work,
       0,
       M.lerp(grip.radius, 2.8, grip.guide),
       0,
-      0.81 * (1 - grip.reach) +
-        0.38 * grip.guide * (1 - grip.grip) * grip.reach,
+      0.81 * (1 - ready) + 0.38 * grip.guide * (1 - grip.grip) * ready,
+      1 -
+        smooth(prep, 0.34, 0.98) *
+          (1 - smooth(prep, finish + 1.04, finish + 1.74)),
+      walk.busy && use.seat.state === "moving"
+        ? 1 - smooth(cam.position.y - bench.y, bench.eye, 1.64)
+        : seated()
+          ? 1
+          : 0,
     );
     m.leftFit.update("corrected");
   }
@@ -655,6 +695,7 @@ export function fishingAction(
       walk.setTackle(undefined);
       watch.reserve(undefined);
       extra.remove();
+      shirt?.geometry.dispose();
       model.rigging.dispose();
       window.removeEventListener("fish:interaction", seatSound);
     },

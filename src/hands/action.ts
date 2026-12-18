@@ -218,6 +218,13 @@ export function watchAction(
     }
     player.suspend(active());
     if (model) {
+      // 持竿时左手也有自然下垂的姿势。看表前把同一只手交回相机空间。
+      if (active() && item === "watch" && model.arm.root.parent !== cam) {
+        model.arm.root.removeFromParent();
+        model.arm.root.position.setScalar(0);
+        model.arm.root.quaternion.identity();
+        model.leftFit.select("r1");
+      }
       show(
         model.arm.root,
         active() && (item === "watch" || (!!press && !press.tap.thumb)),

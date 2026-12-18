@@ -84,6 +84,8 @@ export function grasp(arm: Arm, right: boolean) {
     radius = 0,
     pressure = 0,
     loose = 0,
+    restArm = 0,
+    seated = 0,
   ) {
     // 只有规定的躯干转向和抬臂量改变肩点。无法触及时由 IK 限制距离，不平移骨架追手。
     shoulder
@@ -116,6 +118,32 @@ export function grasp(arm: Arm, right: boolean) {
     wrist.copy(local).applyQuaternion(orientation).multiplyScalar(-0.001);
     wrist.x *= sign;
     wrist.add(grip);
+    // 空闲时手背朝外，坐姿前臂放在大腿上方。接近竿节前平滑交回夹持约束。
+    if (restArm > 0) {
+      goal
+        .set(
+          mix(-0.255, -0.212, seated),
+          mix(-0.704, -0.545, seated),
+          mix(-0.072, -0.23, seated),
+        )
+        .applyAxisAngle(vertical, yaw)
+        .add(eye);
+      wrist.lerp(goal, restArm);
+      x.set(
+        mix(0.05, 0.23, seated),
+        mix(-0.94, -0.36, seated),
+        mix(-0.35, -0.92, seated),
+      )
+        .normalize()
+        .applyAxisAngle(vertical, yaw);
+      z.set(-1 + 0.2 * seated, 0.65 * seated, 0).applyAxisAngle(vertical, yaw);
+      y.crossVectors(z, x).normalize();
+      z.crossVectors(x, y);
+      orientation.slerp(
+        rot.setFromRotationMatrix(basis.makeBasis(x, y, z)),
+        restArm,
+      );
+    }
     arm.root.position
       .copy(shoulder)
       .add(
@@ -125,9 +153,10 @@ export function grasp(arm: Arm, right: boolean) {
       );
     goal.subVectors(wrist, arm.root.position).multiplyScalar(1000);
     goal.x *= sign;
-    guide
-      .set(-Math.sin(elbow), -Math.cos(elbow), right ? 0.45 : 0.06)
-      .applyAxisAngle(vertical, yaw * sign);
+    guide.set(-Math.sin(elbow), -Math.cos(elbow), right ? 0.45 : 0.06);
+    // 垂臂时向后引肘，避免引导向量与向下的肩腕连线共线。
+    if (restArm) guide.lerp(z.set(-0.45, -0.42, 0.87), restArm);
+    guide.applyAxisAngle(vertical, yaw * sign);
     arm.place(goal, orientation, right, guide, true, true);
     // 脱离物体后逐渐解除目标朝向，手背回到前臂的延长线上。
     if (loose > 0) {
@@ -159,6 +188,12 @@ export function grasp(arm: Arm, right: boolean) {
                 ? 14 + 16 * j
                 : 13 + j * 20;
         joint[j] = mix(rest, held, close);
+        if (restArm)
+          joint[j] = mix(
+            joint[j],
+            j === 3 ? (i - 1.5) * 1.7 : 15 + i * 3 + j * (17 + i * 2),
+            restArm,
+          );
       }
       // 小幅变换末节承力，不改变握点和关节顺序。
       if (right) joint[2] -= pressure * (i === 0 ? 2.1 : 0.68) * close;

@@ -1,4 +1,5 @@
 import * as T from "three";
+import { fixed, stiffness } from "./wind";
 import { random, tau, mesh } from "../../model";
 import type { Skin, Species } from "./material";
 
@@ -12,6 +13,9 @@ class Surface {
   c: number[] = [];
   uv: number[] = [];
   flex: number[] = [];
+  phasePair: number[] = [];
+  hinge: number[] = [];
+  blade: number[] = [];
   index: number[] = [];
   vertex(
     v: T.Vector3,
@@ -19,19 +23,15 @@ class Surface {
     c: T.Color,
     u: number,
     t: number,
+    weights: number[],
     flutter = 0,
   ) {
     this.p.push(v.x, v.y, v.z);
     this.n.push(n.x, n.y, n.z);
     this.c.push(c.r, c.g, c.b);
     this.uv.push(u, t);
-    const reach = Math.hypot(v.x, v.z);
-    this.flex.push(
-      Math.min(1, Math.max(0, v.y - 0.8) ** 2 * 0.038 + reach * reach * 0.095) *
-        T.MathUtils.smoothstep(v.y, 0, 1),
-      Math.min(1, reach * 0.49) * T.MathUtils.smoothstep(v.y, 0, 1.7),
-      flutter,
-    );
+    this.flex.push(weights[0], weights[1], weights[2], flutter);
+    this.phasePair.push(weights[3], weights[4], weights[5], weights[6]);
   }
   quad(a: number, b: number, c: number, d: number) {
     this.index.push(a, b, c, a, c, d);
@@ -43,12 +43,48 @@ class Surface {
       normal: this.n,
       color: this.c,
       uv: this.uv,
-      flex: this.flex,
     }))
       g.setAttribute(
         name,
         new T.Float32BufferAttribute(data, name === "uv" ? 2 : 3),
       );
+    // 每顶点两组归一化短整型。0.064 米量程，单分量的量化步长约 0.002 毫米。
+    g.setAttribute(
+      "flex",
+      new T.Int16BufferAttribute(
+        this.flex.map((x, i) =>
+          Math.round((x * 32767) / (i % 4 === 3 ? 1 : 0.064)),
+        ),
+        4,
+        true,
+      ),
+    );
+    g.setAttribute(
+      "phasePair",
+      new T.Int16BufferAttribute(
+        this.phasePair.map((x) => Math.round((x * 32767) / 0.064)),
+        4,
+        true,
+      ),
+    );
+    if (this.hinge.length) {
+      g.setAttribute(
+        "hinge",
+        new T.Int8BufferAttribute(
+          this.hinge.map((x) => Math.round(x * 127)),
+          3,
+          true,
+        ),
+      );
+      g.setAttribute(
+        "blade",
+        new T.Int16BufferAttribute(
+          this.blade.map((x) => Math.round(x * 32767)),
+          3,
+          true,
+        ),
+      );
+    }
     g.setIndex(this.index);
     g.computeBoundingSphere();
     g.boundingSphere!.radius += 0.12;
@@ -73,31 +109,47 @@ export function grow(
     if (hero && p.z > 0.65) p.z = 0.65 + 0.21 * Math.tanh((p.z - 0.65) * 2);
     return p;
   };
+  // 只在生长时保留芽点的父级数据，结束后无需为每根枝条保存对象。
+  const buds = new WeakMap<T.Vector3, number[]>();
   function stem(
     points: T.Vector3[],
     radius: number,
     end: number,
     steps: number,
     sides: number,
-    foot = false,
+    level = -1,
   ) {
     const curve = new T.CatmullRomCurve3(points),
       span = Math.max(0.26, Math.round(radius * tau));
     const offset = r(),
       shade = new T.Color(0xfff4db).multiplyScalar(0.86 + r() * 0.34);
+    const foot = level === 0,
+      base = buds.get(points[0]) ?? fixed;
+    const path = Array.from({ length: steps + 1 }, (_, i) =>
+      curve.getPoint(i / steps),
+    );
+    let length = 0;
+    for (let i = 1; i <= steps; i++) length += path[i].distanceTo(path[i - 1]);
+    const bend =
+      level < 0
+        ? null
+        : stiffness(species, level, radius, length, points.at(-1)!, seed);
+    const rings: number[][] = [];
     let arc = 0,
       prev = points[0],
       axis = new V(1, 0, 0);
     if (Math.abs(curve.getTangent(0).x) > 0.83) axis.set(0, 0, 1);
     for (let i = 0; i <= steps; i++) {
       const t = i / steps,
-        p = curve.getPoint(t),
+        p = path[i],
         dir = curve.getTangent(t);
       axis.addScaledVector(dir, -dir.dot(axis)).normalize();
       const second = dir.clone().cross(axis);
       arc += p.distanceTo(prev);
       prev = p;
       const rad = end + (radius - end) * (1 - t) ** 0.83;
+      const weights = bend ? bend(base, arc / length, rad, p.y) : fixed;
+      rings.push(weights);
       const flare = foot
         ? 0.66 * Math.exp(-p.y * 3.6)
         : 0.25 * Math.exp(-t * 12);
@@ -113,17 +165,29 @@ export function grow(
           .addScaledVector(second, Math.sin(a));
         const pos = p.clone().addScaledVector(normal, rr);
         const id = wood.p.length / 3;
-        wood.vertex(pos, normal, shade, (j / sides) * span, offset + arc * 0.5);
+        wood.vertex(
+          pos,
+          normal,
+          shade,
+          (j / sides) * span,
+          offset + arc * 0.5,
+          weights,
+        );
         if (i && j) wood.quad(id - sides - 2, id - sides - 1, id, id - 1);
       }
     }
+    buds.set(points.at(-1)!, rings[steps]);
     // 从实际网格环之间插值取芽点，避免曲线和低细分折线产生间隙。
     return {
       getPoint(t: number) {
         const k = Math.min(steps - 1, Math.floor(t * steps));
-        return curve
-          .getPoint(k / steps)
-          .lerp(curve.getPoint((k + 1) / steps), t * steps - k);
+        const u = t * steps - k,
+          p = path[k].clone().lerp(path[k + 1], u);
+        buds.set(
+          p,
+          rings[k].map((x, j) => T.MathUtils.lerp(x, rings[k + 1][j], u)),
+        );
+        return p;
       },
     };
   }
@@ -134,6 +198,7 @@ export function grow(
     angle: number,
     single = false,
   ) {
+    const weights = buds.get(p)!;
     const col = single ? 0 : willow ? 3 : oak ? 2 : 1;
     const w = len * (single ? 0.59 : 1) * (0.78 + r() * 0.3);
     const side = new V(Math.cos(angle), r() - 0.5, Math.sin(angle))
@@ -173,12 +238,15 @@ export function grow(
           .add(new V(q.x * 0.22, 1.12 + (q.y - 4) * 0.14, q.z * 0.22))
           .addScaledVector(side, (k - 0.5) * 0.84)
           .normalize();
+        green.hinge.push(side.x, side.y, side.z);
+        green.blade.push(dir.x * len, dir.y * len, dir.z * len);
         green.vertex(
           q,
           n,
           shade,
           (col + 0.004 + 0.992 * k) / 4,
           0.502 + 0.496 * t,
+          weights,
           t,
         );
       }
@@ -220,6 +288,7 @@ export function grow(
       0.014,
       hero ? 16 : 9,
       hero ? 12 : 7,
+      1,
     );
     const count = 6;
     for (let j = 0; j < count; j++) {
@@ -250,6 +319,7 @@ export function grow(
         0.006,
         hero ? 7 : medium ? 3 : 4,
         hero ? 7 : medium ? 4 : 5,
+        2,
       );
       for (let k = 0; k < 6; k++) {
         const root = sub.getPoint(0.21 + k * 0.156);
@@ -273,6 +343,7 @@ export function grow(
           0.0025,
           medium ? 1 : 3,
           medium ? 3 : 4,
+          3,
         );
         if (!low) spray(end, b, 0);
         else if (k % 3 === 0)
@@ -296,6 +367,7 @@ export function grow(
               0.001,
               4,
               3,
+              4,
             );
             for (let n = 0; n < 8; n++) {
               const dir = a2 + n * 2.4;
@@ -338,7 +410,7 @@ export function grow(
     0.043,
     hero ? 50 : 26,
     hero ? 32 : 12,
-    true,
+    0,
   );
   for (let j = 0; j < 8; j++) {
     const a = (j * tau) / 8 + r() * 0.38;

@@ -87,6 +87,11 @@ export function elbowCloth(arm: Arm, cloth: T.SkinnedMesh) {
         }
       }
     }
+    // 袖山沿用肩部第一圈的辅助骨，前臂转动时两侧接缝始终同位。
+    for (let j = profile.length * (segments + 1); j < indices.count; j++) {
+      indices.copyAt(j, indices, 0);
+      weights.copyAt(j, weights, 0);
+    }
     indices.needsUpdate = weights.needsUpdate = true;
   }
   function update(mode: ClothMode = "corrected") {

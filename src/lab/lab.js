@@ -6,6 +6,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { Reflector } from "three/addons/objects/Reflector.js";
 import { Tree } from "@dgreenheck/ez-tree";
 import { treeskin } from "../world/grove/material";
+import { compareWind } from "./wind";
 import { grow } from "../world/grove/tree";
 
 const $ = (id) => document.getElementById(id);
@@ -59,6 +60,7 @@ scene.add(sun, hemi, ground, water);
 const skin = await treeskin(),
   loader = new GLTFLoader(),
   cache = new Map();
+const weather = compareWind(skin);
 const ktx = new KTX2Loader()
   .setTranscoderPath("/node_modules/three/examples/jsm/libs/basis/")
   .detectSupport(r);
@@ -87,9 +89,7 @@ async function asset(id) {
   } else if (["hero", "oak", "willow"].includes(id))
     obj = grow(skin, id === "hero" ? "alder" : id, 948, id === "hero");
   else {
-    const file = id.includes("-")
-      ? id + ".glb"
-      : id + "/" + id + ".gltf";
+    const file = id.includes("-") ? id + ".glb" : id + "/" + id + ".gltf";
     obj = (await loader.loadAsync("/experiments/assets/" + file)).scene;
   }
   const box = new T.Box3().setFromObject(obj, true),
@@ -167,6 +167,14 @@ async function show(id = "hero", view = "full", light = "side", t = 0) {
       [2.6, 3.4, 12.5],
       [0, 3.78, 0],
     ],
+    root: [
+      [1.02, 0.66, 1.62],
+      [0, 0.48, 0],
+    ],
+    crown: [
+      [3.85, 3.85, 3.65],
+      [0.34, 4.24, 0.16],
+    ],
     fork: [
       [1.3, 1.96, 3.65],
       [0.28, 1.45, 0],
@@ -201,7 +209,7 @@ async function show(id = "hero", view = "full", light = "side", t = 0) {
   orbit.target.fromArray(focus);
   cam.position.fromArray(pos);
   orbit.update();
-  r.render(scene, cam);
+  draw();
   const stats = {
     ...specimen.userData,
     draws: r.info.render.calls,
@@ -217,7 +225,61 @@ function preview() {
     $("wind").textContent = "暂停风动";
   });
 }
-document.querySelector("form").onchange = preview;
+for (const id of ["kind", "view", "light"]) $(id).onchange = preview;
+$("fold").onclick = () => {
+  $("fold").textContent = document
+    .querySelector("form")
+    .classList.toggle("compact")
+    ? "+"
+    : "−";
+};
+let version = 1;
+function draw() {
+  if (!specimen) return;
+  const tree = specimen.children[0].children[0]?.material === skin.bark;
+  $("windTools").hidden = !tree;
+  if (tree) weather.update(time);
+  if (!tree || version !== 2) {
+    weather.mode.value = version;
+    r.render(scene, cam);
+    return;
+  }
+  // 在各半屏中分别绘制完整视野，共享轨道中心和光源。
+  const w = Math.floor(innerWidth / 2);
+  r.setScissorTest(true);
+  cam.aspect = w / innerHeight;
+  cam.updateProjectionMatrix();
+  for (let i = 0; i < 2; i++) {
+    weather.mode.value = i;
+    r.setViewport(i * w, 0, w, innerHeight);
+    r.setScissor(i * w, 0, w, innerHeight);
+    r.render(scene, cam);
+  }
+  r.setScissorTest(false);
+  r.setViewport(0, 0, innerWidth, innerHeight);
+  cam.aspect = innerWidth / innerHeight;
+  cam.updateProjectionMatrix();
+}
+function configure(options = {}) {
+  for (const id of ["angle", "strength", "speed", "version"])
+    if (id in options) $(id).value = options[id];
+  if ("weights" in options) $("weights").checked = options.weights;
+  if ("time" in options) time = options.time;
+  version = Number($("version").value);
+  weather.debug.value = Number($("weights").checked);
+  $("legend").hidden = !weather.debug.value;
+  $("amount").textContent = Number($("strength").value).toFixed(2);
+  $("degrees").textContent = $("angle").value + "°";
+  $("preset").selectedIndex = Array.from($("preset").options).findIndex(
+    (o) => Number(o.value) === Number($("strength").value),
+  );
+  draw();
+}
+$("preset").onchange = () => configure({ strength: $("preset").value });
+for (const id of ["version", "strength", "angle", "weights"])
+  $(id).oninput = () => configure();
+window.addEventListener("resize", draw);
+configure();
 $("wind").onclick = () => {
   playing = !playing;
   $("wind").textContent = playing ? "暂停风动" : "开始风动";
@@ -237,6 +299,8 @@ async function benchmark() {
   return (performance.now() - start) / 8;
 }
 window.lab = {
+  configure,
+  inspect: () => ({ skin, cam, r, scene, specimen, time, playing, weather }),
   show,
   benchmark,
   bake: async () => (await import("./bake")).bake(r, skin),
@@ -244,15 +308,15 @@ window.lab = {
 let last = 0;
 function frame(ms) {
   if (playing) {
-    time += Math.min(0.1, (ms - last) * 0.001);
+    time += Math.min(0.1, (ms - last) * 0.001) * Number($("speed").value);
     skin.time.value = time;
     specimen.children[0].update?.(time);
-    r.render(scene, cam);
+    draw();
   }
   last = ms;
   requestAnimationFrame(frame);
 }
-orbit.addEventListener("change", () => r.render(scene, cam));
+orbit.addEventListener("change", draw);
 if (!location.search) {
   playing = true;
   frame(0);

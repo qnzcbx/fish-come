@@ -18,7 +18,9 @@ const { fishingAction } = await mod("rod/action"),
 await v.close();
 const noop = () => {},
   V = T.Vector3,
-  dir = "artifacts/05-A-R1/";
+  dir = process.argv.includes("r2")
+    ? "artifacts/05-A-R2/"
+    : "artifacts/05-A-R1/";
 fs.mkdirSync(dir, { recursive: true });
 globalThis.window = { addEventListener: noop };
 globalThis.document = { createElement: () => ({}) };
@@ -265,7 +267,13 @@ function check(label, time) {
           (label === "Lower" && Math.round(time * 60) % 12 === 0) ||
           (label === "Wait" && time === 0.5) ||
           (label === "Extend" && time === 1.5)));
-    if (detailed || key === "left")
+    // 持竿空闲时左手也可见，仅在接近竿节的展收阶段检查夹持。
+    if (
+      detailed ||
+      (key === "left" &&
+        (label === "Extend" || label === "Fold") &&
+        g.reach > 0.0001)
+    )
       measure(h, key === "left", key + label, time, detailed);
     const rep = a.report,
       q = a.wrist.getWorldQuaternion(new T.Quaternion()),

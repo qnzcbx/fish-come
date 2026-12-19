@@ -22,7 +22,7 @@ aside {
   padding: 0 17px 10px;
 }
 header {
-  padding: 22px 0 17px;
+  padding: 12px 0 11px;
   letter-spacing: 2px;
 }
 b {
@@ -33,7 +33,7 @@ small {
   color: #857b62;
 }
 section {
-  padding: 11px 0 14px;
+  padding: 9px 0 10px;
   border-top: 1px solid #dadfd8;
 }
 h3,
@@ -118,9 +118,11 @@ article {
 }
 .panels {
   display: grid;
+  grid-auto-rows: 1fr;
   pointer-events: none;
 }
 .panels div {
+  min-height: 0;
   padding: 16px;
   border: 1px solid #ffffff68;
 }
@@ -167,4 +169,20 @@ footer input {
   .panels div {
     padding: 5px;
   }
+}
+.checks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 8px;
+}
+.checks label {
+  justify-content: flex-start;
+  cursor: pointer;
+}
+.hint {
+  display: block;
+  float: none;
+  line-height: 1.55;
+  color: #56695e;
+  margin: 5px 0 0;
 }

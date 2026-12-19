@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { studio, type Studio } from "./studio";
-import { defaults, modes, limits, neutral, type State } from "./pose";
+import { defaults, modes, tests, limits, neutral, type State } from "./pose";
 import "./style.css";
 const plans: Record<string, string> = {
   A: "现行基线",
-  B: "分区权重",
-  C: "体积修正",
+  C: "原形变",
+  D: "新形变",
 };
 const views = {
   left: "左侧",
@@ -17,6 +17,9 @@ const views = {
   angle: "斜前",
   rear: "后俯",
   free: "自由",
+  incident: "问题机位",
+  kneeSide: "右后斜视",
+  eye: "第一人称",
 };
 const focus = {
   seat: "全身",
@@ -34,6 +37,9 @@ const styles = {
   wire: "线框",
   bones: "骨骼",
   heat: "权重",
+  uniform: "统一白模",
+  solid: "轮廓",
+  normals: "法线",
 };
 function App() {
   const host = useRef<HTMLDivElement>(null),
@@ -106,7 +112,7 @@ function App() {
             key={k}
             aria-pressed={s[key] === k}
             onClick={() => {
-              if (key === "layout" && k !== "normal") {
+              if (key === "layout" && ["25", "26"].includes(k)) {
                 play(false);
                 patch({
                   layout: k,
@@ -118,7 +124,11 @@ function App() {
               } else
                 patch({
                   [key]: k,
-                  ...(["view", "focus", "style", "scheme"].includes(key)
+                  ...(key === "scheme" ||
+                  (["25", "26"].includes(s.layout) &&
+                    key !== "side" &&
+                    key !== "layout") ||
+                  (key === "style" && s.layout === "pair")
                     ? { layout: "normal" }
                     : {}),
                 });
@@ -130,13 +140,22 @@ function App() {
       </div>
     );
   }
-  const manual = s.mode === "joint" || s.mode === "cycle";
+  const manual = tests.includes(s.mode);
   const columns =
     s.layout === "normal"
       ? [...s.scheme].map((k) => k + "　" + plans[k])
-      : s.layout === "25"
-        ? ["成衣", "白模"]
-        : ["左侧 · 成衣", "右侧 · 成衣", "左侧 · 白模", "右侧 · 白模"];
+      : s.layout === "matrix"
+        ? [
+            "C　原动作 · 原形变",
+            "D　原动作 · 新形变",
+            "C　新动作 · 原形变",
+            "D　新动作 · 新形变",
+          ]
+        : s.layout === "pair"
+          ? ["白模", "成衣"]
+          : s.layout === "25"
+            ? ["成衣", "白模"]
+            : ["左侧 · 成衣", "右侧 · 成衣", "左侧 · 白模", "右侧 · 白模"];
   return (
     <main>
       <aside>
@@ -157,28 +176,105 @@ function App() {
               ))}
             </select>
           </h3>
+          <div className="tabs">
+            {(["standPhone", "seatWatch"] as const).map((mode, i) => (
+              <button
+                key={mode}
+                onClick={() => {
+                  play(false);
+                  set({
+                    ...defaults,
+                    mode,
+                    t: i ? 1.2 : 1.007,
+                    side: i ? "L" : "R",
+                  });
+                }}
+              >
+                {i ? "看表 1.200 s" : "取机 1.007 s"}
+              </button>
+            ))}
+          </div>
           {choose("scheme", {
             A: "A",
-            B: "B",
             C: "C",
-            AB: "A B",
+            D: "D",
             AC: "A C",
-            BC: "B C",
-            ABC: "全部",
+            AD: "A D",
+            CD: "C D",
+            ACD: "全部",
           })}
-          {choose("layout", { normal: "同步", 25: "25 俯视", 26: "26 侧视" })}
-          <div className="row">
-            {(["shape", "helper", "ground"] as const).map((k, i) => (
+          {choose("layout", {
+            normal: "同步",
+            matrix: "动作 × 形变",
+            pair: "白模 · 成衣",
+            25: "25 俯视",
+            26: "26 侧视",
+          })}
+          <div className="checks">
+            {["坐姿取机 · 侧面", "圈图 · 右膝"].map((title, i) => (
+              <button
+                key={title}
+                className="action"
+                title="185 cm · 坐姿取机 1.200 s"
+                onClick={() => {
+                  play(false);
+                  set({
+                    ...defaults,
+                    mode: "seatPhone",
+                    view: i ? "kneeSide" : "left",
+                    focus: i ? "Shin" : "legs",
+                    side: i ? "R" : "L",
+                    t: 1.2,
+                    zoom: i ? 1.04 : 1,
+                  });
+                }}
+              >
+                {title}
+              </button>
+            ))}
+          </div>
+          <div className="checks">
+            {(
+              [
+                "motion",
+                "shape",
+                "shoulder",
+                "joint",
+                "twist",
+                "knee",
+                "helper",
+                "ground",
+              ] as const
+            ).map((k, i) => (
               <label key={k}>
                 <input
                   type="checkbox"
                   checked={s[k]}
+                  disabled={k === "motion" && (manual || s.layout === "matrix")}
                   onChange={() => patch({ [k]: !s[k] })}
                 />
-                {["形态", "辅助骨", "裸足校准"][i]}
+                {
+                  [
+                    "新动作",
+                    "全部形态",
+                    "肩部形态",
+                    "屈肘修正",
+                    "D 扭转",
+                    "膝与坐垫",
+                    "辅助骨",
+                    "裸足校准",
+                  ][i]
+                }
               </label>
             ))}
           </div>
+          <small className="hint">
+            {s.layout === "matrix"
+              ? "上下两排共用时间轴，分别播放原动作与新动作。"
+              : manual
+                ? "按侧选择试验关节，播放或拖动时间轴。"
+                : "C 为上一轮，D 为本轮。拖动时间轴检查接触。"}
+          </small>
         </section>
         <section>
           <h3>观察</h3>
@@ -243,19 +339,36 @@ function App() {
               const mode = e.target.value as State["mode"];
               patch({
                 mode,
-                layout: "normal",
+                layout:
+                  s.layout === "matrix" && !tests.includes(mode)
+                    ? "matrix"
+                    : "normal",
+                view:
+                  mode === "settle" || mode === "extend"
+                    ? "left"
+                    : s.view === "incident"
+                      ? "angle"
+                      : s.view,
+                focus:
+                  mode === "settle"
+                    ? "seat"
+                    : mode === "extend"
+                      ? "legs"
+                      : s.focus,
                 t:
-                  mode === "next" || mode === "prev"
-                    ? 1.64
-                    : mode === "cycle"
-                      ? 2
-                      : mode.includes("Watch") ||
-                          mode.includes("Phone") ||
-                          mode === "read"
-                        ? 1.2
-                        : mode.endsWith("Tap")
-                          ? 1.65
-                          : 0,
+                  mode === "settle" || mode === "extend"
+                    ? 2.4
+                    : mode === "next" || mode === "prev"
+                      ? 1.64
+                      : tests.includes(mode)
+                        ? 2
+                        : mode.includes("Watch") ||
+                            mode.includes("Phone") ||
+                            mode === "read"
+                          ? 1.2
+                          : mode.endsWith("Tap")
+                            ? 1.65
+                            : 0,
               });
             }}
           >
@@ -274,8 +387,8 @@ function App() {
                 patch({
                   mode: "cycle",
                   layout: "normal",
-                  L: { ...neutral, knee: 120, elbow: 140 },
-                  R: { ...neutral, knee: 120, elbow: 140 },
+                  L: { ...neutral, knee: 120, elbow: 145 },
+                  R: { ...neutral, knee: 120, elbow: 145 },
                   t: 0,
                 });
                 play(true);
@@ -317,13 +430,20 @@ function App() {
           style={{
             gridTemplateColumns:
               "repeat(" +
-              Math.min(s.layout === "26" ? 2 : 3, columns.length) +
+              Math.min(
+                s.layout === "26" || s.layout === "matrix" ? 2 : 3,
+                columns.length,
+              ) +
               ",1fr)",
           }}
         >
           {columns.map((c) => (
             <div key={c}>
-              <span>{s.layout === "normal" ? c : s.scheme + "　" + c}</span>
+              <span>
+                {s.layout === "normal" || s.layout === "matrix"
+                  ? c
+                  : s.scheme.slice(-1) + "　" + c}
+              </span>
             </div>
           ))}
         </div>

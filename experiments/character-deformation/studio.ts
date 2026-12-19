@@ -1,3 +1,6 @@
+import { sitClock } from "./support";
+import { sampleTime, panelClearance } from "./motion";
+import { palm } from "../../src/character-core/rig";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import {
@@ -8,16 +11,49 @@ import {
 import { angler, tall } from "../../src/characters/angler/profile";
 import { Assets } from "../../src/startup/resources";
 import { rehearsal, type Action } from "../../src/lab/figure/session";
-import { angle, pose, sync, defaults, type State } from "./pose";
+import { angle, pose, sync, tests, defaults, type State } from "./pose";
 type Run = Awaited<ReturnType<typeof rehearsal>>;
 const V = T.Vector3;
 // Blender 对整张皮肤导出同一组键，按材质拆出的许多子网格实际上完全不动。
-function compact(m: T.SkinnedMesh) {
+function compact(m: T.SkinnedMesh, split: boolean) {
   const attrs = m.geometry.morphAttributes;
   const keys = m.morphTargetDictionary;
   if (!keys || !attrs.position) return;
+  if (split) {
+    // 只拆三组双侧样本。沿胸骨中线交叠，两侧同时抬起时两份之和等于原键。
+    for (const key of ["Raise45", "Raise", "Raise120"]) {
+      const i = keys[key];
+      if (i == null) continue;
+      keys[key + "L"] = i;
+      keys[key + "R"] = attrs.position.length;
+      delete keys[key];
+      m.morphTargetInfluences!.push(0);
+      for (const arr of [attrs.position, attrs.normal]) {
+        if (!arr) continue;
+        const l = arr[i] as T.BufferAttribute,
+          r = l.clone();
+        for (let j = 0; j < l.count; j++) {
+          const t = T.MathUtils.smoothstep(
+            m.geometry.attributes.position.getX(j),
+            -0.048,
+            0.048,
+          );
+          for (let k = j * 3; k < j * 3 + 3; k++) {
+            r.array[k] *= 1 - t;
+            l.array[k] *= t;
+          }
+        }
+        arr.push(r);
+      }
+    }
+  }
   const keep = attrs.position
-    .map((p, i) => (p.array.some((x) => Math.abs(x) > 1e-7) ? i : -1))
+    .map((p, i) =>
+      p.array.some((x) => Math.abs(x) > 1e-7) ||
+      (split && attrs.normal?.[i].array.some((x) => Math.abs(x) > 1e-6))
+        ? i
+        : -1,
+    )
     .filter((i) => i >= 0);
   const entries = Object.entries(keys).filter(([, i]) => keep.includes(i));
   m.morphTargetDictionary = Object.fromEntries(
@@ -31,13 +67,61 @@ function compact(m: T.SkinnedMesh) {
     else delete attrs[k];
   }
 }
-const prepare = () => {
+const prepare = (split: boolean) => () => {
   const finish = angler.prepare!();
   return (m: T.SkinnedMesh) => {
     finish(m);
-    compact(m);
+    compact(m, split);
   };
 };
+// 同一张皮肤会带上两侧的形态。只在存在有效位置或法线差的顶点读取纹理。
+// 保持标准 GLB 和 CPU 权重不变，调试线框、碰撞与蒙皮点查询沿用原路径。
+const patched = new WeakSet<T.Material>();
+function skipEmpty(m: T.SkinnedMesh) {
+  const material = m.material as T.Material,
+    g = m.geometry,
+    attrs = g.morphAttributes;
+  if (!attrs.position?.length) return;
+  if (!g.hasAttribute("shapeMask")) {
+    if (attrs.position.length > 24) throw Error("形态掩码超出单精度整数范围");
+    const mask = new Float32Array(g.attributes.position.count);
+    for (const list of [attrs.position, attrs.normal]) {
+      if (!list) continue;
+      list.forEach((attr, index) => {
+        const v = attr.array;
+        for (let i = 0; i < mask.length; i++) {
+          const j = 3 * i;
+          if (
+            Math.max(Math.abs(v[j]), Math.abs(v[j + 1]), Math.abs(v[j + 2])) >
+            (list === attrs.position ? 1e-7 : 1e-6)
+          )
+            mask[i] |= 1 << index;
+        }
+      });
+    }
+    g.setAttribute("shapeMask", new T.BufferAttribute(mask, 1));
+  }
+  if (patched.has(material)) return;
+  patched.add(material);
+  const prior = material.onBeforeCompile,
+    key = material.customProgramCacheKey();
+  material.customProgramCacheKey = () => key + "-shapeMask";
+  material.onBeforeCompile = function (shader, r) {
+    prior.call(this, shader, r);
+    shader.vertexShader = "attribute float shapeMask;\n" + shader.vertexShader;
+    for (const name of ["morphtarget_vertex", "morphnormal_vertex"] as const) {
+      const chunk = T.ShaderChunk[name].replace(
+        "morphTargetInfluences[ i ] != 0.0",
+        "morphTargetInfluences[ i ] != 0.0 && (int(shapeMask) & (1 << i)) != 0",
+      );
+      shader.vertexShader = shader.vertexShader.replace(
+        "#include <" + name + ">",
+        chunk,
+      );
+    }
+  };
+  material.needsUpdate = true;
+}
 export function studio(host: HTMLElement) {
   const r = new T.WebGLRenderer({
     antialias: true,
@@ -64,6 +148,18 @@ export function studio(host: HTMLElement) {
   );
   floor.position.y = -0.301;
   scene.add(floor);
+  const uniform = new T.MeshStandardMaterial({
+      color: 0xd8d9d2,
+      roughness: 0.86,
+    }),
+    normals = new T.MeshNormalMaterial(),
+    solid = new T.MeshBasicMaterial({ color: 0x27312d });
+  const depth = new T.MeshBasicMaterial({
+    color: 0xe5e9e4,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1,
+  });
   const wire = new T.MeshBasicMaterial({ wireframe: true, color: 0x284744 });
   const ghost = new T.MeshStandardMaterial({
     color: 0xebece7,
@@ -104,16 +200,48 @@ export function studio(host: HTMLElement) {
     mode = "";
     r.renderLists.dispose();
   }
-  function sample() {
+  function sample(coordinated = o.motion) {
     const { a, A } = run!;
+    run!.eye.aspect = 16 / 9;
+    run!.eye.zoom = 1;
+    run!.eye.updateProjectionMatrix();
     if (A.phone) a.bones.HandR.add(A.phone.socket);
     a.setVisibility(true, false);
-    run!.sample(o.mode === "rod" ? 0 : o.t);
-    if (o.mode === "lap") a.sample({ clip: "seated" }, o.t);
-    A.band.visible = !["cycle", "joint"].includes(o.mode);
-    if (o.mode === "lap") A.outfit();
+    // 量角时固定呼吸基帧，避免把胸廓起伏误计为另一侧响应或掌根漂移。
+    run!.sample(
+      o.mode === "rod" || tests.includes(o.mode)
+        ? 0
+        : sampleTime(o, coordinated),
+    );
+    if (o.mode === "settle") a.sample({ clip: "transition" }, sitClock(o.t));
+    if (o.mode === "lap" || o.mode === "extend")
+      a.sample({ clip: "seated" }, o.t);
+    A.band.visible = !tests.includes(o.mode);
+    if (["lap", "settle", "extend"].includes(o.mode)) A.outfit();
     a.setVisibility(true, false);
     for (const [id, b] of models) if (id !== "A") sync(a, b);
+    // 原角色持有道具和指腹标记。重布线会改变顶点序号，所有对照列共享同一世界空间约束。
+    const phone = A.phone,
+      device = run!.device;
+    if (coordinated && o.mode.endsWith("Tap") && phone && device) {
+      a.root.updateMatrixWorld(true);
+      const mesh = a.meshes.find((m) => m.name === "Arms")!;
+      const world = mesh
+        .getVertexPosition(phone.pad, new V())
+        .applyMatrix4(mesh.matrixWorld);
+      const pad = device.root.worldToLocal(world.clone());
+      const shift = panelClearance(
+        pad,
+        phone.target.clone().multiplyScalar(1000),
+        sampleTime(o, true),
+      );
+      if (shift > 0) {
+        pad.z += shift;
+        return a.root
+          .worldToLocal(device.root.localToWorld(pad))
+          .sub(a.root.worldToLocal(world));
+      }
+    }
   }
   function frame(
     a: Character,
@@ -128,7 +256,7 @@ export function studio(host: HTMLElement) {
         .clone()
         .add(new V(0, sit ? 0.745 : 0.935, sit ? -0.24 : -0.02)),
       span = sit ? 1.61 : 2.03;
-    const focus = layout === "normal" ? o.focus : "seat";
+    const focus = ["25", "26"].includes(layout) ? "seat" : o.focus;
     if (focus === "seat" && !sit) span = 2.03;
     if (focus === "torso") {
       span = 1.06;
@@ -136,12 +264,17 @@ export function studio(host: HTMLElement) {
       target.z -= 0.095;
     }
     if (focus === "legs") {
-      span = 1.12;
+      span = o.mode === "extend" ? 1.45 : 1.12;
+      if (o.mode === "extend") target.z -= 0.2;
       target.y = 0.503;
     }
     if (["Upper", "Fore", "Hand", "Shin", "Foot"].includes(focus)) {
       target = a.bones[focus + o.side].getWorldPosition(new V());
       span = focus === "Upper" ? 0.51 : focus === "Shin" ? 0.43 : 0.344;
+    }
+    if (o.mode === "settle" && focus === "seat") {
+      span = 2.08;
+      target.y = 0.96;
     }
     if (view === "top") {
       if (run!.setup && (focus === "seat" || layout === "25")) {
@@ -157,7 +290,19 @@ export function studio(host: HTMLElement) {
         span,
         ((sit ? (focus === "seat" ? 1.17 : 0.89) : 0.87) * h) / w,
       );
+    if (view === "incident" && focus === "torso") {
+      span = Math.max(sit ? 0.66 : 0.7, (0.639 * h) / w);
+      target.y = sit ? 1.045 : 1.4;
+      target.z += sit ? 0.012 : -0.014;
+    }
+    // 右后斜机位与腿部问题截图保持同一仰俯和方位，局部放大仍沿同一光轴。
+    if (view === "kneeSide" && focus === "seat" && sit) {
+      target.y = 1.029;
+      span = Math.max(1.29, (0.978 * h) / w);
+    }
     const dirs: Record<string, number[]> = {
+      kneeSide: [1, 0.165, 0.49],
+      incident: [0, 1, sit ? 0.61 : 0.29],
       left: [-1, 0, 0],
       right: [1, 0, 0],
       front: [0, 0, -1],
@@ -191,36 +336,70 @@ export function studio(host: HTMLElement) {
     const layout = o.layout,
       grid = layout === "26",
       top = layout === "25",
-      normal = !top && !grid;
-    const ids = normal ? o.scheme.split("") : [o.scheme.at(-1)!];
-    const columns = normal ? ids.length : 2,
-      rows = grid ? 2 : 1;
+      normal = !top && !grid,
+      matrix = layout === "matrix",
+      pair = layout === "pair";
+    const ids = matrix
+      ? ["C", "D"]
+      : pair
+        ? [o.scheme.at(-1)!]
+        : normal
+          ? o.scheme.split("")
+          : [o.scheme.at(-1)!];
+    const columns = pair ? 2 : normal ? ids.length : 2,
+      rows = grid || matrix ? 2 : 1;
     const w = Math.floor(W / columns),
       h = Math.floor(H / rows);
     control.enabled = o.view === "free" && normal;
     floor.visible =
       (grid || (!top && ["left", "right", "front", "back"].includes(o.view))) &&
-      !["joint", "cycle"].includes(o.mode);
+      !tests.includes(o.mode);
     r.info.reset();
     r.setScissorTest(true);
-    sample();
+    let clearance = sample(!matrix && o.motion);
     floor.position.set(run.A.group.position.x, -0.301, run.A.group.position.z);
     for (let j = 0; j < rows * columns; j++) {
       const id = ids[j % ids.length],
         a = models.get(id)!;
-      if (!normal && j) sample();
+      if ((!normal && j) || (pair && j === 1) || (matrix && j === 2))
+        clearance = sample(matrix || o.motion);
       for (const b of models.values()) b.root.visible = b === a;
       if (run.A.phone) a.bones.HandR.add(run.A.phone.socket);
-      const style = normal
-        ? o.style
-        : (grid ? j < 2 : j === 0)
+      const style = pair
+        ? j
           ? "cloth"
-          : "clay";
+          : "clay"
+        : normal
+          ? o.style
+          : (grid ? j < 2 : j === 0)
+            ? "cloth"
+            : "clay";
       const clay = style !== "cloth";
+      const first = o.view === "eye" && normal;
+      a.setVisibility(true, first);
       a.setOutfit(clay ? "clay" : "clothed");
-      pose(a, id, o, clay, run.walk.seated);
+      pose(
+        a,
+        id,
+        matrix ? { ...o, motion: j >= 2 } : o,
+        clay,
+        run.walk.seated,
+        clearance,
+      );
+      const band = run.A.band;
+      band.quaternion.copy(a.rig.delta.Roll3L).multiply(palm);
+      band.position
+        .set(-0.042, 0, -0.0025)
+        .applyQuaternion(band.quaternion)
+        .add(a.rig.pos("HandL"));
       const view = top ? "top" : grid ? (j % 2 ? "right" : "left") : o.view;
-      frame(a, w, h, view, layout);
+      const camera = first ? run.eye : cam;
+      if (first) {
+        run.eye.aspect = w / h;
+        run.eye.zoom = o.zoom;
+        run.eye.layers.enable(2);
+        run.eye.updateProjectionMatrix();
+      } else frame(a, w, h, view, layout);
       let sk: T.SkeletonHelper | undefined;
       if (style === "bones") {
         sk = new T.SkeletonHelper(a.root);
@@ -236,6 +415,11 @@ export function studio(host: HTMLElement) {
           (b) => b.name === o.bone + o.side,
         );
       for (const m of a.meshes) {
+        if (id === "D" && m.visible && (style === "clay" || style === "cloth"))
+          skipEmpty(m);
+        if (style === "uniform") m.material = uniform;
+        if (style === "normals") m.material = normals;
+        if (style === "solid") m.material = solid;
         if (style === "wire") m.material = wire;
         if (style === "heat") m.material = heat;
         if (style === "bones") m.material = ghost;
@@ -244,7 +428,15 @@ export function studio(host: HTMLElement) {
         y = H - h * (1 + Math.floor(j / columns));
       r.setViewport(x, y, w, h);
       r.setScissor(x, y, w, h);
-      r.render(scene, cam);
+      if (style === "wire") {
+        // 先写入闭合表面，避免背面的三角形和另一条手臂透过来干扰布线检查。
+        scene.overrideMaterial = depth;
+        r.render(scene, camera);
+        scene.overrideMaterial = null;
+        r.autoClear = false;
+      }
+      r.render(scene, camera);
+      r.autoClear = true;
       if (sk) {
         scene.remove(sk);
         sk.dispose();
@@ -267,17 +459,22 @@ export function studio(host: HTMLElement) {
     const load = async () => {
       if (dead) return;
       active = false;
-      const action: Action =
-        next.mode === "lap"
+      const action = (
+        next.mode === "lap" || next.mode === "settle" || next.mode === "extend"
           ? "relax"
           : next.mode === "rod"
             ? "rodWatch"
-            : next.mode === "joint" || next.mode === "cycle"
+            : tests.includes(next.mode)
               ? "idle"
-              : next.mode;
+              : next.mode
+      ) as Action;
       const key = next.height + action;
       if (mode !== key) {
-        clear();
+        // 同体型换动作时延续网格、材质与形态纹理的所有权。新采样器取得母版后才释放旧引用。
+        if (next.height !== o.height) clear();
+        const previous = run;
+        if (previous?.A.phone)
+          previous.a.bones.HandR.add(previous.A.phone.socket);
         run = await rehearsal(
           scene,
           r,
@@ -286,11 +483,17 @@ export function studio(host: HTMLElement) {
           false,
           new Assets(),
         );
+        for (const [id, b] of models) if (id !== "A") run.A.group.add(b.root);
+        previous?.dispose();
         models.set("A", run.a);
         mode = key;
       }
       const ids =
-        next.layout === "normal" ? next.scheme : next.scheme.slice(-1);
+        next.layout === "matrix"
+          ? "CD"
+          : next.layout === "normal"
+            ? next.scheme
+            : next.scheme.slice(-1);
       if (run!.A.phone) run!.a.bones.HandR.add(run!.A.phone.socket);
       for (const [id, a] of models)
         if (id !== "A" && !ids.includes(id)) {
@@ -301,7 +504,7 @@ export function studio(host: HTMLElement) {
         if (!models.has(id)) {
           const a = await createInstance({
             ...(next.height === 185 ? tall : angler),
-            prepare: id === "C" ? prepare : angler.prepare,
+            prepare: prepare(id === "D"),
             url: new URL("./models/" + id + next.height + ".glb", location.href)
               .href,
           });
@@ -326,7 +529,17 @@ export function studio(host: HTMLElement) {
     observer.disconnect();
     control.dispose();
     clear();
-    for (const m of [heat, ghost, wire, floor.material, floor.geometry])
+    for (const m of [
+      heat,
+      uniform,
+      normals,
+      solid,
+      ghost,
+      depth,
+      wire,
+      floor.material,
+      floor.geometry,
+    ])
       m.dispose();
     r.dispose();
     r.domElement.remove();

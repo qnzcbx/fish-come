@@ -1,3 +1,6 @@
+import { balance, restPalm, seatProgress } from "./support";
+import { coordinate } from "./motion";
+import { fingers } from "../../src/character-core/digits";
 import { type Character, type Side } from "../../src/character-core";
 import {
   V,
@@ -6,7 +9,6 @@ import {
   down,
   front,
   up,
-  hinge,
   axis,
   swing,
   step,
@@ -16,13 +18,19 @@ import { actions } from "../../src/lab/figure/session";
 
 export const modes = {
   ...actions,
+  twist: "定角翻掌与松拳",
+  pole: "固定手掌换肘平面",
+  sweep: "屈肘 145° 加旋转",
+  arc: "抬臂前伸与侧展",
+  settle: "站立至落座与起身",
+  extend: "坐姿伸腿与屈膝",
   lap: "双手搭膝",
   rod: "坐姿持竿",
   joint: "关节量角",
   cycle: "连续屈伸",
 };
 export const limits = {
-  elbow: ["屈肘", 0, 140],
+  elbow: ["屈肘", 0, 145],
   knee: ["屈膝", 0, 120],
   roll: ["旋前后", -90, 90],
   wrist: ["屈腕", -55, 55],
@@ -40,18 +48,23 @@ export const neutral = {
   turn: 0,
 };
 export const defaults = {
-  scheme: "AC",
+  scheme: "CD",
   height: 185,
-  mode: "next" as keyof typeof modes,
-  view: "left",
-  focus: "seat",
+  mode: "standPhone" as keyof typeof modes,
+  view: "incident",
+  focus: "torso",
   style: "clay",
-  side: "L" as Side,
+  side: "R" as Side,
   bone: "Elbow",
   helper: true,
   shape: true,
+  shoulder: true,
+  joint: true,
+  knee: true,
+  twist: true,
+  motion: false,
   ground: true,
-  t: 1.64,
+  t: 1.007,
   L: { ...neutral },
   R: { ...neutral },
   layout: "normal",
@@ -73,8 +86,10 @@ export function sync(src: Character, dst: Character) {
     const ref = src.meshes.find((x) => x.name === m.name)!;
     for (const [key, i] of Object.entries(m.morphTargetDictionary!))
       m.morphTargetInfluences[i] =
-        ref.morphTargetInfluences?.[ref.morphTargetDictionary?.[key] ?? -1] ??
-        0;
+        ref.morphTargetInfluences?.[
+          ref.morphTargetDictionary?.[key.replace(/^(Raise\d*)[LR]$/, "$1")] ??
+            -1
+        ] ?? 0;
   }
 }
 export function angle(a: Character, s: Side, knee = false) {
@@ -83,36 +98,161 @@ export function angle(a: Character, s: Side, knee = false) {
   ).map((n) => a.rig.pos(n + s));
   return b.clone().sub(a0).angleTo(c.sub(b)) / rad;
 }
+// 用实际弯曲平面平行传送前臂坐标系。手和表带仍由原接触解决定。
+function align(a: Character, s: Side, flex: number) {
+  const r = a.rig,
+    upper = "Upper" + s,
+    fore = "Fore" + s,
+    hand = "Hand" + s;
+  const u = r.pos(fore).sub(r.pos(upper)).normalize(),
+    v = r.pos(hand).sub(r.pos(fore)).normalize();
+  const map = swing(r.link(upper, fore), down);
+  const base = r.delta[upper].clone().multiply(map.clone().invert());
+  const local = v.clone().applyQuaternion(base.clone().invert());
+  const plane =
+    (Math.atan2(local.x, Math.max(0.07, local.z)) / rad) * step(flex, 5, 38);
+  base.multiply(axis(up, plane));
+  const rot = base.clone().multiply(map);
+  const transport = swing(u, v)
+    .multiply(base)
+    .multiply(swing(r.link(fore, hand), down));
+  const end = r.delta["Roll3" + s].clone();
+  const rel = transport.clone().invert().multiply(end);
+  const delta = 2 * Math.atan2(rel.y, rel.w);
+  const twist = Math.atan2(Math.sin(delta), Math.cos(delta)) / rad;
+  const spin = (k: number) => transport.clone().multiply(axis(up, twist * k));
+  const q = spin(0.09);
+  r.turn(upper, rot);
+  r.turn(fore, q);
+  r.bones["Elbow" + s].position.copy(r.local["Elbow" + s]);
+  r.turn("Elbow" + s, rot.clone().slerp(q, 0.5));
+  r.turn("Roll1" + s, spin(0.34));
+  r.turn("Roll2" + s, spin(0.67));
+  r.turn("Roll3" + s, end);
+  r.turn(hand, r.delta[hand]);
+  return twist * (s === "L" ? 1 : -1);
+}
+export const tests = ["joint", "cycle", "twist", "pole", "sweep", "arc"];
+function testAngles(o: State, s: Side) {
+  const base = o[s],
+    t = (o.t * Math.PI) / 3,
+    f = (1 - Math.cos(t)) / 2,
+    wave = Math.sin(t);
+  if (o.mode === "cycle")
+    return {
+      ...base,
+      elbow: base.elbow * f,
+      knee: base.knee * f,
+      open: base.open * f,
+      forward: base.forward * f,
+      roll: base.roll * f,
+    };
+  if (o.mode === "joint") return base;
+  if (o.side !== s) return { ...neutral, elbow: 11 };
+  switch (o.mode) {
+    case "twist":
+      return { ...base, roll: -81 + 162 * f, wrist: base.wrist + 5 * wave };
+    case "pole":
+      return { ...base, elbow: 90, forward: 19, open: 13 };
+    case "sweep":
+      return { ...base, elbow: 145 * f, roll: 73 * wave };
+    case "arc": {
+      // 手从身前抬起，经斜上方转到体侧后放回。最高点不让前举和外展简单相加。
+      const lateral = step(o.t, 1.5, 3.15);
+      return {
+        ...base,
+        elbow: 14 + 31 * f,
+        open: 8 + 112 * lateral * (1 - step(o.t, 3.2, 6)),
+        forward: 94 * step(o.t, 0.08, 1.7) * (1 - lateral),
+        turn: 23 * wave,
+        roll: -54 * wave,
+      };
+    }
+    default:
+      return base;
+  }
+}
 function manual(a: Character, s: Side, o: State) {
   const r = a.rig,
     d = s === "L" ? 1 : -1;
-  const { forward, turn, roll, wrist, open, elbow, knee } = o[s];
-  const f = o.mode === "cycle" ? 0.5 - 0.5 * Math.cos((o.t * Math.PI) / 3) : 1;
-  const ab = open * f,
-    fw = forward * f;
-  const clav = axis(front, d * (ab * 0.08 + step(ab, 85, 120) * 5)).multiply(
+  const {
+    forward: fw,
+    turn,
+    roll,
+    wrist,
+    open: ab,
+    elbow,
+    knee,
+  } = testAngles(o, s);
+  const clav = axis(front, d * (ab * 0.067 + step(ab, 85, 120) * 4)).multiply(
     axis(up, -d * fw * 0.1),
   );
   r.turn("Clav" + s, clav);
-  r.turn("Scapula" + s, clav);
-  const swingArm = axis(front, d * ab)
+  r.turn(
+    "Scapula" + s,
+    axis(
+      front,
+      d * (13 * step(ab, 11, 99) + 5 * step(ab, 72, 131) + fw * 0.061),
+    ).multiply(axis(up, -d * fw * 0.18)),
+  );
+  const basis = axis(front, d * ab)
     .multiply(axis(X, -fw))
-    .multiply(axis(down, d * turn))
+    .multiply(axis(down, d * turn));
+  const swingArm = basis
+    .clone()
     .multiply(swing(r.link("Upper" + s, "Fore" + s), down));
+  const fore = basis.multiply(axis(X, -elbow));
+  const twist = (k: number) => fore.clone().multiply(axis(down, d * roll * k));
+  const palm = twist(1).multiply(axis(front, -d * wrist));
+  const rolls = [1, 2, 3].map((j) => twist(j / 3));
+  if (o.mode === "pole" && o.side === s) {
+    // 以肩腕连线为轴旋转上、下臂，掌心及掌根位置始终不变。
+    const chord = r
+      .link("Upper" + s, "Fore" + s)
+      .applyQuaternion(swingArm)
+      .add(r.link("Fore" + s, "Hand" + s).applyQuaternion(fore))
+      .normalize();
+    const around = axis(chord, d * 33 * Math.sin((o.t * Math.PI) / 3));
+    swingArm.premultiply(around);
+    fore.premultiply(around);
+    for (let j = 0; j < 3; j++)
+      rolls[j].premultiply(around.clone().slerp(new Q(), (j + 1) / 3));
+  }
   r.turn("Upper" + s, swingArm);
-  const fore = axis(front, d * ab)
-    .multiply(axis(X, -fw))
-    .multiply(axis(down, d * turn))
-    .multiply(axis(X, -elbow * f));
   r.turn("Fore" + s, fore);
   r.turn("Elbow" + s, swingArm.clone().slerp(fore, 0.5));
-  const twist = (k: number) => fore.clone().multiply(axis(down, d * roll * k));
-  for (let j = 1; j <= 3; j++) r.turn("Roll" + j + s, twist(j / 3));
-  r.turn("Hand" + s, twist(1).multiply(axis(front, -d * wrist)));
-  const hip = axis(X, (-knee * f) / 2).multiply(
+  rolls.forEach((q, j) => r.turn("Roll" + (j + 1) + s, q));
+  r.turn("Hand" + s, palm);
+  if (o.mode === "twist" && o.side === s) {
+    // 翻掌先释放拇指，再松开尺侧指列，留一点末节屈曲。
+    const f = 0.5 - 0.5 * Math.cos((o.t * Math.PI) / 3);
+    const relax = (a: number, b: number, i: number) =>
+      a + (b - a) * step(f, 0.28 + i * 0.035, 0.72 + i * 0.045);
+    const t = step(f, 0.15, 0.62);
+    fingers(r, s, palm, 0, 1, {
+      thumb: [
+        24 - 18 * t,
+        17 - 11 * t,
+        30 - 18 * t,
+        0,
+        0,
+        34 - 24 * t,
+        0,
+        0,
+        27 - 21 * t,
+      ],
+      curl: [0, 1, 2, 3].map((i) => [
+        relax(64 + i * 3, 5 + i * 2, i),
+        relax(147 + i * 3, 13 + i * 3, i),
+        relax(206 + i * 2, 22 + i * 4, i),
+        (-4 + i * 2.9) * t,
+      ]),
+    });
+  }
+  const hip = axis(X, -knee / 2).multiply(
       swing(r.link("Thigh" + s, "Shin" + s), down),
     ),
-    shin = axis(X, (knee * f) / 2).multiply(
+    shin = axis(X, knee / 2).multiply(
       swing(r.link("Shin" + s, "Foot" + s), down),
     );
   r.turn("Thigh" + s, hip);
@@ -146,55 +286,129 @@ export function seat(a: Character, clay: boolean) {
   }
   return y - 0.45;
 }
+// 只复用同一实例上一帧的承重解。支撑骨、鞋型或坐姿形态任一变化即重测。
+const supportCache = new WeakMap<Character, { key: string; dy: number }>();
+function loadKey(a: Character, clay: boolean, load: number) {
+  const r = a.rig;
+  const values = [
+    +clay,
+    load,
+    ...r.pos("Hips").toArray(),
+    ...r.pos("Spine").toArray(),
+    ...["Hips", "ThighL", "ThighR", "ShinL", "ShinR", "KneeL", "KneeR"].flatMap(
+      (n) => r.delta[n].toArray(),
+    ),
+    ...(a.meshes.find((m) => m.name === (clay ? "TrainingShorts" : "Pants"))
+      ?.morphTargetInfluences ?? []),
+  ];
+  return values.map((v) => Math.round(v * 1000000)).join();
+}
+
 export function pose(
   a: Character,
   id: string,
   o: State,
   clay: boolean,
   seated: boolean,
+  clearance?: V,
 ) {
   const r = a.rig;
   r.begin();
-  const fk = o.mode === "joint" || o.mode === "cycle";
+  const fk = tests.includes(o.mode);
+  if (o.motion && !fk) coordinate(a, o, seated, clearance);
   // 白模改用裸足支撑。站姿整体下移，坐姿固定骨盆，只解算腿链。
   if (clay && o.ground && !seated && !fk)
     r.move("Hips", r.pos("Hips").addScaledVector(up, -0.022));
-  const adjust = seated && id === "C" && o.shape;
-  const feet = [r.pos("FootL"), r.pos("FootR")];
-  if (adjust) {
-    a.root.updateMatrixWorld(true);
-    const dy = Math.max(-0.019, Math.min(0.007, -seat(a, clay) - 0.001));
+  const progress = seatProgress(o, seated);
+  const adjust = seated && id !== "A" && o.shape && o.knee;
+  const fitted = adjust && id === "D";
+  const feet = { L: r.pos("FootL"), R: r.pos("FootR") };
+  const turns = { L: r.delta.FootL.clone(), R: r.delta.FootR.clone() };
+  if (o.mode === "settle" && clay && o.ground)
+    r.move(
+      "Hips",
+      r.pos("Hips").addScaledVector(up, -0.022 * (1 - progress.amount)),
+    );
+  const solveLegs = () => {
+    for (const s of ["L", "R"] as const) {
+      const foot = feet[s].clone();
+      if (clay && o.ground) foot.y = r.rest["Foot" + s].y + 0.00027;
+      r.turn("Foot" + s, turns[s]);
+      balance(
+        a,
+        s,
+        o,
+        progress,
+        foot,
+        r.pos("Thigh" + s),
+        r.link("Thigh" + s, "Shin" + s),
+        r.link("Shin" + s, "Foot" + s),
+        fitted,
+      );
+    }
+  };
+  // 先按支撑面安排骨盆倾角与双脚，再取衣片最低点校准高度。胸椎及道具保留原来的世界坐标。
+  if (fitted) {
     const spine = r.pos("Spine");
-    r.move("Hips", r.pos("Hips").addScaledVector(up, dy));
+    r.turn("Hips", axis(X, -3.25 * progress.load).multiply(r.delta.Hips));
+    r.turn("Spine", r.delta.Spine.clone());
     r.move("Spine", spine);
+    if (progress.load > 0) solveLegs();
   }
+  if (adjust && progress.load > 0) {
+    const spine = r.pos("Spine"),
+      hips = r.pos("Hips");
+    const settle = (dy: number) => {
+      r.move("Hips", hips.clone().addScaledVector(up, dy));
+      r.move("Spine", spine);
+      solveLegs();
+    };
+    const key = fitted ? loadKey(a, clay, progress.load) : "";
+    const last = supportCache.get(a);
+    if (fitted && key === last?.key) settle(last.dy);
+    else {
+      a.root.updateMatrixWorld(true);
+      const from = seat(a, clay);
+      const clamp = (dy: number) => Math.max(-0.019, Math.min(0.007, dy));
+      let dy = clamp(-from - (fitted ? 0.00045 : 0.001)) * progress.load;
+      settle(dy);
+      if (fitted) {
+        // 固定脚底之后，骨盆每下降一毫米，混合蒙皮的裤片并不会等量下降。
+        // 用两次实际测量的高度求斜率，沿原支撑方向修正剩余间隙。
+        if (Number.isFinite(from) && Math.abs(dy) > 0.0003) {
+          a.root.updateMatrixWorld(true);
+          const to = seat(a, clay);
+          const slope = (to - from) / dy;
+          if (Number.isFinite(to) && slope > 0.45 && slope < 1.5) {
+            dy = clamp(dy - ((to + 0.00025) * progress.load) / slope);
+            settle(dy);
+          }
+        }
+        supportCache.set(a, { key, dy });
+      }
+    }
+  } else if ((clay && o.ground && seated) || adjust || o.mode === "extend")
+    solveLegs();
   for (const s of ["L", "R"] as const) {
     if (fk) manual(a, s, o);
-    if ((clay && o.ground && seated) || adjust) {
-      const start = r.pos("Thigh" + s),
-        foot = feet[s === "L" ? 0 : 1],
-        b = r.link("Thigh" + s, "Shin" + s),
-        c = r.link("Shin" + s, "Foot" + s);
-      if (clay && o.ground) foot.y = r.rest["Foot" + s].y + 0.00027;
-      const mid = hinge(
-        start,
-        foot,
-        b.length(),
-        c.length(),
-        r.pos("Shin" + s).sub(start),
-      );
-      const qa = swing(b, mid.clone().sub(start)),
-        qb = swing(c, foot.clone().sub(mid));
-      r.turn("Thigh" + s, qa);
-      r.turn("Shin" + s, qb);
-      r.turn("Knee" + s, qa.clone().slerp(qb, 0.5));
-      r.turn("Foot" + s, r.delta["Foot" + s].clone());
+    if (fitted) {
+      const k = angle(a, s, true),
+        deep = step(k, 90, 135);
+      for (const mesh of a.meshes) {
+        const keys = mesh.morphTargetDictionary;
+        if (!keys || keys["Knee90" + s] == null) continue;
+        mesh.morphTargetInfluences![keys["Knee90" + s]] =
+          step(k, 25, 90) - deep;
+        mesh.morphTargetInfluences![keys["Knee135" + s]] = deep;
+      }
+      restPalm(a, s, o, clay, progress);
     }
     const el = "Elbow" + s,
       fore = "Fore" + s,
       upper = "Upper" + s;
     const flex = angle(a, s),
       knee = angle(a, s, true);
+    let spin = 0;
     if (!o.helper) {
       for (const [name, target] of [
         [el, fore],
@@ -204,7 +418,9 @@ export function pose(
         r.bones[name].position.copy(r.local[name]);
         r.turn(name, r.delta[target]);
       }
-    } else if (id !== "A") {
+    } else if (id === "D" && o.twist) {
+      spin = align(a, s, flex);
+    } else if (id === "C") {
       // 把辅助骨的平移按实际弯曲平面分配，避免沿用某个道具的固定肘窝偏移。
       const pivot = r.pos(fore),
         u = pivot.clone().sub(r.pos(upper)).normalize(),
@@ -246,27 +462,64 @@ export function pose(
             (id === "A" ? 1 : 0.76),
         );
       }
-      if (fk) {
-        const ab =
-          Math.min(o.L.open, o.R.open) *
-          (o.mode === "cycle" ? 0.5 - 0.5 * Math.cos((o.t * Math.PI) / 3) : 1);
-        set("Raise45", step(ab, 9, 45) - step(ab, 45, 90));
-        set("Raise", step(ab, 45, 90) - step(ab, 90, 120));
-        set("Raise120", step(ab, 90, 120));
+      if (fk || !o.shoulder) {
+        const { open, forward, turn } = testAngles(o, s);
+        const ab = !o.shoulder
+          ? 0
+          : id === "D"
+            ? open
+            : Math.min(testAngles(o, "L").open, testAngles(o, "R").open);
+        const side = id === "D" ? s : "";
+        set("Raise45" + side, step(ab, 9, 45) - step(ab, 45, 90));
         set(
-          "Reach" + s,
-          step(o[s].forward, 15, 85) *
-            (o.mode === "cycle"
-              ? 0.5 - 0.5 * Math.cos((o.t * Math.PI) / 3)
-              : 1),
+          "Raise" + side,
+          (step(ab, 45, 90) - step(ab, 90, 120)) * (id === "D" ? 0.91 : 1),
+        );
+        // 旧双侧样本含固定外旋。复合姿态偏离该方向时降低其贡献，避免锁骨外侧向内折叠。
+        const gain = m.name.startsWith("Shirt")
+          ? 0.72
+          : 0.52 - 0.14 * step(turn, -12, 36) - 0.07 * step(forward, 15, 72);
+        set("Raise120" + side, step(ab, 90, 120) * (id === "D" ? gain : 1));
+        set("Reach" + s, o.shoulder ? step(forward, 15, 85) : 0);
+        if (id === "D")
+          for (const key of ["Raise", "Raise45", "Raise120"]) set(key, 0);
+      }
+      if (!fk && id === "D" && o.shoulder && d["Raise120" + s] != null) {
+        w[d["Raise120" + s]] *= m.name.startsWith("Shirt") ? 0.76 : 0.64;
+      }
+      if (id === "D" && d["Deep" + s] != null) {
+        const high = step(flex, 90, 135);
+        set("Bend" + s, step(flex, 28, 90) - high);
+        set("Deep" + s, high);
+      }
+      if (!o.joint)
+        for (const n of ["Bend" + s, "Deep" + s, "Radial" + s, "Flex", "Check"])
+          set(n, 0);
+      if (id === "D") {
+        const rel = r.delta["Roll3" + s].angleTo(r.delta["Hand" + s]) / rad;
+        set(
+          "Spin" + s,
+          o.twist
+            ? Math.sin(spin * rad) *
+                (0.52 + 0.39 * step(flex, 12, 95) + 0.09 * step(rel, 5, 40))
+            : 0,
         );
       }
       for (const [name, x] of [
         ["Elbow", flex],
         ["Knee", knee],
       ] as const) {
-        const deep = step(x, 90, 135);
-        set(name + "90" + s, step(x, name === "Knee" ? 25 : 32, 90) - deep);
+        const enabled = name === "Knee" ? o.knee : o.joint;
+        const gain = !enabled
+          ? 0
+          : name === "Elbow" && id === "D"
+            ? 1 - 0.07 * step(Math.abs(spin), 30, 108)
+            : 1;
+        const deep = gain * step(x, 90, 135);
+        set(
+          name + "90" + s,
+          gain * step(x, name === "Knee" ? 25 : 32, 90) - deep,
+        );
         set(name + "135" + s, deep);
       }
     }

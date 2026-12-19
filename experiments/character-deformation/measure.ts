@@ -1,3 +1,5 @@
+import { width, height as phoneHeight, face } from "../../src/phone/model";
+import { seconds } from "../../src/characters/game/timing";
 import * as T from "three";
 import { type Character } from "../../src/character-core";
 import { V, axis, X, Q } from "../../src/character-core/rig";
@@ -51,7 +53,7 @@ function agreement(a: Character, id: string, ref: number[][][]) {
     b.scale.setScalar(1);
     rig.turn(name, new Q());
   }
-  const base = new Map<string, V>();
+  const base = new Map<string, [V, V]>();
   const hash = (p: V) =>
     p
       .toArray()
@@ -79,23 +81,33 @@ function agreement(a: Character, id: string, ref: number[][][]) {
         "Biceps",
         "Legs",
         "Shorts",
+        "TrainingShorts",
         "Feet",
         "Neckline",
       ].includes(m.name)
     )
       continue;
     for (const [k, i] of Object.entries(m.morphTargetDictionary ?? {}))
-      m.morphTargetInfluences![i] = +(id === "C" && k.includes("90"));
+      m.morphTargetInfluences![i] = +(id !== "A" && k.includes("90"));
     const q = m.geometry.attributes.position;
     for (let i = 0; i < q.count; i++) {
       p.fromBufferAttribute(q, i);
-      base.set(hash(p), m.getVertexPosition(i, new V()));
+      base.set(hash(p), [p.clone(), m.getVertexPosition(i, new V())]);
     }
   }
   const errors = ref[0]
     .flatMap((xyz, i) => {
-      const pt = base.get(hash(new V(...xyz)));
-      return pt ? [1000 * pt.distanceTo(new V(...ref[1][i]))] : [];
+      // 参考坐标保留七位小数。跨量化边界时查相邻桶，仍按原坐标逐点验证。
+      const target = new V(...xyz);
+      const [a, b, c] = xyz.map((x) => Math.round(x * 1e5));
+      for (const u of [0, 1, -1])
+        for (const v of [0, 1, -1])
+          for (const w of [0, 1, -1]) {
+            const pair = base.get([a + u, b + v, c + w].join());
+            if (pair && pair[0].distanceTo(target) < 1e-6)
+              return [1000 * pair[1].distanceTo(new V(...ref[1][i]))];
+          }
+      return [];
     })
     .sort((a, b) => a - b);
   return {
@@ -186,7 +198,7 @@ export async function measure(lab: Studio) {
     switches: [],
   };
   const run = async (p: Partial<State>) => {
-    await lab.update({ ...defaults, ...p });
+    await lab.update({ ...defaults, view: "left", focus: "seat", ...p });
   };
   const quant = (xs: number[]) => {
     xs.sort((a, b) => a - b);
@@ -201,7 +213,7 @@ export async function measure(lab: Studio) {
     const base = {
       height,
       mode: "joint" as const,
-      scheme: "ABC",
+      scheme: "ACD",
       focus: "Fore",
     };
     await run(base);
@@ -212,7 +224,7 @@ export async function measure(lab: Studio) {
         angles: {},
         support: {},
       };
-    for (const deg of [0, 30, 60, 90, 120, 140]) {
+    for (const deg of [0, 30, 45, 60, 90, 120, 135, 145]) {
       const L = { ...neutral, elbow: deg, knee: Math.min(deg, 120) };
       await run({ ...base, L, R: L });
       for (const [id, a] of lab.models)
@@ -225,7 +237,7 @@ export async function measure(lab: Studio) {
     }
     for (const mode of ["idle", "relax", "next"] as const)
       for (const style of ["clay", "cloth"]) {
-        await run({ height, mode, style, scheme: "ABC" });
+        await run({ height, mode, style, scheme: "ACD" });
         for (const [id, a] of lab.models)
           records[id].support[mode + style] = support(a, mode !== "idle");
       }
@@ -233,66 +245,161 @@ export async function measure(lab: Studio) {
   out.ablation = {};
   for (const helper of [true, false])
     for (const shape of [true, false]) {
-      await run({ mode: "joint", scheme: "ABC", helper, shape, t: 0 });
+      await run({ mode: "joint", scheme: "ACD", helper, shape, t: 0 });
       out.ablation["helper=" + helper + " shape=" + shape] = Object.fromEntries(
         [...lab.models].map(([id, a]) => [id, section(a, false)]),
       );
     }
-  for (const id of "ABC") {
+  for (const id of "ACD") {
     const row = out.models[185][id];
     for (const style of ["clay", "cloth"]) {
       await run({ scheme: id, mode: "relax", style, t: 0 });
       const a = lab.models.get(id)!;
-      const data = (row[style] = {
-        calls: lab.r.info.render.calls,
-        triangles: lab.r.info.render.triangles,
-        memory: { ...lab.r.info.memory },
-        cpu: null as any,
-        gpu: null as any,
-        submitWait: null as any,
-      });
-      const cpu: number[] = [],
-        gpu: number[] = [],
-        wait: number[] = [];
-      for (let i = 0; i < 12; i++) {
-        const begin = performance.now();
-        for (let j = 0; j < 10; j++) {
-          a.sample({ clip: "relax" }, (i * 10 + j) / 60);
-          pose(a, id, lab.state, style === "clay", true);
+      let masked: Uint8Array | undefined;
+      const bench = async (test: string) => {
+        const data = (row[test] = {
+          calls: lab.r.info.render.calls,
+          triangles: lab.r.info.render.triangles,
+          memory: { ...lab.r.info.memory },
+          cpu: null as any,
+          gpu: null as any,
+          submitWait: null as any,
+        });
+        const cpu: number[] = [],
+          gpu: number[] = [],
+          wait: number[] = [];
+        if (test === style) {
+          for (let i = 0; i < 12; i++) {
+            const begin = performance.now();
+            for (let j = 0; j < 10; j++) {
+              a.sample({ clip: "relax" }, (i * 10 + j) / 60);
+              pose(a, id, lab.state, style === "clay", true);
+            }
+            if (i > 1) cpu.push((performance.now() - begin) / 10);
+          }
+          data.cpu = quant(cpu);
+          lab.draw();
         }
-        if (i > 1) cpu.push((performance.now() - begin) / 10);
-      }
-      data.cpu = quant(cpu);
-      lab.draw();
-      const pixel = new Uint8Array(4);
-      for (let i = 0; i < 22; i++) {
-        await raf();
-        const query = ext ? gl.createQuery() : null;
-        if (query) gl.beginQuery(ext.TIME_ELAPSED_EXT, query);
-        const begin = performance.now();
-        lab.r.render(lab.scene, lab.cam);
-        if (query) gl.endQuery(ext.TIME_ELAPSED_EXT);
-        gl.readPixels(1, 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
-        if (i > 3) wait.push(performance.now() - begin);
-        if (query) {
-          for (
-            let j = 0;
-            j < 6 && !gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE);
-            j++
-          )
-            await raf();
-          if (
-            i > 3 &&
-            gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE) &&
-            !gl.getParameter(ext.GPU_DISJOINT_EXT)
-          )
-            gpu.push(gl.getQueryParameter(query, gl.QUERY_RESULT) / 1e6);
-          gl.deleteQuery(query);
+        const pixel = new Uint8Array(4);
+        for (let i = 0; i < 22; i++) {
+          await raf();
+          lab.r.info.reset();
+          const query = ext ? gl.createQuery() : null;
+          if (query) gl.beginQuery(ext.TIME_ELAPSED_EXT, query);
+          const begin = performance.now();
+          lab.r.render(lab.scene, lab.cam);
+          if (query) gl.endQuery(ext.TIME_ELAPSED_EXT);
+          gl.readPixels(1, 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+          if (i > 3) wait.push(performance.now() - begin);
+          if (query) {
+            for (
+              let j = 0;
+              j < 6 && !gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE);
+              j++
+            )
+              await raf();
+            if (
+              i > 3 &&
+              gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE) &&
+              !gl.getParameter(ext.GPU_DISJOINT_EXT)
+            )
+              gpu.push(gl.getQueryParameter(query, gl.QUERY_RESULT) / 1e6);
+            gl.deleteQuery(query);
+          }
         }
+        data.calls = lab.r.info.render.calls;
+        data.triangles = lab.r.info.render.triangles;
+        if (id === "D" && (test === "clay" || test === "dense")) {
+          const bytes = new Uint8Array(
+            gl.drawingBufferWidth * gl.drawingBufferHeight * 4,
+          );
+          gl.readPixels(
+            0,
+            0,
+            gl.drawingBufferWidth,
+            gl.drawingBufferHeight,
+            gl.RGBA,
+            gl.UNSIGNED_BYTE,
+            bytes,
+          );
+          if (masked) {
+            let peak = 0,
+              changed = 0,
+              sum = 0;
+            for (let i = 0; i < bytes.length; i++) {
+              const d = Math.abs(bytes[i] - masked[i]);
+              if (d > 0) changed++;
+              peak = Math.max(peak, d);
+              sum += d;
+            }
+            row.maskDiff = { peak, changed, mean: sum / bytes.length };
+          } else masked = bytes;
+        }
+        data.gpu = quant(gpu);
+        data.submitWait = quant(wait);
+      };
+      await bench(style);
+      if (id === "D" && style === "clay") {
+        // 只替换白模材质，保留同一网格、激活键、形态纹理及相机，测量跳过空通道的收益。
+        const simple = new T.MeshStandardMaterial({ color: 0xe5daca });
+        const saved = a.meshes.map((m) => m.material);
+        for (const m of a.meshes)
+          if (m.visible && m.name !== "TrainingShorts") m.material = simple;
+        await bench("dense");
+        a.meshes.forEach((m, i) => {
+          m.material = saved[i];
+        });
+        simple.dispose();
       }
-      data.gpu = quant(gpu);
-      data.submitWait = quant(wait);
+      if (style === "clay") {
+        // 零权重保留形态纹理和着色器分支。移除输入时更换几何体，保证程序重新编译。
+        const active = a.meshes.filter(
+          (m) => m.visible && m.morphTargetInfluences?.length,
+        );
+        for (const m of active) m.morphTargetInfluences!.fill(0);
+        await bench("zero");
+        const originals = active.map((m) => m.geometry);
+        for (const m of active) {
+          const bare = new T.BufferGeometry();
+          bare.index = m.geometry.index;
+          bare.attributes = m.geometry.attributes;
+          bare.boundingSphere = m.geometry.boundingSphere;
+          m.geometry = bare;
+        }
+        await bench("plain");
+        active.forEach((m, i) => {
+          m.geometry.dispose();
+          m.geometry = originals[i];
+        });
+      }
     }
+  }
+  // 动作实验计入原采样、同步和二次解算，不含绘制与资产装配。
+  out.coordination = {};
+  for (const mode of ["seatWatch", "standPhone", "next"] as const) {
+    await run({ mode, scheme: "D", style: "cloth", motion: true });
+    const result: Record<string, number[]> = {};
+    for (const motion of [false, true]) {
+      const times = [];
+      for (let i = 0; i < 14; i++) {
+        const start = performance.now();
+        for (let j = 0; j < 6; j++) {
+          const t = ((i * 6 + j) * lab.run.duration) / 84;
+          lab.state.t = t;
+          lab.sample(motion);
+          pose(
+            lab.models.get("D")!,
+            "D",
+            { ...lab.state, motion },
+            false,
+            lab.run.walk.seated,
+          );
+        }
+        if (i >= 2) times.push((performance.now() - start) / 6);
+      }
+      result[motion ? "improved" : "original"] = quant(times);
+    }
+    out.coordination[mode] = result;
   }
   for (const mode of [
     "idle",
@@ -306,7 +413,7 @@ export async function measure(lab: Studio) {
     "idle",
   ] as const) {
     const start = performance.now();
-    await run({ mode, scheme: "C", t: 1 });
+    await run({ mode, scheme: "D", t: 1 });
     out.switches.push({
       mode,
       ms: performance.now() - start,
@@ -319,17 +426,40 @@ export async function measure(lab: Studio) {
   return out;
 }
 // 每个时刻真正绘制三套网格。采样关节与肘膝邻域的蒙皮点，记录最大相邻位移。
-export async function sweep(lab: Studio, mode: State["mode"]) {
-  const L = { ...neutral, elbow: 140, knee: 120, roll: 80, wrist: 33 },
+export async function sweep(
+  lab: Studio,
+  mode: State["mode"],
+  side: State["side"] = "R",
+  motion = true,
+) {
+  const L = { ...neutral, elbow: 145, knee: 120, roll: 80, wrist: 33 },
     R = { ...L, roll: -80, wrist: -33 };
-  await lab.update({ ...defaults, mode, t: 0, L, R, scheme: "ABC" });
+  await lab.update({
+    ...defaults,
+    mode,
+    side,
+    motion,
+    t: 0,
+    view: "angle",
+    L: mode === "cycle" ? L : { ...neutral },
+    R: mode === "cycle" ? R : { ...neutral },
+    scheme: "ACD",
+  });
   const n = Math.ceil(lab.run.duration * 30),
     rows: any = {},
     prev = new Map<string, V[]>();
   const returnPath: number[][] = [];
   const spots = new Map<Character, [T.SkinnedMesh, number][]>();
   for (const [id, a] of lab.models) {
-    rows[id] = { maxStep: 0, skinStep: 0, at: 0 };
+    rows[id] = {
+      maxStep: 0,
+      skinStep: 0,
+      at: 0,
+      maxRollStep: 0,
+      lengthError: 0,
+      stillArm: 0,
+      holdError: 0,
+    };
     const pts: [T.SkinnedMesh, number][] = [];
     for (const m of a.meshes) {
       if (!/^(Biceps|Arms|Legs|Shirt|Pants)$/.test(m.name)) continue;
@@ -346,11 +476,13 @@ export async function sweep(lab: Studio, mode: State["mode"]) {
     }
     spots.set(a, pts);
   }
+  const rotations = new Map<string, Q>(),
+    start = new Map<string, V>();
   for (let i = 0; i <= n; i++) {
     lab.state.t = (i * lab.run.duration) / n;
     lab.draw();
     for (const [id, a] of lab.models) {
-      if (mode === "standPhone" && id === "C" && lab.state.t > 1.8)
+      if (mode === "standPhone" && id === "D" && lab.state.t > 1.8)
         returnPath.push([lab.state.t, ...a.rig.pos("HandR").toArray()]);
       const q = [
         "UpperL",
@@ -363,6 +495,51 @@ export async function sweep(lab: Studio, mode: State["mode"]) {
         "FootL",
         "FootR",
       ].map((k) => a.rig.pos(k));
+      const r = a.rig,
+        row = rows[id];
+      for (const s of ["L", "R"]) {
+        for (const [l, u] of [
+          ["Upper", "Fore"],
+          ["Fore", "Hand"],
+          ["Thigh", "Shin"],
+          ["Shin", "Foot"],
+        ]) {
+          const actual = r.pos(l + s).distanceTo(r.pos(u + s));
+          row.lengthError = Math.max(
+            row.lengthError,
+            Math.abs(actual - r.link(l + s, u + s).length()) * 1000,
+          );
+        }
+        for (const bone of [
+          "Upper",
+          "Fore",
+          "Elbow",
+          "Roll1",
+          "Roll2",
+          "Roll3",
+          "Hand",
+        ]) {
+          const key = id + bone + s,
+            q = r.delta[bone + s],
+            before = rotations.get(key);
+          if (before)
+            row.maxRollStep = Math.max(
+              row.maxRollStep,
+              (q.angleTo(before) * 180) / Math.PI,
+            );
+          rotations.set(key, q.clone());
+        }
+        for (const bone of ["Hand", "Fore", "Upper"]) {
+          const p = r.pos(bone + s),
+            key = id + bone + s;
+          if (!i) start.set(key, p);
+          const drift = p.distanceTo(start.get(key)!) * 1000;
+          if (["arc", "pole", "twist", "sweep"].includes(mode) && s !== side)
+            row.stillArm = Math.max(row.stillArm, drift);
+          if (mode === "pole" && s === side && bone === "Hand")
+            row.holdError = Math.max(row.holdError, drift);
+        }
+      }
       const pts = spots
         .get(a)!
         .map(([m, k]) => m.getVertexPosition(k, new V()));
@@ -382,5 +559,174 @@ export async function sweep(lab: Studio, mode: State["mode"]) {
     }
     if (i % 8 === 0) await raf();
   }
+  for (const row of Object.values(rows) as Record<string, number>[]) {
+    for (const [k, v] of Object.entries(row)) row[k] = +v.toFixed(5);
+    if (
+      row.lengthError > 0.05 ||
+      row.holdError > 0.05 ||
+      row.stillArm > 0.05 ||
+      row.maxRollStep > 55
+    )
+      throw Error(mode + " 关节跳变或接触偏移 " + JSON.stringify(row));
+  }
   return { frames: n + 1, rows, returnPath };
+}
+
+// 在导出的 D 上按绑定坐标查找原食指接触点，不能沿用重布线前的顶点序号。
+// 只绘制 D，A 保留控制器的原始解，供托书、握竿、腕表及手机的接触姿态比对。
+export async function contacts(lab: Studio) {
+  const results: Record<string, Record<string, number>> = {};
+  for (const height of [185, 180]) {
+    for (const mode of [
+      "seatTap",
+      "standTap",
+      "seatWatch",
+      "standWatch",
+      "next",
+      "prev",
+      "rod",
+    ] as const) {
+      const touch = mode.endsWith("Tap"),
+        watch = mode.endsWith("Watch");
+      const side = watch ? "L" : "R";
+      await lab.update({
+        ...defaults,
+        mode,
+        height,
+        side,
+        scheme: "D",
+        motion: true,
+        style: "cloth",
+        t: 0,
+      });
+      const { a, A, device } = lab.run;
+      const d = lab.models.get("D")!;
+      const arms = (m: Character) => m.meshes.find((q) => q.name === "Arms")!;
+      const source = arms(a),
+        skin = arms(d);
+      let idx = -1;
+      if (touch) {
+        const bind = new V().fromBufferAttribute(
+          source.geometry.attributes.position,
+          A.phone!.pad,
+        );
+        const positions = skin.geometry.attributes.position;
+        for (let i = 0; i < positions.count; i++) {
+          if (
+            new V().fromBufferAttribute(positions, i).distanceTo(bind) < 1e-6
+          ) {
+            idx = i;
+            break;
+          }
+        }
+        if (idx < 0) throw Error("无法定位指腹");
+      }
+      const fingertips: number[] = [];
+      if (touch) {
+        const attrs = skin.geometry.attributes;
+        const tip = skin.skeleton.bones.indexOf(d.bones.D23L);
+        for (let i = 0; i < attrs.position.count; i++)
+          if (attrs.skinIndex.getX(i) === tip) fingertips.push(i);
+      }
+      const begin = touch
+        ? seconds.phone
+        : watch
+          ? seconds.watch
+          : mode === "rod"
+            ? 0
+            : seconds.approach;
+      const duration = touch
+        ? 0.85 + seconds.tap
+        : watch
+          ? 0.85
+          : mode === "rod"
+            ? 0
+            : seconds.turn;
+      const n = Math.max(1, Math.ceil(30 * duration));
+      let delta = 0,
+        angle = 0,
+        contact = 0,
+        minScreen = Infinity,
+        nearest = Infinity,
+        maxStep = 0;
+      let prev: V | undefined;
+      const center = seconds.phone + 0.31 + seconds.tap / 2;
+      const times = Array.from(
+        { length: n + 1 },
+        (_, i) => begin + (duration * i) / n,
+      );
+      if (touch) times.push(center);
+      for (const t of times.sort((a, b) => a - b)) {
+        lab.state.t = t;
+        lab.draw();
+        for (const s of watch || touch || mode === "rod"
+          ? [side]
+          : ["L", "R"]) {
+          const bone = "Hand" + s;
+          delta = Math.max(
+            delta,
+            d.rig.pos(bone).distanceTo(a.rig.pos(bone)) * 1000,
+          );
+          angle = Math.max(
+            angle,
+            (d.rig.delta[bone].angleTo(a.rig.delta[bone]) * 180) / Math.PI,
+          );
+        }
+        if (touch) {
+          const hand = d.rig.pos("HandL");
+          if (prev) maxStep = Math.max(maxStep, 1000 * prev.distanceTo(hand));
+          prev = hand;
+          const pad = skin
+            .getVertexPosition(idx, new V())
+            .applyMatrix4(skin.matrixWorld);
+          const local = device!.root.worldToLocal(pad);
+          if (
+            Math.abs(local.x) < width / 2 &&
+            Math.abs(local.y) < phoneHeight / 2
+          )
+            minScreen = Math.min(minScreen, local.z - face);
+          if (
+            Math.abs(local.x) < width / 2 + 42 &&
+            Math.abs(local.y) < phoneHeight / 2 + 42
+          ) {
+            const m = device!.root.matrixWorld
+              .clone()
+              .invert()
+              .multiply(skin.matrixWorld);
+            const point = new V();
+            for (const i of fingertips) {
+              skin.getVertexPosition(i, point).applyMatrix4(m);
+              if (
+                Math.abs(point.x) < width / 2 &&
+                Math.abs(point.y) < phoneHeight / 2
+              )
+                nearest = Math.min(nearest, point.z - face);
+            }
+          }
+          if (t === center)
+            contact = local.distanceTo(
+              A.phone!.target.clone().multiplyScalar(1000),
+            );
+        }
+      }
+      const row = {
+        frames: times.length,
+        wristMM: delta,
+        rotationDeg: angle,
+        ...(touch
+          ? {
+              padMM: contact,
+              minPadZMM: minScreen,
+              minTipZMM: nearest,
+              maxStepMM: maxStep,
+            }
+          : {}),
+      };
+      results[height + "-" + mode] = Object.fromEntries(
+        Object.entries(row).map(([k, x]) => [k, +x.toFixed(5)]),
+      );
+      await raf();
+    }
+  }
+  return results;
 }

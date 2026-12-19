@@ -1,6 +1,6 @@
 # 《鱼来》资产来源与许可
 
-以下植被部分覆盖 01-A-R1 树木、01-A-R2 植被和 01-B 自然地表。正式场景的植被只加载 `public/assets/vegetation/`，实验入口另读 `experiments/assets/`。原有工程自制的 surfaces 仍保留。清单中的 CC0 条目可用于商业游戏、修改与随包再分发，保留来源便于核验。授权只针对相应资产，不涵盖网站、标志或其他用户作品。详见 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)、[Poly Haven 许可](https://polyhaven.com/license) 和 [ambientCG 许可](https://docs.ambientcg.com/license/)。
+以下植被部分覆盖 01-A-R1 树木、01-A-R2 植被和 01-B 自然地表。正式场景的植被只加载 `public/assets/vegetation/`，树木实验页只展示程序树与花瓶。原有工程自制的 surfaces 仍保留。清单中的 CC0 条目可用于商业游戏、修改与随包再分发，保留来源便于核验。授权只针对相应资产，不涵盖网站、标志或其他用户作品。详见 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)、[Poly Haven 许可](https://polyhaven.com/license) 和 [ambientCG 许可](https://docs.ambientcg.com/license/)。
 
 ## 生产资产
 
@@ -26,7 +26,7 @@
 
 ## 标本原件与历史候选
 
-下表各模型按来源页标注的 CC0 使用。GLB 原件仅改文件名，试摆调整在内存中进行。Poly Haven 的 glTF 目录保留 bin、textures 和原始节点，只统一入口名称。实验相机自动适配展示大小，原尺寸、顶点、索引、材质及贴图规格以 [本轮实测清单](artifacts/01-A-R2/lab/assets.json)及 [R1 历史清单](artifacts/01-A-R1/lab/assets.json) 为准。实际尺度采用原文件坐标，Mint 的统一尺寸不能视为植物真实米数。
+下表记录原始实验与许可，已退出树木页的项目只供核查历史来源。各模型按来源页标注的 CC0 使用。GLB 原件仅改文件名，试摆调整在内存中进行。Poly Haven 的 glTF 目录保留 bin、textures 和原始节点，只统一入口名称。实验相机自动适配展示大小，原尺寸、顶点、索引、材质及贴图规格以 [本轮实测清单](artifacts/01-A-R2/lab/assets.json)及 [R1 历史清单](artifacts/01-A-R1/lab/assets.json) 为准。实际尺度采用原文件坐标，Mint 的统一尺寸不能视为植物真实米数。
 
 |文件或目录|来源|选择结果|
 |---|---|---|
@@ -43,13 +43,13 @@
 |wildflower-patch.glb|[tevy 野花](https://tevy.dev/models/wildflower-patch) · v1 LOD0|长茎雏菊可作为窗台候选，带杂草的整片模型不进花瓶。|
 |potted-aspidistra.glb|[tevy 一叶兰](https://tevy.dev/models/potted-aspidistra) · v1 LOD0|保留盆和叶片原模型，未移动室内道具。|
 
-tevy 文件来自各来源页后缀 `/v1/lod0.glb`。实验页通过 Three.js 自带的 MeshoptDecoder 和 KTX2Loader 读取压缩网格和 Basis 纹理，解码器留在开发依赖中。仅调查的 [林地土壤](https://polyhaven.com/a/forest_ground_04)、[苔石](https://polyhaven.com/a/mossy_rock) 可作后续地表混合材质。[Sketchfab 的睡莲扫描](https://sketchfab.com/3d-models/cc0-water-lily-nymphaea-cv-e7830f486a0248b6b894f3e7a63b8c16) 来自 ffish.asia / floraZia.com。[模型元数据](https://api.sketchfab.com/v3/models/e7830f486a0248b6b894f3e7a63b8c16) 标注 CC0、1,151,811 顶点、1,892,877 面，未引入原模。其他站内模型须逐项核查授权。
+tevy 文件来自各来源页后缀 `/v1/lod0.glb`。离线池塘烘焙通过 Three.js 自带的 MeshoptDecoder 和 KTX2Loader 读取压缩网格和 Basis 纹理，解码器留在开发依赖中。仅调查的 [林地土壤](https://polyhaven.com/a/forest_ground_04)、[苔石](https://polyhaven.com/a/mossy_rock) 可作后续地表混合材质。[Sketchfab 的睡莲扫描](https://sketchfab.com/3d-models/cc0-water-lily-nymphaea-cv-e7830f486a0248b6b894f3e7a63b8c16) 来自 ffish.asia / floraZia.com。[模型元数据](https://api.sketchfab.com/v3/models/e7830f486a0248b6b894f3e7a63b8c16) 标注 CC0、1,151,811 顶点、1,892,877 面，未引入原模。其他站内模型须逐项核查授权。
 
-[本地实验文件清单](scripts/specimens.json) 保存现役标本文件的下载地址与 SHA-256。本机历史原件保留在 `experiments/archive/01-A-R1/`，原始清单可查 Git 版本 `b52456a`。执行 `python scripts/specimens.py` 只恢复缺失项，现有文件仅校验。
+[离线烘焙原料清单](scripts/specimens.json) 保存下载地址与 SHA-256。历史清单可查 Git 版本 `b52456a` 和 `feb35d1`。本地原料已清理，重烘焙时按需下载到 `.cache/vegetation/pond/`。执行 `python scripts/specimens.py` 只恢复缺失项，现有文件仅校验。
 
 ## 01-B 屋外落叶
 
-[ambientCG Scattered Leaves 003](https://ambientcg.com/view?id=ScatteredLeaves003)、[006](https://ambientcg.com/view?id=ScatteredLeaves006)、[009](https://ambientcg.com/view?id=ScatteredLeaves009) 均为 CC0。[原试铺脚本](scripts/leaves.py) 中提供 1K JPG 下载与逐文件校验。003 用颜色和透明遮罩覆盖墙边，006 用相同通道散落在外围，009 只用颜色在树根处做局部混合。原件保留在 `experiments/leaves/`，不打包。正式使用 [litter.webp](public/assets/vegetation/litter.webp)，由 [图集脚本](scripts/litter-atlas.py) 缩小、合成透明度，排列为 1024 × 1024 图集。CC0 允许修改、商业使用和再分发。林缘灌木复用既有 Leaf 001 枝梢图集。独立叶片、叶脉、碎石与小径遮罩由工程生成。
+[ambientCG Scattered Leaves 003](https://ambientcg.com/view?id=ScatteredLeaves003)、[006](https://ambientcg.com/view?id=ScatteredLeaves006)、[009](https://ambientcg.com/view?id=ScatteredLeaves009) 均为 CC0。[原试铺脚本](scripts/leaves.py) 中提供 1K JPG 下载与逐文件校验。003 用颜色和透明遮罩覆盖墙边，006 用相同通道散落在外围，009 只用颜色在树根处做局部混合。试铺按需下载到 `.cache/vegetation/leaves/`，不打包。正式使用 [litter.webp](public/assets/vegetation/litter.webp)，由 [图集脚本](scripts/litter-atlas.py) 缩小、合成透明度，排列为 1024 × 1024 图集。CC0 允许修改、商业使用和再分发。林缘灌木复用既有 Leaf 001 枝梢图集。独立叶片、叶脉、碎石与小径遮罩由工程生成。
 
 ## 01-B-R1 林缘
 

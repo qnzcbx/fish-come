@@ -1,7 +1,4 @@
 import * as T from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
-import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { Reflector } from "three/addons/objects/Reflector.js";
 import { Tree } from "@dgreenheck/ez-tree";
@@ -58,13 +55,8 @@ water.rotation.x = -Math.PI / 2;
 water.position.set(0, -0.1, 11.1);
 scene.add(sun, hemi, ground, water);
 const skin = await treeskin(),
-  loader = new GLTFLoader(),
   cache = new Map();
 const weather = compareWind(skin);
-const ktx = new KTX2Loader()
-  .setTranscoderPath("/node_modules/three/examples/jsm/libs/basis/")
-  .detectSupport(r);
-loader.setKTX2Loader(ktx).setMeshoptDecoder(MeshoptDecoder);
 let specimen,
   playing = false,
   time = 0;
@@ -88,10 +80,7 @@ async function asset(id) {
     );
   } else if (["hero", "oak", "willow"].includes(id))
     obj = grow(skin, id === "hero" ? "alder" : id, 948, id === "hero");
-  else {
-    const file = id.includes("-") ? id + ".glb" : id + "/" + id + ".gltf";
-    obj = (await loader.loadAsync("/experiments/assets/" + file)).scene;
-  }
+  else throw new Error("未登记的植被条目 " + id);
   const box = new T.Box3().setFromObject(obj, true),
     size = box.getSize(new T.Vector3());
   const data = {
@@ -120,19 +109,6 @@ async function asset(id) {
       ),
     });
   });
-  if (id === "pink-water-lily") {
-    // 叶盘下面有很厚的弧形底。保留原文件和原始量测值，仅压薄试摆副本的底部。
-    const g = obj.children[0].geometry,
-      points = g.attributes.position;
-    const top = box.min.y + 0.286 * size.y;
-    for (let i = 0; i < points.count; i++) {
-      const y = points.getY(i);
-      if (y < top) points.setY(i, top + (y - top) * 0.16);
-    }
-    g.computeVertexNormals();
-    g.computeBoundingSphere();
-    box.setFromObject(obj, true);
-  }
   const holder = new T.Group();
   holder.add(obj);
   if (!["hero", "oak", "willow"].includes(id)) {
@@ -161,7 +137,6 @@ async function show(id = "hero", view = "full", light = "side", t = 0) {
   sun.position.fromArray(
     { front: [-2, 7, 10], side: [-9, 7, 2], back: [-4.55, 6.81, -9] }[light],
   );
-  const aquatic = id === "pink-water-lily" || id === "water-lily-pads";
   const [pos, focus] = {
     full: [
       [2.6, 3.4, 12.5],
@@ -188,24 +163,8 @@ async function show(id = "hero", view = "full", light = "side", t = 0) {
       [0, 1.85, 0],
     ],
   }[view];
-  if (id.includes("_") || aquatic || id === "wildflower-patch") {
-    pos.splice(0, 3, 2, 8, 12);
-    focus.splice(0, 3, 0, 1, 0);
-  }
-  water.visible = view === "shore" || aquatic;
-  ground.visible = !aquatic;
+  water.visible = view === "shore";
   ground.position.z = water.visible ? -63.9 : 0;
-  // 水线位于压薄后的叶盘底部，保留卷起的外缘。
-  const line =
-    id === "pink-water-lily"
-      ? specimen.userData.size[1] * specimen.scale.y * 0.093 * 0.16
-      : 0;
-  water.scale.setScalar(aquatic ? 16 : 1);
-  water.position.set(0, aquatic ? line : -0.1, aquatic ? 1 : 11.1);
-  if (aquatic) {
-    pos.splice(0, 3, ...(view === "shore" ? [2, 3.2, 12] : [2, 8.6, 10.4]));
-    focus.splice(0, 3, 0, id === "pink-water-lily" ? 1 : 0, 0);
-  }
   orbit.target.fromArray(focus);
   cam.position.fromArray(pos);
   orbit.update();

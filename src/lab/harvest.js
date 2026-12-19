@@ -22,7 +22,7 @@ const tiles = {
 };
 async function read(id) {
   const path = id.includes("_") ? id + "/" + id + ".gltf" : id + ".glb";
-  const root = (await loader.loadAsync("/experiments/assets/" + path)).scene;
+  const root = (await loader.loadAsync("/.cache/vegetation/pond/" + path)).scene;
   root.updateMatrixWorld();
   const parts = [];
   root.traverse((o) => {

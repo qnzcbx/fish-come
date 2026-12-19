@@ -1,6 +1,6 @@
 tasks/
 artifacts/
-experiments/
+experiments/*/views/
 node_modules/
 dist/
 .cache/

@@ -1,8 +1,8 @@
-"""按固定来源恢复本地标本室的模型，保留已经存在的文件。"""
+"""按固定来源恢复池塘烘焙原料，保留已经存在的文件。"""
 from pathlib import Path
 from urllib.request import Request,urlopen
 import hashlib,json,time
-root=Path(__file__).resolve().parents[1]/'experiments/assets'
+root=Path(__file__).resolve().parents[1]/'.cache/vegetation/pond'
 items=json.loads(Path(__file__).with_suffix('.json').read_text(encoding='utf-8'))
 def digest(data):
     return hashlib.sha256(data).hexdigest()

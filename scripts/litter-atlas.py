@@ -5,7 +5,7 @@ import base64
 with sync_playwright() as pw:
     browser=pw.chromium.launch()
     page=browser.new_page()
-    sources={f.stem:'data:image/jpeg;base64,'+base64.b64encode(f.read_bytes()).decode() for f in Path('experiments/leaves').glob('ScatteredLeaves*.jpg')}
+    sources={f.stem:'data:image/jpeg;base64,'+base64.b64encode(f.read_bytes()).decode() for f in Path('.cache/vegetation/leaves').glob('ScatteredLeaves*.jpg')}
     atlas=page.evaluate("""async sources=>{
       const load=async (id,layer)=>{
         const im=new Image();im.src=sources['ScatteredLeaves'+id+'_1K-JPG_'+layer]

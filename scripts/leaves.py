@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright
 
 out = Path('artifacts/01-A-R2')
 out.mkdir(parents=True, exist_ok=True)
-folder = Path('experiments/leaves')
+folder = Path('.cache/vegetation/leaves')
 folder.mkdir(parents=True, exist_ok=True)
 sources = {
     '009': ('065e776d22c4f27320be525128760f7abb30c208063c91ec7d3eda7888f8b8e8',),

@@ -114,14 +114,13 @@ pnpm dev
 
 ## 01.A.R2 水岸与窗前（历史）
 
-以下对照命令在 R2 版本 624cf0d 的独立副本中复现。日常使用标本室仅需恢复标本，在开发服务打开 trees.html。
+以下对照命令在 R2 版本 624cf0d 的独立副本中复现。当前开发服务直接打开 trees.html 即可，无需下载原料。
 
-[植被标本室](http://127.0.0.1:5293/trees.html) 支持旋转、缩放、换光和风动。菜单保留 A 组树木、B 组 EZ-Tree、现用花瓶、Mint 粉睡莲、tevy 和 Poly Haven 标本。正式场景只加载处理后的资源。详见 [R2 报告](docs/01-A-R2.md)、[资产授权](THIRD_PARTY_ASSETS.md) 和 [本地滑动对照](artifacts/01-A-R2/compare.html)。
+[植被标本室](http://127.0.0.1:5293/trees.html) 支持旋转、缩放、换光和风动。菜单提供桤木、橡树、垂柳、两种 EZ-Tree 和现用花瓶。正式场景只加载处理后的资源。详见 [R2 报告](docs/01-A-R2.md)、[资产授权](THIRD_PARTY_ASSETS.md) 和 [本地滑动对照](artifacts/01-A-R2/compare.html)。
 
 ```powershell
 pnpm dev --port 5293 --strictPort
 # 另一终端运行。验收环境需要 Python Playwright、Chromium、Pillow 和 NumPy。
-python scripts/specimens.py
 python scripts/trees.py
 python scripts/check.py --url http://127.0.0.1:5293/
 python scripts/r2.py after mx
@@ -142,7 +141,7 @@ python scripts/r2-report.py
 
 `r2.py` 使用开发入口，默认选择低功耗 GPU，传 mx 请求高性能 GPU。连测脚本支持用 R1_BASE、R1_URL 覆盖两版地址，追加 reverse 交换顺序，GROVE_OUT 指定输出目录。对照页可离线打开。
 
-`python scripts/harvest.py` 会从已校验的标本重建并覆盖 pond.glb 和 pond.webp。`python scripts/trees.py bake` 会覆盖 woodland.webp。一般验收无需重烘焙。
+仅重烘焙池塘时先运行 `python scripts/specimens.py` 获取七组原料到 `.cache/vegetation/pond/`，再运行 `python scripts/harvest.py`。后者会从已校验的标本重建并覆盖 pond.glb 和 pond.webp。`python scripts/trees.py bake` 会覆盖 woodland.webp。一般验收无需重烘焙。
 
 ## 01.A.R1 树木与林岸
 

@@ -1,0 +1,170 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font:
+    13px system-ui,
+    "Microsoft Yahei",
+    sans-serif;
+  color: #203b35;
+  background: #f6f6f1;
+}
+main {
+  display: flex;
+  height: 100dvh;
+}
+aside {
+  width: 274px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  flex-shrink: 0;
+  padding: 0 17px 10px;
+}
+header {
+  padding: 22px 0 17px;
+  letter-spacing: 2px;
+}
+b {
+  font: 700 24px SimSun;
+}
+small {
+  float: right;
+  color: #857b62;
+}
+section {
+  padding: 11px 0 14px;
+  border-top: 1px solid #dadfd8;
+}
+h3,
+label,
+footer,
+.row,
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  justify-content: space-between;
+}
+h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  min-height: 27px;
+}
+button,
+select {
+  background: #e7ebe5;
+  border: 0;
+  border-radius: 5px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  padding: 6px 8px;
+}
+button:hover,
+select:hover {
+  background: #d3dfd4;
+}
+button[aria-pressed="true"],
+footer button:first-child {
+  background: #1d5149;
+  color: white;
+}
+.tabs {
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0;
+}
+.tabs button {
+  flex: 1 0 auto;
+  padding: 6px 7px;
+}
+.action {
+  width: 100%;
+  background: white;
+  border: 1px solid #ccd7cd;
+}
+label {
+  font-size: 12px;
+  min-height: 28px;
+}
+input {
+  accent-color: #287465;
+  margin: 0;
+}
+input[type="range"] {
+  flex: 1;
+  min-width: 32px;
+}
+output {
+  font: 12px monospace;
+  min-width: 37px;
+  text-align: right;
+}
+article {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.stage,
+.panels {
+  position: absolute;
+  inset: 0 0 53px;
+}
+.stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.panels {
+  display: grid;
+  pointer-events: none;
+}
+.panels div {
+  padding: 16px;
+  border: 1px solid #ffffff68;
+}
+.panels span,
+strong {
+  display: inline-block;
+  background: #fcfcf0df;
+  border-radius: 5px;
+  padding: 6px 11px;
+  font-weight: 500;
+}
+strong {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+footer {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  padding: 10px 15px;
+  height: 53px;
+  gap: 8px;
+}
+footer input {
+  margin: 0 9px;
+}
+@media (max-width: 740px) {
+  main {
+    flex-direction: column-reverse;
+  }
+  aside {
+    width: 100%;
+    height: 37vh;
+  }
+  header {
+    display: none;
+  }
+  footer {
+    padding: 5px;
+    gap: 3px;
+  }
+  .panels div {
+    padding: 5px;
+  }
+}

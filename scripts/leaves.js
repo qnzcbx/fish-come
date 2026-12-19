@@ -4,7 +4,7 @@ async () => {
   const loader = new T.TextureLoader();
   async function source(id, layer) {
     const tex = await loader.loadAsync(
-      "/experiments/leaves/ScatteredLeaves" + id + "_1K-JPG_" + layer + ".jpg",
+      "/.cache/vegetation/leaves/ScatteredLeaves" + id + "_1K-JPG_" + layer + ".jpg",
     );
     tex.wrapS = tex.wrapT = T.RepeatWrapping;
     if (layer === "Color") tex.colorSpace = T.SRGBColorSpace;

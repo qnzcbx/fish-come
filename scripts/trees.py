@@ -30,7 +30,6 @@ with sync_playwright() as pw:
    if item not in ('hero','vase'):shot(item,item)
   shot('vase','vase','full','front')
   assert any(m['name']=='cut-flowers' for m in stats['vase']['meshes'])
-  shot('lily-side','pink-water-lily','shore')
   (out/'assets.json').write_text(json.dumps(stats,indent=2))
  if 'bake' in sys.argv:
   import base64

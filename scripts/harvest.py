@@ -1,4 +1,4 @@
-"""Vite 运行时离线制作轻量网格与共享图集，原始素材保留于 experiments。"""
+"""Vite 运行时离线制作轻量网格与共享图集，使用本地缓存中的池塘原料。"""
 import base64,json,os
 from pathlib import Path
 from playwright.sync_api import sync_playwright

@@ -2,6 +2,7 @@ import type { Assets } from "../startup/resources";
 import { disposeTree } from "../character-core/assets";
 import { begin, mark } from "../startup/trace";
 import * as T from "three";
+import { seconds } from "../characters/game/timing";
 import { living } from "../life/action";
 import type { Props } from "../life/motion";
 import { gazeOffset } from "../body/frame";
@@ -344,6 +345,7 @@ export function watchAction(
       return tell("请退开一步，给手臂留些空间");
     notice.textContent = "";
     if (!old) full?.saveView();
+    returning = 0;
     item = next;
     if (item === "phone") player.unlock();
     raise();
@@ -411,16 +413,25 @@ export function watchAction(
     { signal: signal.signal },
   );
   let pendingTap: string | undefined;
+  // 中途切换方向时逐渐过渡到回落弧线。
+  let returning = 0;
   function tick(dt: number, night: boolean) {
     full?.advance(dt, night);
     life?.tick(dt);
     if (!model || phase === "Idle") return;
     const startTime = performance.now();
     const { piece, device } = model;
+    returning =
+      item === "watch"
+        ? Math.max(
+            0,
+            Math.min(1, returning + ((lowering() ? 1 : -1) * dt) / 0.17),
+          )
+        : 0;
     if (lowering()) {
       progress = Math.max(
         0,
-        progress - dt / (phase === "Cancel" ? 0.52 : 0.72),
+        progress - dt / (phase === "Cancel" ? 0.52 : seconds.lower),
       );
       if (progress === 0) {
         const next = queued;
@@ -430,7 +441,7 @@ export function watchAction(
         if (!active()) return;
       }
     } else if (progress < 1) {
-      progress = Math.min(1, progress + dt / (item === "watch" ? 0.86 : 0.94));
+      progress = Math.min(1, progress + dt / seconds[item]);
       if (phase === "ReachPhone" && progress >= 0.13) change("RaisePhone");
       if (progress === 1)
         change(item === "watch" ? "InspectWatch" : "InspectPhone");
@@ -440,7 +451,8 @@ export function watchAction(
     if (item === "watch") old?.arm.pose(8, progress, breath);
     else {
       if (press) {
-        const t = press.t + dt / (press.tap.thumb ? 0.34 : 0.54);
+        const t =
+          press.t + dt / (press.tap.thumb ? 0.34 : full ? seconds.tap : 0.54);
         // 即使帧率很低也保留一帧接触姿态。只在首次触屏时执行一次命令。
         if (phase === "TouchPhone" && press.t < 0.5 && t >= 0.5) {
           press.t = 0.5;
@@ -471,7 +483,13 @@ export function watchAction(
     if (!model) return;
     if (full && !old) {
       if (!life?.active())
-        full.update(dt, phase === "Idle" ? undefined : item, progress, press);
+        full.update(
+          dt,
+          phase === "Idle" ? undefined : item,
+          progress,
+          press,
+          returning,
+        );
       full.clip();
       if (pendingTap && press?.t === 0.5) {
         if (full.touchError() < 0.006) model.device.ui.app.run(pendingTap);

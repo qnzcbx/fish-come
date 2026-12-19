@@ -155,6 +155,11 @@
           <option value="legacy">R3　原版实验室 ↗</option>
         </select></label
       >
+      <nav id="dailyLink">
+        <button onclick="location.href = 'body-lab.html?life=seatWatch'">
+          生活动作 · 同步双机位 →
+        </button>
+      </nav>
       <label>姿态<select id="pose"></select></label
       ><label>机位<select id="view"></select></label>
       <label
@@ -215,6 +220,7 @@
         ><select aria-label="速度" id="speed">
           <option value=".1">0.1 倍</option>
           <option value=".25">0.25 倍</option>
+          <option value=".5">0.5 倍</option>
           <option selected value="1">1 倍</option>
           <option value="2">2 倍</option></select
         ><label>循环<input id="loop" type="checkbox" checked /></label>
@@ -270,6 +276,6 @@
       ><small>拖动环绕 · 右键平移 · 滚轮缩放 · H 隐藏</small>
     </aside>
     <button id="open" hidden>控制台</button>
-    <script type="module" src="/src/lab/figure/studio.ts"></script>
+    <script type="module" src="/src/lab/figure/main.ts"></script>
   </body>
 </html>

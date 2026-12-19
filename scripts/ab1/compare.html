@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="UTF-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>池畔小屋 · 生活动作审片</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      padding: 2.2vw;
+      max-width: 1900px;
+      background: #141b1b;
+      color: #f2ecd9;
+      font:
+        15px/1.5 "Microsoft YaHei",
+        sans-serif;
+    }
+    header,
+    nav,
+    footer,
+    section {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    h1 {
+      font:
+        normal 26px/1.4 SimSun,
+        serif;
+      letter-spacing: 0.07em;
+      margin: 0 auto 0 0;
+    }
+    small,
+    footer,
+    figcaption {
+      color: #b3c4bc;
+      font-size: 13px;
+    }
+    a {
+      color: #c4ddc8;
+      text-underline-offset: 4px;
+    }
+    select,
+    button {
+      font: inherit;
+      background: #263332;
+      color: inherit;
+      cursor: pointer;
+      padding: 7px 10px;
+      border-radius: 6px;
+      border: 1px solid #40514c;
+    }
+    select:disabled {
+      opacity: 0.52;
+    }
+    button:hover,
+    button.active,
+    #play {
+      color: #17241e;
+      background: #dfc39a;
+    }
+    nav {
+      margin: 18px 0 8px;
+    }
+    main {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    figure {
+      margin: 0;
+    }
+    figcaption {
+      padding: 8px 1px;
+    }
+    img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16/9;
+      object-fit: contain;
+      background: #0b1111;
+      border-radius: 5px;
+      cursor: zoom-in;
+    }
+    img.large {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      height: 100vh;
+      border-radius: 0;
+      cursor: zoom-out;
+    }
+    section {
+      margin: 14px 0;
+    }
+    input {
+      flex: 1;
+      min-width: 100px;
+      accent-color: #e0b780;
+      cursor: pointer;
+    }
+    output {
+      font-variant-numeric: tabular-nums;
+    }
+    footer {
+      margin-top: 22px;
+      border-top: 1px solid #34433f;
+      padding-top: 12px;
+    }
+    #keys button {
+      font-size: 13px;
+    }
+    #case {
+      color: #f2cf97;
+    }
+    #ref {
+      max-width: 240px;
+    }
+    @media (max-width: 760px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+      nav {
+        gap: 5px;
+      }
+      select,
+      button {
+        font-size: 13px;
+        padding: 5px;
+      }
+    }
+  </style>
+  <header>
+    <h1>池畔小屋　·　生活动作</h1>
+    <small>R7.AB.1　/　浏览器实拍</small
+    ><a id="lab" target="_blank">人物实验室 ↗</a
+    ><a href="http://127.0.0.1:5184/" target="_blank">正式场景 ↗</a>
+  </header>
+  <nav>
+    <select id="case" aria-label="动作"></select
+    ><select id="mode" aria-label="对照方式"></select
+    ><select id="role" aria-label="体型">
+      <option value="balanced">180 cm</option>
+      <option value="tall">185 cm</option></select
+    ><select id="v" aria-label="机位"></select
+    ><select id="ref" aria-label="参考图"></select>
+  </nav>
+  <main>
+    <figure>
+      <figcaption></figcaption>
+      <img alt="左侧实拍" />
+    </figure>
+    <figure>
+      <figcaption></figcaption>
+      <img alt="右侧对照" />
+    </figure>
+  </main>
+  <section>
+    <button id="play">播放</button
+    ><button id="prev" aria-label="上一帧">←</button
+    ><button id="next" aria-label="下一帧">→</button
+    ><select id="speed" aria-label="倍速">
+      <option>0.25×</option>
+      <option>0.5×</option>
+      <option selected>1×</option>
+      <option>2×</option></select
+    ><input id="bar" type="range" min="0" aria-label="帧" /><output
+      id="count"
+    ></output>
+  </section>
+  <section id="keys"></section>
+  <footer>
+    <span id="note"></span
+    ><span>单击画面放大或还原 · 空格播放 / 暂停 · 方向键逐帧</span>
+  </footer>
+  <script>
+    const { refs, frames } = __DATA__;
+    const shots = [
+      ["站姿看表", "standWatch", 9, 9],
+      ["坐姿看表", "seatWatch", 9, 18],
+      ["腕表与手指", "seatWatch", 9, 16, "close"],
+      ["站姿取机", "standPhone", 8, 19],
+      ["坐姿取机", "seatPhone", 8, 17],
+      ["手机阅读距离", "distance", 1, 19],
+      ["右手握持", "seatPhone", 10, 8, "close"],
+      ["左手触屏", "seatTap", 5, 19],
+      ["收回手机", "seatLower", 3, 17],
+      ["自然阅读", "next", 34, 21],
+      ["捏起页角", "next", 13, 22, "close"],
+      ["正向翻页", "next", 16, 20],
+      ["越过书脊", "next", 18, 21],
+      ["松手与落纸", "next", 20, 20],
+      ["反向翻页", "prev", 14, 21],
+      ["指腹与书页", "next", 15, 22, "close"],
+      ["岸边看表", "bank", 9, 18],
+      ["夜间看表与手机", "night", 26, 17],
+      ["连续操作与取消", "cancel", 4, 19],
+      ["喝茶回归", "cup", 11, 3],
+      ["倒茶回归", "pot", 10, 3],
+      ["户外看表", "outside", 10, 9],
+      ["黄昏手机", "dusk", 10, 17],
+      ["站姿触屏", "standTap", 5, 8],
+      ["站姿收机", "standLower", 3, 19],
+      ["持竿看表", "rodWatch", 0, 4],
+    ];
+    const $ = (id) => document.getElementById(id),
+      q = new URLSearchParams(location.search),
+      imgs = [...document.images],
+      labels = document.querySelectorAll("figcaption"),
+      act = $("case"),
+      mode = $("mode"),
+      v = $("v"),
+      role = $("role"),
+      ref = $("ref"),
+      bar = $("bar");
+    function options(el, list) {
+      el.replaceChildren(...list.map(([id, name]) => new Option(name, id)));
+    }
+    options(
+      act,
+      shots.map(([name], i) => [
+        i + 1,
+        String(i + 1).padStart(2, "0") + "　" + name,
+      ]),
+    );
+    options(ref, Object.entries(refs));
+    act.value = shots[q.get("shot") - 1] ? q.get("shot") : "2";
+    let id, i, n, ms, keys, timer, dist, rod, book, micro, lab;
+    const cm = [22, 28, 32],
+      angles = ["front", "right", "top", "back", "arm", "watch", "eye"],
+      names = ["正面", "侧面", "俯视", "背面", "肩肘", "腕表", "眼点"];
+    function init() {
+      pause();
+      let [title, key, start, r, initial] = shots[act.value - 1];
+      id = key;
+      ref.value = r;
+      dist = id === "distance";
+      rod = id === "rodWatch";
+      book = ["next", "prev"].includes(id);
+      micro = !!frames.base[id];
+      lab = dist
+        ? "seatPhone"
+        : id.endsWith("Lower")
+          ? "lower"
+          : micro || rod
+            ? id
+            : {
+                bank: "seatWatch",
+                outside: "standWatch",
+                dusk: "seatPhone",
+                night: "seatPhone",
+              }[id] || "read";
+      lab =
+        { 10: "read", 11: "pinch", 13: "cross", 14: "drop", 16: "pinch" }[
+          act.value
+        ] || lab;
+      $("lab").hidden = ["cup", "pot", "cancel"].includes(id);
+      n = dist ? 3 : rod ? 7 : frames.balanced[id].length;
+      ms =
+        dist || rod
+          ? 1200
+          : id.endsWith("Tap")
+            ? 50
+            : id === "cup"
+              ? 200
+              : id === "pot"
+                ? 250
+                : 100;
+      let modes = [
+        ["sync", dist ? "候选与 28 cm" : rod ? "多机位" : "同帧双机位"],
+      ];
+      if (micro) modes.push(["diff", "对照 3dc7c50"], ["close", "实验室特写"]);
+      if (!rod) modes.push(["size", "双体型"]);
+      modes.push(["ref", "参考图"]);
+      options(mode, modes);
+      if (initial) mode.value = initial;
+      role.disabled = rod;
+      if (rod) role.value = "balanced";
+      options(
+        v,
+        dist
+          ? [
+              ["eye", "眼点"],
+              ["right", "侧面"],
+              ["phone", "握持"],
+              ["quarter", "斜侧"],
+            ]
+          : [
+              ["eye", "第一人称"],
+              ["side", "第三人称"],
+            ],
+      );
+      keys = dist
+        ? cm.map((c, j) => [j, c + " cm"])
+        : rod
+          ? names.map((name, j) => [j, name])
+          : book
+            ? [
+                [0, "准备"],
+                [6, "接近"],
+                [11, "贴纸"],
+                [13, "夹持"],
+                [16, "抬页"],
+                [18, "越脊"],
+                [19, "跟随"],
+                [23, "落纸"],
+                [29, "撤回"],
+                [33, "阅读"],
+              ]
+            : id.endsWith("Watch")
+              ? [
+                  [0, "准备"],
+                  [3, "屈肘"],
+                  [6, "转腕"],
+                  [9, "阅读"],
+                  [13, "放下"],
+                  [20, "复位"],
+                ]
+              : id.endsWith("Tap")
+                ? [
+                    [0, "抬手"],
+                    [3, "接近"],
+                    [5, "触屏"],
+                    [7, "撤指"],
+                    [13, "待命"],
+                  ]
+                : id.endsWith("Phone")
+                  ? [
+                      [0, "启动"],
+                      [3, "取出"],
+                      [6, "调整"],
+                      [10, "阅读"],
+                    ]
+                  : id.endsWith("Lower")
+                    ? [
+                        [0, "放下"],
+                        [4, "收机"],
+                        [8, "复位"],
+                      ]
+                    : Array.from(frames.balanced[id], (phase, j) => [
+                        j,
+                        phase,
+                      ]).filter(
+                        ([j, phase]) => frames.balanced[id][j - 1] !== phase,
+                      );
+      $("keys").replaceChildren(
+        ...keys.map(([f, name]) => {
+          let el = document.createElement("button");
+          el.textContent = name;
+          el.onclick = () => seek(f);
+          return el;
+        }),
+      );
+      bar.max = n - 1;
+      show(start);
+    }
+    function panel(j, path, label) {
+      if (imgs[j].getAttribute("src") !== path) imgs[j].src = path;
+      labels[j].textContent = label;
+    }
+    function show(f) {
+      i = (f + n) % n;
+      bar.value = i;
+      let k = role.value,
+        m = mode.value,
+        view = v.value;
+      role.disabled = rod || m === "size" || m === "diff";
+      role.hidden = role.disabled;
+      ref.hidden = m !== "ref";
+      v.disabled = rod || m === "close" || (!dist && m === "sync");
+      const tag = (x) =>
+        x === "base" ? "3dc7c50 · 180 cm" : x === "tall" ? "185 cm" : "180 cm";
+      function frame(j, x, w) {
+        if (dist) {
+          const d = j && m === "sync" ? 28 : cm[i];
+          panel(
+            j,
+            "lab/" + x + "/seatPhone/" + d + "/" + w + ".jpg",
+            tag(x) + "　·　" + d + " cm　·　" + v.selectedOptions[0].text,
+          );
+          return;
+        }
+        if (rod) {
+          const a = j ? 6 : i;
+          panel(
+            j,
+            "lab/balanced/rodWatch/" + angles[a] + ".jpg",
+            "180 cm　·　" + names[a],
+          );
+          return;
+        }
+        const a =
+          x === "base" && book
+            ? i < 12
+              ? Math.round(((i + 1) * 0.86) / 1.18) - 1
+              : i - 3
+            : i;
+        panel(
+          j,
+          x + "/" + id + "/" + w + "/" + a + ".jpg",
+          tag(x) +
+            "　·　" +
+            (w === "eye" ? "第一人称" : "第三人称") +
+            "　/　" +
+            frames[x][id][a] +
+            "　" +
+            (((a + 1) * ms) / 1000).toFixed(2) +
+            " s",
+        );
+      }
+      if (m === "close") {
+        let path = id,
+          idx = i,
+          views = ["phone", "quarter"];
+        if (book) {
+          idx = "move" + i;
+          views = ["paper", "high"];
+        } else if (id.endsWith("Tap")) views[1] = "high";
+        else if (id.endsWith("Watch")) {
+          views[0] = "watch";
+          idx = i + 1;
+        } else {
+          let lower = id.endsWith("Lower");
+          path = id.replace("Lower", "Phone");
+          idx = "move" + (lower ? i + 11 : Math.min(10, i + 1));
+        }
+        views.forEach((w, j) =>
+          panel(
+            j,
+            "lab/" + k + "/" + path + "/" + idx + "/" + w + ".jpg",
+            tag(k) + (j ? "　·　关节与运动" : "　·　接触特写"),
+          ),
+        );
+      } else if (m === "sync") {
+        frame(0, k, dist ? view : "eye");
+        frame(1, k, dist ? view : "side");
+      } else if (m === "ref") {
+        frame(0, k, view);
+        panel(
+          1,
+          "../../tasks/assets/character/" + refs[ref.value],
+          refs[ref.value],
+        );
+      } else {
+        frame(0, m === "diff" ? "base" : "balanced", view);
+        frame(1, m === "diff" ? "balanced" : "tall", view);
+      }
+      $("count").textContent = i + 1 + " / " + n;
+      [...$("keys").children].forEach((b, j) =>
+        b.classList.toggle(
+          "active",
+          i >= keys[j][0] && i < (keys[j + 1]?.[0] ?? n),
+        ),
+      );
+      $("note").textContent = dist
+        ? "实验室 · 49° 视场，右栏默认固定为 28 cm。"
+        : rod
+          ? "实验室 · 机位轮播，右栏为眼点。"
+          : m === "close"
+            ? "实验室 · 按动作阶段取样，取机后保持静帧。"
+            : m === "diff" && book
+              ? "正式场景 · 按接近、翻动、撤回阶段匹配最近帧。"
+              : "正式场景 · 定步回放，每帧 " + ms + " ms。";
+      $("lab").href =
+        "http://127.0.0.1:5184/body-lab.html?life=" +
+        lab +
+        "&model=" +
+        (role.disabled ? "balanced" : k) +
+        (dist ? "&cm=" + cm[i] : "");
+    }
+    function pause() {
+      clearInterval(timer);
+      timer = null;
+      $("play").textContent = "播放";
+    }
+    function seek(f) {
+      pause();
+      show(f);
+    }
+    function play() {
+      pause();
+      $("play").textContent = "暂停";
+      timer = setInterval(() => show(i + 1), ms / parseFloat($("speed").value));
+    }
+    act.onchange = init;
+    [mode, v, role, ref].forEach((el) => (el.onchange = () => show(i)));
+    bar.oninput = () => seek(+bar.value);
+    $("play").onclick = () => (timer ? pause() : play());
+    $("speed").onchange = () => timer && play();
+    $("prev").onclick = () => seek(i - 1);
+    $("next").onclick = () => seek(i + 1);
+    imgs.forEach((el) => (el.onclick = () => el.classList.toggle("large")));
+    document.onkeydown = (e) => {
+      if (e.key === "Escape")
+        imgs.forEach((el) => el.classList.remove("large"));
+      if (e.target.matches("select,input")) return;
+      const b = { " ": "play", ArrowLeft: "prev", ArrowRight: "next" }[e.key];
+      if (b) {
+        e.preventDefault();
+        $(b).click();
+      }
+    };
+    init();
+    if (q.has("frame"))
+      seek(Math.min(n - 1, Math.max(0, Math.floor(+q.get("frame") || 0))));
+  </script>
+</html>

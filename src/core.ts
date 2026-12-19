@@ -25,7 +25,7 @@ import * as site from "./walk/site";
 import { wires } from "./walk/debug";
 import { controller } from "./player";
 import { reset } from "./model";
-import { footprints, deskEyeZ, tallEyeOffset } from "./plan";
+import { footprints, deskLayout, deskEyeZ, tallEyeOffset } from "./plan";
 
 export function start(
   canvas: HTMLCanvasElement,
@@ -203,7 +203,7 @@ export function start(
       part("sash-1").rotation.y = walk.use.values.window * 1.44;
       part("sash1").rotation.y = -walk.use.right * 1.44;
     }
-    if (kind === "drawer") part("drawer").position.z = 0.825 + amount * 0.315;
+    if (kind === "drawer") part("drawer").position.z = deskLayout.drawerZ + amount * deskLayout.drawerTravel;
     if (kind === "tackle") part("tackle-lid").rotation.x = -amount * 1.62;
     if (done) {
       exterior?.invalidate();

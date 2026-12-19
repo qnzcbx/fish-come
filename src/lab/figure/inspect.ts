@@ -2,7 +2,7 @@ import * as T from "three";
 import { V, up, type Rig } from "../../character-core/rig";
 import type { solve } from "../../character-core/motion";
 // 可视化与求解器分离。重复使用线段、接触标记和碰撞包络的缓冲。
-export function indicators(scene: T.Scene) {
+export function indicators(scene: T.Object3D) {
   const goals = new T.Group(),
     pads = new T.Group(),
     bounds = new T.Group();

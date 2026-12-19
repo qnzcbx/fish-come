@@ -10,7 +10,7 @@ export function walker(
   hint: HTMLButtonElement,
 ) {
   const use = interactions(cam, apply),
-    p = { x: 1.9, z: 1.418 },
+    p = { x: Number(views[0][0]), z: views[0][2] },
     velocity = new T.Vector2();
   const start = views[0],
     initial = Math.atan2(start[4] - start[1], start[2]);

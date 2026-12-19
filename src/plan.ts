@@ -1,7 +1,33 @@
 // 西北内角为原点，米。占地区间 x1,z1,x2,z2 也供净空检查使用。
+export const deskY = 0.76,
+  sillY = 0.87,
+  center = 1.9;
+export const deskLayout = {
+  centerZ: 0.49,
+  edge: 0.89,
+  thickness: 0.066,
+  drawerY: 0.594,
+  drawerZ: 0.825,
+  drawerTravel: 0.315,
+  chairZ: 1.27,
+  cushion: -0.027,
+  pull: 0.184,
+  reading: 0.16,
+  limit: 0.22,
+} as const;
+export const chairSeat = {
+  x: center,
+  z: deskLayout.chairZ + deskLayout.cushion,
+  height: 0.45,
+};
+// 椅垫中心、骨架原点与行走器视点各有固定偏置，沿同一条轨迹滑动。
+export const occupiedZ = chairSeat.z + deskLayout.pull;
+export const seatedRootZ = occupiedZ + 0.103;
+export const seatedViewZ = occupiedZ - 0.009;
+export const chairHandleZ = deskLayout.chairZ + 0.216;
 export const footprints = {
-  desk: [1, 0.09, 2.8, 0.89],
-  chair: [1.665, 1.035, 2.135, 1.505],
+  desk: [1, 0.09, 2.8, deskLayout.edge],
+  chair: [1.665, deskLayout.chairZ - 0.235, 2.135, deskLayout.chairZ + 0.235],
   bed: [4.025, 0.94, 5.975, 1.84],
   nightstand: [5.54, 2.01, 5.97, 2.46],
   shelf: [5.08, 0.03, 5.89, 0.32],
@@ -10,15 +36,13 @@ export const footprints = {
   rods: [0.03, 1.88, 0.24, 2.75],
   boots: [0.04, 2.9, 0.36, 3.23],
 } as const;
-export const chairSeat = { x: 1.9, z: 1.243, height: 0.45 };
+
 // 初始视角沿用窗景构图，给完整颈根留两厘米额外净空。
 export const deskEyeZ = 1.398,
   tallEyeOffset = 0.013;
-export const deskY = 0.76,
-  sillY = 0.87,
-  center = 1.9;
+
 export const views = [
-  [1.9, 1.163, 1.418, 1.9, 0.814, 0, 51],
+  [center, 1.163, seatedViewZ, 1.9, 0.814, 0, 51],
   [0.403, 1.29, 4.124, 3.164, 1.152, 1.372, 64],
   [1.83, 1.46, 1.205, 1.874, 0.838, 0.365, 50],
   [2.21, 1.055, 0.848, 2.437, 0.834, 0.334, 40],

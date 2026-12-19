@@ -27,6 +27,16 @@ export type Contact = {
   rollCenter?: number;
   via?: Q;
   throughFront?: boolean;
+  elbowPlane?: number;
+  // 支撑时只使用前伸动作的上臂，手腕与肘弯平面仍受外部接触约束。
+  supportReach?: number;
+  // 允许肩带先启动，掌向在腕点进入行程之后再跟进。
+  restGrip?: number;
+  shoulder?: number;
+  orientWeight?: number;
+  // 沿双臂前伸的骨长轨迹接近。需要精确握持时在末段交给接触目标。
+  extension?: { phase: number; flex: number; converge: number; lock: number };
+  axial?: { back: V; amount: number; deviation: number; from?: number };
 };
 export type Contacts = Partial<Record<Side, Contact>>;
 export const clips = {
@@ -193,8 +203,27 @@ export function solve(r: Rig, o: Settings, grips: Contacts = {}) {
       fore = n("Fore"),
       hand = n("Hand");
     const liftArm = s > 0 ? check : 0;
-    const reach = +(p === 1 || (p === 13 && s < 0)) * step(k, 0.04, 0.93);
-    extension[side] = reach + liftArm * 0.53;
+    const contactArm = grips[side];
+    // 托腿与持竿沿用前伸时的肱骨方向。腕点仍由膝盖、竿柄约束。
+    const seatedArm =
+      (p === 5 || p === 9 || (sit && contactArm?.id === 2)) && !liftArm;
+    const supported = contactArm?.supportReach;
+    const guide =
+      contactArm?.extension ??
+      (seatedArm
+        ? {
+            phase: contactArm?.id === 2 ? 0.48 : 0.19,
+            flex: 0,
+            converge: 0,
+            lock: 1,
+          }
+        : undefined);
+    const reach =
+      supported ??
+      guide?.phase ??
+      +(p === 1 || (p === 13 && s < 0)) * step(k, 0.04, 0.93);
+    extension[side] = guide ? reach : reach + liftArm * 0.53;
+    const wristLift = guide ? 0 : liftArm;
     const raise = liftRatio;
     const elevation = 5.8 * raise + 6 * step(angle, 85, 125);
     const open = step(angle, 8, 108);
@@ -202,14 +231,24 @@ export function solve(r: Rig, o: Settings, grips: Contacts = {}) {
     const rotate = axis(
       front,
       s *
-        (elevation + shrug * 19 - 1 + breath * 0.45 - reach * 2 - liftArm * 2),
+        (elevation +
+          shrug * 19 -
+          1 +
+          breath * 0.45 -
+          reach * 2 -
+          wristLift * 2),
     ).multiply(
-      axis(up, -s * (reach * 8.6 + sit * 4 + liftArm * 6 - 2.4 * open)),
+      axis(up, -s * (reach * 8.6 + sit * 4 + wristLift * 6 - 2.4 * open)),
     );
     if (body && s < 0)
       rotate
         .premultiply(axis(up, body.advance * 19))
         .premultiply(axis(front, -body.advance * 9));
+    const send = grips[side]?.shoulder ?? 0;
+    if (send)
+      rotate
+        .premultiply(axis(up, -s * send * 11))
+        .premultiply(axis(front, s * send * 3));
     turn(cl, delta.Thorax.clone().multiply(rotate));
     const shoulder = pos(arm),
       a = link(arm, fore),
@@ -249,9 +288,10 @@ export function solve(r: Rig, o: Settings, grips: Contacts = {}) {
     // 抬臂随锁骨前送，肘略低于掌。转腕与抬臂分别控制。
     let foreEnd: Q | undefined;
     if (reach) {
-      const convergence = 9.15 + 0.38 * s;
-      const slope = 96.7 + 0.36 * s;
-      foreEnd = axis(up, -s * convergence).multiply(axis(X, -slope));
+      const convergence = 9.15 + 0.38 * s + (guide?.converge ?? 0);
+      const slope = 96.7 + 0.36 * s + (guide?.flex ?? 0);
+      if (!guide)
+        foreEnd = axis(up, -s * convergence).multiply(axis(X, -slope));
       upper = axis(up, -s * reach * 8.3)
         .multiply(upper)
         .multiply(axis(down, s * reach * 4));
@@ -286,7 +326,7 @@ export function solve(r: Rig, o: Settings, grips: Contacts = {}) {
       lower = swing(down, arc).multiply(axis(down, 76 * liftArm));
     }
     let twist = (p === 4 ? phase * 78 : 14) + (manual ? o.roll : 0);
-    let shape = liftArm ? 9 : reach ? 10 : angle > 0 ? 11 : 0;
+    let shape = guide ? 0 : liftArm ? 9 : reach ? 10 : angle > 0 ? 11 : 0;
     const pole = new V(s * 0.39, -1, -0.75);
     let elbow = down
       .clone()
@@ -298,6 +338,11 @@ export function solve(r: Rig, o: Settings, grips: Contacts = {}) {
       .applyQuaternion(lower)
       .multiplyScalar(b.length())
       .add(elbow);
+    // 在坐姿支撑和道具约束覆盖目标前，保留前伸骨链给出的腕点、肘弯平面。
+    const forwardGoal = guide ? goal.clone() : undefined;
+    const forwardPole = guide
+      ? elbow.clone().sub(shoulder).normalize()
+      : undefined;
     let orient: Q | undefined;
     let blend = 0;
     const target = (
@@ -356,12 +401,17 @@ export function solve(r: Rig, o: Settings, grips: Contacts = {}) {
     const item = grips[side as "L" | "R"];
     if (item) {
       const w = item.weight ?? 1;
-      goal.lerp(item.at, w);
+      if (guide && forwardGoal)
+        goal.lerp(forwardGoal.lerp(item.at, guide.lock), w);
+      else goal.lerp(item.at, w);
       if (item.arc) goal.addScaledVector(item.arc, Math.sin(Math.PI * w));
-      if (item.q) orient = orient ? orient.slerp(item.q, w) : item.q;
+      if (item.q)
+        orient = orient ? orient.slerp(item.q, item.orientWeight ?? w) : item.q;
       if (w > 0.001) shape = item.id ?? 0;
       blend += w * (1 - blend);
       if (item.pole) pole.lerp(item.pole, w);
+      if (guide && forwardPole)
+        pole.lerp(forwardPole, step(w, 0.38, 1) * (1 - 0.25 * guide.lock));
     }
     if (!o.ik && blend > 0) {
       blend = 0;
@@ -373,6 +423,7 @@ export function solve(r: Rig, o: Settings, grips: Contacts = {}) {
       const direction = goal.clone().sub(shoulder).normalize();
       const initial = elbow.clone().sub(shoulder);
       initial.addScaledVector(direction, -direction.dot(initial)).normalize();
+      if (seatedArm && forwardPole && !item) pole.lerp(forwardPole, 0.42);
       const e = hinge(
         shoulder,
         goal,
@@ -381,9 +432,28 @@ export function solve(r: Rig, o: Settings, grips: Contacts = {}) {
         initial.lerp(pole, step(blend, 0, 0.25)),
       );
       elbow.copy(e);
-      upper = swing(down, elbow.clone().sub(shoulder));
+      const solved = elbow.clone().sub(shoulder);
+      // 将前伸的上臂局部坐标系转到解出的肱骨轴，保留二头肌朝向。
+      upper =
+        seatedArm || supported !== undefined
+          ? swing(down.clone().applyQuaternion(upper), solved).multiply(upper)
+          : swing(down, solved);
       const forearm = goal.clone().sub(elbow);
       lower = swing(down, forearm);
+      // 前臂的弯曲平面同时决定肱骨内旋和肘窝方向。让袖管随关节屈伸，避免在肘尖拧成两段。
+      if (item?.elbowPlane) {
+        const local = forearm
+          .clone()
+          .normalize()
+          .applyQuaternion(upper.clone().invert());
+        const amount = item.elbowPlane * step(1 + local.y, 0.02, 0.19);
+        const turn = Math.atan2(local.x, local.z);
+        upper.multiply(new Q().setFromAxisAngle(up, turn * amount));
+        const aligned = swing(solved, forearm).multiply(upper);
+        lower.slerp(aligned, amount);
+        extension[side] =
+          supported ?? 0.54 * amount * step(solved.z / a.length(), 0.08, 0.92);
+      }
       // 前臂接近竖直向上时改经前方建立旋转基，避开上下反向的奇点。
       if (item?.throughFront) {
         const via = swing(front, forearm).multiply(axis(X, -90));
@@ -428,11 +498,46 @@ export function solve(r: Rig, o: Settings, grips: Contacts = {}) {
     }
     if (item?.via && item.q && o.ik) {
       // 对于大角度旋前动作先到达中间掌向，避免动态起始姿态越过最短弧分界。
-      const w = item.weight ?? 1;
+      const w = item.orientWeight ?? item.weight ?? 1;
       qHand.slerp(item.via, step(w, 0, 0.58)).slerp(item.q, step(w, 0.34, 1));
     } else if (orient)
-      qHand.slerp(orient, p === 12 ? step(blend, 0.34, 1) : blend);
+      qHand.slerp(
+        orient,
+        p === 12
+          ? step(blend, 0.34, 1)
+          : sit
+            ? blend
+            : (item?.orientWeight ?? blend),
+      );
     if (body && liftArm && sit && !item) shape = 9;
+    if (item?.axial && o.ik) {
+      // 用求解后的前臂和手背法线建立局部基。扣除绑定时第三掌骨的自然倾角。
+      const { back, amount, from } = item.axial;
+      const base = r.link(hand, n("D31")).normalize();
+      const local = back.clone().applyQuaternion(lower.clone().invert());
+      const pivot = ((item.rollCenter ?? 0) * Math.PI) / 180;
+      const theta = Math.atan2(-local.z, local.x) - pivot;
+      const angle = pivot + Math.atan2(Math.sin(theta), Math.cos(theta));
+      // 垂臂时手背投影会越过最短弧的分界。按有符号旋前角走同一条路径。
+      const spin =
+        from === undefined
+          ? angle
+          : ((from * Math.PI) / 180) * (1 - amount) + angle * amount;
+      const neutral = lower
+        .clone()
+        .multiply(new Q().setFromAxisAngle(up, spin));
+      neutral.multiply(
+        axis(X, item.axial.deviation * (from === undefined ? 1 : amount)),
+      );
+      neutral.multiply(
+        new Q().slerp(
+          swing(base, down),
+          0.78 * (from === undefined ? 1 : amount),
+        ),
+      );
+      if (from === undefined) qHand.slerp(neutral, amount);
+      else qHand.copy(neutral);
+    }
     const rel = lower.clone().invert().multiply(qHand);
     const roll = 2 * Math.atan2(rel.y, rel.w);
     // 按握持任务选择连续的旋前区间，避免翻过半圈时中间扭转骨反向跳变。
@@ -455,6 +560,29 @@ export function solve(r: Rig, o: Settings, grips: Contacts = {}) {
         .multiply(align);
     turn(fore, rot(0));
     turn(n("Elbow"), correct ? qaArm.clone().slerp(rot(0), 0.5) : rot(0));
+    const assist = n("Elbow");
+    if (r.bones[assist]) {
+      r.bones[assist].position.copy(r.local[assist]);
+      r.bones[assist].scale.setScalar(1);
+      if (correct && (seatedArm || item?.elbowPlane)) {
+        const inner = down
+          .clone()
+          .applyQuaternion(lower)
+          .sub(direction)
+          .normalize();
+        const amount = step(flex, 30, 96) * (item?.elbowPlane ?? 1);
+        const local = inner
+          .clone()
+          .applyQuaternion(
+            delta[assist].clone().multiply(r.rot[assist]).invert(),
+          );
+        r.bones[assist].scale.addScaledVector(
+          local.multiply(local),
+          0.48 * amount,
+        );
+        move(assist, elbow.clone().addScaledVector(inner, 0.022 * amount));
+      }
+    }
     for (let i = 1; i <= 3; i++) turn(n("Roll" + i), rot(correct ? i / 3 : 0));
     const h = r.study ? qHand.clone().multiply(align) : qHand;
     turn(hand, h);
@@ -473,6 +601,7 @@ export function solve(r: Rig, o: Settings, grips: Contacts = {}) {
               ? relaxed
               : liftArm || reach || 1),
       o.ik && o.hand?.[side] === undefined ? item?.grip : undefined,
+      item?.restGrip,
     );
     limbs[side] = {
       hand: pos(hand),

@@ -1,4 +1,4 @@
-import { footprints } from "../plan";
+import { footprints, deskLayout } from "../plan";
 import {
   boulders,
   bench,
@@ -54,9 +54,9 @@ export const fixed = [
   // 台阶侧缘限制横向跨越两级以上的高度差。
   line("step", 0.465, 5.2, 0.465, 5.91),
   line("step", 1.735, 5.2, 1.735, 5.91),
-  ...Object.entries(footprints).map(([id, v]) =>
-    rect(id, v[0], v[1], v[2], v[3]),
-  ),
+  ...Object.entries(footprints)
+    .filter(([id]) => id !== "chair")
+    .map(([id, v]) => rect(id, v[0], v[1], v[2], v[3])),
   ...roots.map(([x, z, s]) => circle("tree", x, z, s * 0.44)),
   ...boulders.map(([x, z, r]) => circle("rock", x, z, r)),
   ...rocks
@@ -70,6 +70,7 @@ export function moving(
   window: number,
   drawer: number,
   right = window,
+  slide = 0,
 ) {
   const a = (door * Math.PI) / 2,
     cos = Math.cos(a),
@@ -94,7 +95,20 @@ export function moving(
         0.04,
       ),
     ),
-    rect("drawer", 1.65, 0.3, 2.15, 0.885 + drawer * 0.315),
+    rect(
+      "drawer",
+      1.65,
+      0.3,
+      2.15,
+      deskLayout.drawerZ + 0.06 + drawer * deskLayout.drawerTravel,
+    ),
+    rect(
+      "chair",
+      footprints.chair[0],
+      footprints.chair[1] + slide,
+      footprints.chair[2],
+      footprints.chair[3] + slide,
+    ),
   ];
 }
 export type Body = { x: number; z: number };

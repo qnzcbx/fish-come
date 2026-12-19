@@ -1,4 +1,4 @@
-import { chairSeat } from "../plan";
+import { chairSeat, deskLayout as layout } from "../plan";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { box, group, rod, oval, batch, pi, random, type P } from "../model";
@@ -231,10 +231,20 @@ export function cabin(root: P, k: Kit) {
   batch(p);
 }
 export function desk(root: P, k: Kit) {
-  const p = group(root, "writing table", center, 0, 0.49),
+  const p = group(root, "writing table", center, 0, layout.centerZ),
     { oak, trim, brass } = k;
   for (let i = 0; i < 4; i++)
-    box(p, oak, 0, deskY - 0.033, (i - 1.5) * 0.2, 1.8, 0.066, 0.1996, 0.0028);
+    box(
+      p,
+      oak,
+      0,
+      deskY - layout.thickness / 2,
+      (i - 1.5) * 0.2,
+      1.8,
+      layout.thickness,
+      0.1996,
+      0.0028,
+    );
   for (const s of [-1, 1]) {
     for (const z of [-0.287, 0.287]) {
       box(p, trim, s * 0.777, 0.347, z, 0.119, 0.694, 0.115, 0.006);
@@ -247,7 +257,7 @@ export function desk(root: P, k: Kit) {
   }
   box(p, trim, 0, 0.209, -0.285, 1.44, 0.117, 0.062, 0.004);
   box(p, trim, 0, 0.634, -0.31, 1.44, 0.12, 0.06, 0.004);
-  const d = group(root, "drawer", center, 0.594, 0.825);
+  const d = group(root, "drawer", center, layout.drawerY, layout.drawerZ);
   box(d, oak, 0, 0.048, 0, 0.492, 0.096, 0.035, 0.004);
   box(d, trim, 0, 0.006, -0.275, 0.463, 0.012, 0.51, 0.002);
   for (const x of [-0.224, 0.224])
@@ -256,7 +266,7 @@ export function desk(root: P, k: Kit) {
   rod(d, brass, [0, 0.048, 0.017], [0, 0.048, 0.045], 0.01);
   oval(d, brass, 0, 0.048, 0.047, 0.019, 0.019, 0.013);
   batch(d);
-  const chair = group(p, "chair", 0, 0, 0.78);
+  const chair = group(p, "chair", 0, 0, layout.chairZ - layout.centerZ);
   for (const x of [-0.185, 0.185]) {
     rod(chair, trim, [x, 0.001108, -0.198], [x, 0.43, -0.17], 0.017, 0.024);
     rod(chair, trim, [x, 0.001019, 0.187], [x, 0.435, 0.161], 0.017, 0.024);
@@ -280,13 +290,13 @@ export function desk(root: P, k: Kit) {
     k.fabric(0xe3c084),
     0,
     chairSeat.height - 0.025,
-    -0.027,
+    layout.cushion,
     0.43,
     0.05,
     0.361,
     0.02,
   );
-  contact(p, 0, 0, 0.78, 0.9, 0.88, 0.55);
+  contact(chair, 0, 0, 0, 0.9, 0.88, 0.55);
   contact(p, 0, 0, 0, 2.55, 1.44, 0.55);
   chair.removeFromParent();
   batch(p);

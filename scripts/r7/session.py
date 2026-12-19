@@ -1,12 +1,12 @@
 """只用单个 WebGL 页面，调试镜头通过额外绘制取样，绝不写回玩家相机。"""
 
-import sys, json, base64, time
+import os, sys, json, base64, time
 from pathlib import Path
 
 sys.path.insert(0, "scripts")
 from cabin_bench import browser, page, sync_playwright
 
-out = Path("artifacts/05-A-R7-AB")
+out = Path(os.environ.get("R7_OUTPUT","artifacts/05-A-R7-AB"))
 url = "http://127.0.0.1:5184/"
 
 

@@ -8,6 +8,8 @@ import { pages } from "./paper";
 import { brew, sipAngle, pourAngle } from "./brew";
 import { controls, type Dial } from "./radio";
 import { journalShift, teaSeat } from "./layout";
+import { leafMotion } from "./leaf";
+import { seconds, release } from "../characters/game/timing";
 import { posture } from "./posture";
 import { poses as current, r1Poses } from "./poses";
 const V = T.Vector3,
@@ -55,6 +57,7 @@ export interface ReachDriver {
     time: number,
     reading: boolean,
     done: boolean,
+    continued?: boolean,
   ) => T.Vector3;
 }
 export function motion<H extends Hold | undefined>(
@@ -77,7 +80,8 @@ export function motion<H extends Hold | undefined>(
   const parents = { cup: cup.parent!, pot: pot.parent! };
   let contextTime = 0,
     readingNow = false,
-    finished = false;
+    finished = false,
+    continued = false;
   function transfer(id: "cup" | "pot", take: boolean) {
     const o = p[id];
     if (take) {
@@ -195,6 +199,7 @@ export function motion<H extends Hold | undefined>(
           contextTime,
           readingNow,
           finished,
+          continued,
         ),
       );
       return;
@@ -237,6 +242,7 @@ export function motion<H extends Hold | undefined>(
     seated: boolean,
     r1 = false,
   ) {
+    table = !!driver && seated && !r1 && (id === "next" || id === "prev");
     prior = r1;
     poses = prior ? r1Poses : current;
     arm?.resetPlane();
@@ -272,7 +278,14 @@ export function motion<H extends Hold | undefined>(
     turn.multiply(edgeRot.setFromAxisAngle(xAxis, edge * 0.52));
     point.addScaledVector(normal, -0.000035);
   }
-  const releaseAt = (id: Task) => (id === "prev" ? 0.417 : 0.27);
+  const leaf = leafMotion(paper, book);
+  let table = false;
+  const releaseAt = (id: Task) =>
+    table && (id === "next" || id === "prev")
+      ? release[id]
+      : id === "prev"
+        ? 0.417
+        : 0.27;
   const releaseRotation = new Q();
   let cachedDir = 0;
   function pose(
@@ -283,7 +296,9 @@ export function motion<H extends Hold | undefined>(
     dialAngle = 0,
     done = false,
     reading = false,
+    repeat = false,
   ) {
+    continued = repeat;
     contextTime = t;
     readingNow = reading;
     finished = done;
@@ -356,6 +371,11 @@ export function motion<H extends Hold | undefined>(
         point.add(tmp.set(-0.022, 0.034, 0.02865).applyQuaternion(turn));
       approach.set(0, 0, 0.126).applyQuaternion(body.yaw);
       hand("radio", reach);
+    } else if (table) {
+      const target = leaf.sample(id, done ? 0 : t, from);
+      point.copy(target.point);
+      turn.copy(target.turn);
+      hand(id, reach, done ? 1 : target.free);
     } else {
       const dir = id === "next" ? 1 : -1;
       const u = done ? 1 : lift;
@@ -416,5 +436,6 @@ export function motion<H extends Hold | undefined>(
     turn,
     metrics,
     releaseAt,
+    approachTime: (id: Task) => (table ? seconds.approach : reachTime(id)),
   };
 }

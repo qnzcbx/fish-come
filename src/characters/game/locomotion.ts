@@ -1,6 +1,6 @@
 import { MathUtils as M, Vector3 as V, Group } from "three";
 import { bench, floor } from "../../walk/site";
-import { chairSeat } from "../../plan";
+import { chairSeat, seatedRootZ } from "../../plan";
 import type { walker } from "../../walk/walker";
 import type { Character, Support } from "../../character-core";
 import { up } from "../../character-core/rig";
@@ -42,7 +42,14 @@ export function locomotion(actor: Character, group: Group, walk: Walk) {
     prevSit = 0;
   const length = actor.profile.dimensions.thigh + actor.profile.dimensions.shin;
   const height = actor.rig.rest.FootL.y + 0.022;
-  function step(dt: number, yaw: number, pitch: number, active: boolean) {
+  function step(
+    dt: number,
+    yaw: number,
+    pitch: number,
+    active: boolean,
+    travel = 0,
+    slidePhase = 0,
+  ) {
     const { bank, route, sitting: s, from } = walk.support,
       seat = bank ? bench : chairSeat;
     const p = group.position,
@@ -68,7 +75,7 @@ export function locomotion(actor: Character, group: Group, walk: Walk) {
         p.set(
           chairSeat.x + 0.6 * ease(k, 0.26, 0.78),
           0,
-          1.23 + 0.75 * ease(k, 0.65, 1),
+          seatedRootZ - 0.3 - travel + 0.75 * ease(k, 0.65, 1),
         );
         if (!walk.seated && k === 1) p.set(x, 0, z);
       }
@@ -132,7 +139,9 @@ export function locomotion(actor: Character, group: Group, walk: Walk) {
         sign = plant.s;
       const t = (phase + i * 0.5) % 1;
       const width = M.lerp(0.116, 0.182, s);
-      const forward = s * (desk ? 0.328 : 0.355) + sign * 0.014;
+      // 滑椅时左右脚错开蹭地，进入和离开阅读时均收回到既有落点。
+      const shuffle = travel * sign * 0.36 * (1 - slidePhase);
+      const forward = s * (desk ? 0.328 : 0.355) + sign * 0.014 + shuffle;
       goal
         .set(sign * width, 0, forward)
         .applyQuaternion(group.quaternion)

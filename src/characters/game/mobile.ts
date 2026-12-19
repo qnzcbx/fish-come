@@ -26,6 +26,16 @@ const ready = frame(
   new V(-0.42, 0.46, 0.76),
   new V(0.83, 0.48, -0.13),
 ).multiply(palm.clone().invert());
+// 按倒角机身拟合四指包覆与拇指对掌，保留中指和无名指的长度差。
+const holding = {
+  curl: [
+    [9.44, 13, 82.79, 4.75],
+    [-4.5, 50.85, 130.32, -0.65],
+    [-4.12, 48.92, 126.8, -3.91],
+    [-12, 70.57, 143.71, -1.05],
+  ],
+  thumb: [-0.02, 0.79, -10.2, -2.87, 6, -1.14, 3.71, -9.84, -0.77],
+};
 const finger = {
   curl: [
     [27, 43, 57, -4],
@@ -89,17 +99,20 @@ export function mobile(actor: Character, device: Phone) {
     .setFromAxisAngle(X, 0.241)
     .multiply(new Q().setFromAxisAngle(up, Math.PI));
   const tilt = new T.Euler();
+  let distance = 0.28;
   function pose(k: number, eyeY: number, seated: boolean, press?: Press) {
-    // 沿用旧握姿的取机节奏、屏幕倾角和阅读距离。以人物局部眼点为参考，先绕过腿侧，再抬肘向内合拢。
-    const raised = ease(k, 0.09, 1),
+    // 以人物局部眼点为参考，先绕过腿侧，再抬肘向内合拢。
+    const raised = ease(k, seated ? 0.065 : 0.11, 0.982),
       rest = 1 - raised;
-    const w = ease(k, 0, 0.6);
-    eye.set(0, eyeY - (seated ? 0.114 : 0.013), seated ? 0.14 : 0.142);
+    const w = ease(k, 0.018, seated ? 0.565 : 0.645);
+    eye.set(0, eyeY - (seated ? 0.114 : 0.013), seated ? 0.189 : 0.157);
     center
       .set(
-        0.014 + 0.152 * rest,
-        -0.002 - 0.355 * rest,
-        -0.223 + 0.093 * rest - 0.034 * Math.sin(raised * Math.PI),
+        0.025 + (seated ? 0.135 : 0.193) * rest,
+        -0.008 - (seated ? 0.359 : 0.445) * rest,
+        -distance +
+          (distance - 0.13) * rest -
+          0.045 * Math.sin(raised * Math.PI),
       )
       .applyQuaternion(axis)
       .add(eye);
@@ -108,7 +121,7 @@ export function mobile(actor: Character, device: Phone) {
         tilt.set(
           -0.048 + 0.22 * rest,
           0.08 - 0.57 * rest,
-          -0.035 + 0.56 * rest,
+          0.06 + 0.47 * rest,
           "ZYX",
         ),
       )
@@ -117,11 +130,21 @@ export function mobile(actor: Character, device: Phone) {
       at: offset.clone().applyQuaternion(rot).add(center),
       q: rot.clone().multiply(hand),
       weight: w,
-      curl: ease(w, 0.23, 0.89),
+      curl: ease(w, 0.13, 0.84),
+      shoulder: ease(k, 0, 0.82) * 0.21,
+      extension: {
+        phase: ease(k, 0.015, 0.85) * 0.96,
+        flex: seated ? 36 : 34,
+        converge: 11,
+        lock: 0.6 + 0.4 * ease(w, 0.1, 0.99),
+      },
+      orientWeight: ease(k, 0.065, 0.615),
+      restGrip: seated ? 5 : 0,
       id: 8,
-      arc: new V(-0.041, 0.032, 0.042),
+      grip: holding,
+      arc: seated ? new V(-0.023, 0.049, 0.041) : new V(-0.034, 0.021, 0.081),
     };
-    device.root.visible = k > 0.17;
+    device.root.visible = k > 0.205;
     let L: Contact | undefined;
     if (press) {
       const { tap, t } = press,
@@ -134,7 +157,9 @@ export function mobile(actor: Character, device: Phone) {
         at: target.clone().sub(tip).applyQuaternion(rot).add(center),
         q,
         weight: h,
-        curl: ease(h, 0, 0.7),
+        curl: ease(h, 0.075, 0.87),
+        shoulder: 0.77 * ease(t, 0, 0.39) * (1 - ease(t, 0.64, 1)),
+        restGrip: seated ? 5 : 0,
         grip: finger,
         throughFront: true,
         rollCenter: -55,
@@ -154,6 +179,7 @@ export function mobile(actor: Character, device: Phone) {
       L = {
         at,
         q,
+        restGrip: seated ? 5 : 0,
         grip: finger,
         curl: L?.curl ?? 0,
         weight: ease(k, 0.22, 0.94),
@@ -166,6 +192,9 @@ export function mobile(actor: Character, device: Phone) {
     return { L, R };
   }
   return {
+    setDistance(value: number) {
+      distance = value;
+    },
     mount,
     pose,
     socket,

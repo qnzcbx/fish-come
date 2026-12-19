@@ -1,3 +1,4 @@
+import { chairHandleZ, deskLayout, footprints } from "../plan";
 import { journalZ, teaSeat } from "../life/layout";
 import { picking } from "./picking";
 import * as T from "three";
@@ -35,7 +36,10 @@ export function interactions(
   camera: T.PerspectiveCamera,
   apply: (kind: Kind, value: number, done: boolean) => void,
 ) {
-  const chair = make("chair", [1.9, 0.823, 1.486], 1.8, ["起身", "坐下"]);
+  const chair = make("chair", [1.9, 0.823, chairHandleZ], 1.8, [
+    "起身",
+    "坐下",
+  ]);
   const door = make("door", [1.35, 1.19, 5.03], 2.2, ["开门", "关门"]);
   const windows = [
     make("window", [0.84, 1.48, -0.2], 2.68, ["开窗", "关窗"], "left"),
@@ -68,7 +72,10 @@ export function interactions(
     door,
     ...windows,
     lamp,
-    make("drawer", [1.9, 0.64, 0.87], 1.32, ["拉开抽屉", "合上抽屉"]),
+    make("drawer", [1.9, 0.64, deskLayout.drawerZ + 0.045], 1.32, [
+      "拉开抽屉",
+      "合上抽屉",
+    ]),
     make("tackle", [1.5, 0.82, 0.36], 1.55, ["开饵盒", "合饵盒"]),
     make(
       "life",
@@ -89,6 +96,7 @@ export function interactions(
   ];
   const values = { door: 0, drawer: 0, window: 0, tackle: 0 };
   let right = 0;
+  let slide = 0;
   let parts = moving(0, 0, 0);
   function set(
     kind: keyof typeof values,
@@ -98,13 +106,15 @@ export function interactions(
   ) {
     if (kind !== "window" || side !== windows[1]) values[kind] = value;
     if (kind === "window" && side !== windows[0]) right = value;
-    parts = moving(values.door, values.window, values.drawer, right);
+    parts = moving(values.door, values.window, values.drawer, right, slide);
     const grip = parts[1];
     door.anchor = [grip.a, 1.13, grip.b];
     for (const item of targets)
       if (item.kind === kind && (!side || kind !== "window" || item === side)) {
         item.state = done ? (value ? "open" : "closed") : "moving";
-        if (kind === "drawer") item.anchor[2] = 0.87 + value * 0.315;
+        if (kind === "drawer")
+          item.anchor[2] =
+            deskLayout.drawerZ + 0.045 + value * deskLayout.drawerTravel;
         if (kind === "window") {
           const win = parts[item === windows[0] ? 2 : 3];
           // 锚点按把手局部坐标随窗扇转动，遮挡另由射线检测。
@@ -200,6 +210,7 @@ export function interactions(
           target === windows[1] ? values.window : change.window,
           change.drawer,
           target === windows[1] ? next : right,
+          slide,
         ),
       )
     ) {
@@ -218,6 +229,15 @@ export function interactions(
   }
   return {
     targets,
+    slideChair(z: number) {
+      if (slide === z) return;
+      slide = z;
+      chair.anchor[2] = chairHandleZ + z;
+      const block = parts.find((o) => o.id === "chair")!;
+      block.b = footprints.chair[1] + z;
+      block.d = footprints.chair[3] + z;
+      picker?.sync("chair");
+    },
     setLife(cb: typeof life) {
       life = cb;
     },

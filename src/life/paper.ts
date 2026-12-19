@@ -92,7 +92,7 @@ export function pages({ book, sheet }: ReturnType<typeof journal>) {
     left.material.map = maps[2 * n];
     right.material.map = maps[2 * n + 1];
   }
-  function turn(from: number, dir: number, t: number) {
+  function turn(from: number, dir: number, t: number, lifted = false) {
     updates++;
     const target = from + dir;
     const p = dir === 1 ? t : 1 - t,
@@ -106,6 +106,10 @@ export function pages({ book, sheet }: ReturnType<typeof journal>) {
     back.material.side = T.BackSide;
     const swing = Math.sin(p * Math.PI),
       a = p * Math.PI;
+    // 食指先带动近侧自由角，纸面沿宽度传递弯曲。根部不偏移。
+    const curl = lifted
+      ? dir * 0.29 * Math.sin(Math.PI * Math.min(1, t / 0.46)) ** 2
+      : 0;
     shade.material.opacity = 0.22 * Math.sqrt(swing);
     // 按弧长累加每条经线的切向量。近端页角先动，书脊保持在同一条线上。
     for (let j = 0; j <= ny; j++) {
@@ -116,7 +120,13 @@ export function pages({ book, sheet }: ReturnType<typeof journal>) {
         const u = i / nx,
           mid = (i - 0.5) / nx;
         const bend =
-          a + swing * (0.95 * (mid - 0.52) + 0.42 * (1 - v) ** 3 * mid * mid);
+          // 抓住的外缘随手掌回卷，避免自由边的切线先翻向手背。
+          a +
+          curl * mid ** 5 * (1 - v) ** 4 -
+          (lifted ? dir * 0.99 : 0) * swing ** 2 * mid ** 6 * (1 - v) ** 2 +
+          (lifted ? dir : 1) *
+            swing *
+            (0.95 * (mid - 0.52) + 0.42 * (1 - v) ** 3 * mid * mid);
         if (i) {
           x += (Math.cos(bend) * 0.227) / nx;
           y += (Math.sin(bend) * 0.227) / nx;

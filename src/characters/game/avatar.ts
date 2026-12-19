@@ -1,10 +1,18 @@
 import * as T from "three";
-import { deskEyeZ, tallEyeOffset } from "../../plan";
+import {
+  deskLayout,
+  seatedViewZ,
+  center,
+  deskEyeZ,
+  tallEyeOffset,
+} from "../../plan";
 import { createInstance, type Contact } from "../../character-core";
 import { firstPersonCulling } from "../../character-core/frustum";
 import { grip } from "../../character-core/digits";
 import { palm, up, rad, frame } from "../../character-core/rig";
-import { balanced, tall } from "../angler/profile";
+import { watchPose } from "./watchPose";
+import { readingPose, approach } from "./reading";
+import { balanced, tall, angler } from "../angler/profile";
 import { objectPose } from "../angler/contacts";
 import type { watch } from "../../hands/watch";
 import type { Phone } from "../../phone/model";
@@ -25,7 +33,11 @@ const shapes = {
   prev: grip(poses.prev),
   radio: grip(poses.radio),
 };
-type Tools = { piece: ReturnType<typeof watch>; device: Phone };
+type Tools = {
+  piece: ReturnType<typeof watch>;
+  device?: Phone;
+  fullMesh?: boolean;
+};
 export async function avatar(
   id: "balanced" | "tall",
   scene: T.Scene,
@@ -35,13 +47,13 @@ export async function avatar(
   tools: Tools,
   signal: AbortSignal,
 ) {
-  const profile = id === "tall" ? tall : balanced;
+  const profile = id === "tall" ? tall : tools.fullMesh ? angler : balanced;
   const chair = scene.getObjectByName("chair"),
     home = chair?.position.z ?? 0;
   const actor = await createInstance(
     {
       ...profile,
-      url: id === "tall" ? tallUrl : balancedUrl,
+      url: tools.fullMesh ? profile.url : id === "tall" ? tallUrl : balancedUrl,
       preferred: "idle",
       accessories: ["watch"],
     },
@@ -54,7 +66,7 @@ export async function avatar(
       band = new T.Group();
     group.name = "playerBody";
     band.name = "watchSocket";
-    const phone = mobile(actor, device);
+    const phone = device && mobile(actor, device);
     group.add(actor.root, band);
     const gait = locomotion(actor, group, walk);
     let time = 0,
@@ -69,7 +81,7 @@ export async function avatar(
     const eyeOffset = id === "tall" ? tallEyeOffset : 0;
     const wrist = actor.bones.HandR;
     function mount() {
-      phone.mount();
+      phone?.mount();
       band.add(piece.root);
       piece.root.position.setScalar(0);
       piece.root.quaternion.identity();
@@ -85,8 +97,9 @@ export async function avatar(
     }
     function outfit() {
       band.quaternion.copy(actor.rig.delta.Roll3L).multiply(palm);
+      // 表底距表带中心 23.3 毫米，按旋前、旋后时的腕背最高点留量。
       band.position
-        .set(-0.042, 0, -0.005)
+        .set(-0.042, 0, -0.0025)
         .applyQuaternion(band.quaternion)
         .add(actor.state.limbs.L.hand);
       piece.clock.sync();
@@ -124,13 +137,37 @@ export async function avatar(
         else cam.position.lerp(aim, blend);
       }
     }
+    let seatDistance: number = deskLayout.reading;
+    // 窄屏保留桌面横向视野。宽屏预留抬页空间，方形视口保持相同的对角视角。
+    let readingWeight = 0;
+    function projection() {
+      if (!readingWeight && cam.zoom === 1) return;
+      const factor = Math.max(
+        0.63,
+        0.91 * Math.min(1, Math.hypot(1, cam.aspect) / Math.hypot(1, 16 / 9)),
+      );
+      const zoom = M.lerp(1, factor, readingWeight);
+      if (cam.zoom !== zoom) {
+        cam.zoom = zoom;
+        cam.updateProjectionMatrix();
+      }
+    }
+    function slide(distance: number, travel = 0) {
+      if (chair) chair.position.z = home + distance;
+      walk.use?.slideChair(distance);
+      if (walk.seated && !walk.busy && !walk.support.bank)
+        walk.p.z = seatedViewZ - travel;
+    }
     function update(
       step: number,
       item?: "watch" | "phone",
       progress = 0,
       press?: Press,
+      returning = 0,
     ) {
       if (paused) return;
+      readingWeight = 0;
+      projection();
       group.visible = !player.free;
       if (player.free) return;
       const amount = ease(progress);
@@ -139,59 +176,31 @@ export async function avatar(
       const s = gait.step(step, view.y, view.x, !!item);
       const { support, turn, desk, k } = s;
       // 离座时先向后滑开坐椅，再从侧面绕出。动作结束恢复原锚点。
-      if (chair)
-        chair.position.z =
-          home +
-          (desk
-            ? (0.184 + 0.18 * ease(k, 0, 0.39)) * (1 - ease(k, 0.58, 0.94))
-            : 0);
-      const watch = item === "watch" ? amount : 0,
+      slide(
+        desk
+          ? (deskLayout.pull + 0.18 * ease(k, 0, 0.39)) *
+              (1 - ease(k, 0.58, 0.94))
+          : 0,
+      );
+      const watch = item === "watch" ? ease(progress, 0.025, 0.96) : 0,
         phoneWeight = item === "phone" ? amount : 0;
       const angle = turn * (1 - amount);
       const eyeY =
         actor.rig.rest.Eye.y +
         0.017 -
         (actor.rig.rest.Hips.y + 0.017 - support.height - 0.089) * support.sit;
-      if (!phoneWeight) device.root.visible = false;
+      if (device && !phoneWeight) device.root.visible = false;
       // 表盘由腕骨带起，肘部向前抬出，腕心靠近视线。表带与表壳仍跟随同一根扭转骨。
       const hands = phoneWeight
-        ? phone.pose(progress, eyeY, walk.seated, press)
+        ? phone!.pose(progress, eyeY, walk.seated, press)
         : watch
           ? {
-              L: {
-                at: new V(
-                  -0.036,
-                  eyeY - (walk.seated ? 0.168 : 0.14),
-                  walk.seated ? 0.504 : 0.445,
-                ),
-                grip: {
-                  curl: [
-                    [29, 73, 122, -4],
-                    [34, 83, 128, -1],
-                    [38, 90, 139, 1.5],
-                    [45, 99, 142, 4.5],
-                  ],
-                  thumb: [15, -7, 1, 2, -4, 1, 4, -6, 0],
-                },
-                weight: watch,
-                id: 9,
-                rollCenter: -85,
-                via: walk.seated
-                  ? undefined
-                  : frame(
-                      new V(-0.55, 0.26, 0.9),
-                      new V(0.52, 1, -0.42),
-                    ).multiply(palm.clone().invert()),
-                q: frame(
-                  new V(-1, 0.16, -0.025),
-                  new V(-0.08, 0.315, -0.95),
-                ).multiply(palm.clone().invert()),
-                pole: new V(0.96, -0.6, 0.75),
-                arc: new V(0.035, 0.024, 0.045),
-              },
+              L: watchPose(progress, walk.seated, s.bank, returning),
             }
           : undefined;
       support.twist *= 1 - amount;
+      support.twist -= watch * 3;
+
       const pitch = M.lerp(view.x, phoneWeight ? -0.241 : -0.37, amount);
       actor.sample(
         {
@@ -209,11 +218,14 @@ export async function avatar(
       if (item) cam.rotation.set(pitch, s.facing + angle, 0, "YXZ");
       if (phoneWeight) {
         // 看手机时保持地平线，屏幕从下方抬进视野，镜头不追踪取机过程。
-        cam.position.lerp(group.localToWorld(aim.copy(phone.eye)), phoneWeight);
+        cam.position.lerp(
+          group.localToWorld(aim.copy(phone!.eye)),
+          phoneWeight,
+        );
       } else if (watch) {
         const eye = actor.eye();
         aim.set(0, 0, 0.032).applyMatrix4(band.matrixWorld);
-        aim.y += 0.026;
+        aim.y += 0.009;
         // 保留窗景与桌面，用真实眼点到舒适眼点间的距离容纳整段前臂。
         eye.copy(
           group.localToWorld(
@@ -243,12 +255,67 @@ export async function avatar(
       t,
       reading,
       done,
+      continued,
     ) => {
       const orientation = view.setFromQuaternion(body.view);
-      const s = gait.step(dt, orientation.y, orientation.x, false);
-      const { support } = s;
+
       const page = kind === "next" || kind === "prev",
         power = kind === "radio";
+      const weightOnSeat =
+        page && walk.seated ? approach(t, reading, done, continued) : 0;
+      readingWeight = weightOnSeat;
+      projection();
+      const travel = seatDistance * weightOnSeat;
+      const s = gait.step(
+        dt,
+        orientation.y,
+        orientation.x,
+        false,
+        travel,
+        weightOnSeat,
+      );
+      const { support } = s;
+      if (page && walk.seated) {
+        slide(deskLayout.pull - travel, travel);
+        const pose = readingPose(
+          group,
+          support,
+          kind,
+          point,
+          turn,
+          t,
+          free,
+          reading,
+          done,
+          weightOnSeat,
+          profile.dimensions.palm,
+        );
+        const h = pose.body;
+        actor.sample(
+          {
+            clip: "idle",
+            support,
+            hands: pose.hands,
+            yaw: M.lerp(s.turn / rad, (pose.across - 0.5) * 17 * pose.load, h),
+            pitch: M.lerp((-orientation.x * 0.6) / rad, 33, h),
+          },
+          time,
+        );
+        outfit();
+        camera(s, orientation.y, orientation.x);
+        // 固定阅读视点，手臂横跨书脊时镜头不随肩部摆动。
+        const place = aim.set(
+          center - 0.018,
+          1.253 + eyeOffset,
+          1.233 - seatDistance,
+        );
+        rot.setFromRotationMatrix(
+          new T.Matrix4().lookAt(place, new V(center - 0.012, 0.76, 0.675), up),
+        );
+        body.eye.copy(cam.position).lerp(place, h);
+        body.rotation.copy(body.view).slerp(rot, h);
+        return group.localToWorld(pose.hands.R.at.clone());
+      }
       const w = reading && done ? 1 : ease(progress);
       const lift = ease(t - 1);
       const resting = reading && !done;
@@ -391,12 +458,20 @@ export async function avatar(
         group.localToWorld(
           new V(-0.024, (walk.seated ? 1.214 : 1.695) + eyeOffset, 0.24),
         ),
-      touchError: phone.error,
+      touchError: () => phone?.error() ?? Infinity,
       saveView() {
         saved.copy(cam.quaternion);
       },
       restoreView() {
         cam.quaternion.copy(saved);
+      },
+      projection,
+      setSeat(cm = deskLayout.reading * 100) {
+        seatDistance = M.clamp(cm / 100, 0, deskLayout.limit);
+      },
+      sampleTime(t: number) {
+        time = t;
+        dt = 0;
       },
       advance(seconds: number, dark: boolean) {
         if (!paused) {
@@ -406,12 +481,17 @@ export async function avatar(
         }
       },
       pause() {
+        readingWeight = 0;
+        projection();
+        slide(0);
         paused = true;
         group.visible = false;
       },
       resume: mount,
       dispose() {
-        if (chair) chair.position.z = home;
+        readingWeight = 0;
+        projection();
+        slide(0);
         group.removeFromParent();
         actor.dispose();
       },

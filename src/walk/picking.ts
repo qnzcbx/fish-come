@@ -81,8 +81,9 @@ export function picking(
     lens = new T.Matrix4();
   let changed = true;
   // 开合完成或取消时同步世界矩阵，无需每帧遍历整座小屋。
-  function sync() {
+  function sync(name?: string) {
     for (const [o, b] of groups) {
+      if (name && o.name !== name) continue;
       o.updateWorldMatrix(true, true);
       b.makeEmpty();
       o.traverse((child) => {

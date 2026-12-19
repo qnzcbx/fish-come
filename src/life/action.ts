@@ -1,11 +1,11 @@
 import * as T from "three";
+import { seconds } from "../characters/game/timing";
 import type { Hold } from "../phone/hold";
 import type { controller } from "../player";
 import type { Stage } from "../walk/interactions";
 import {
   motion,
   isDial,
-  reachTime,
   returnTime,
   smooth,
   type Task,
@@ -90,16 +90,44 @@ export function living(
       back.textContent = next === "Read" ? "结束 · Esc" : "放回 · Esc";
     }
   }
+  // 停留阅读时继续通过原书页的射线拾取，沿用初次入座的视角和支撑姿态。
+  let continuing = false;
+  canvas.addEventListener(
+    "click",
+    (e) => {
+      if (!driver || phase !== "Read" || !walk.seated || e.button !== 0) return;
+      const box = canvas.getBoundingClientRect();
+      const item = walk.use.picker?.pick(
+        (2 * (e.clientX - box.left)) / box.width - 1,
+        1 - (2 * (e.clientY - box.top)) / box.height,
+      );
+      if (item?.id === "next" || item?.id === "prev") begin(item.id);
+    },
+    { signal },
+  );
   function begin(key: string) {
+    const repeat =
+      !!driver &&
+      walk.seated &&
+      phase === "Read" &&
+      (key === "next" || key === "prev") &&
+      !after;
     if (
       !Object.hasOwn(names, key) ||
-      active() ||
+      (active() && !repeat) ||
       walk.busy ||
       walk.use.busy ||
       player.free
     )
       return;
     const task = key as Task;
+    if (
+      driver &&
+      walk.seated &&
+      (task === "prev" || task === "next") &&
+      walk.use.values.drawer > 0
+    )
+      return tell("请先合上抽屉，再移椅阅读");
     const { x, z } = walk.p;
     if (
       isDial(task)
@@ -122,20 +150,33 @@ export function living(
       volumeDelta = radio.data.volume === 6 ? -1 : 1;
     if (radio.data.channel === 2 || radio.data.channel === 0)
       channelDelta = radio.data.channel === 2 ? -1 : 1;
-    if (!m.begin(task, cam.position, cam.quaternion, walk.seated))
+    if (
+      !m.begin(
+        task,
+        repeat ? origin : cam.position,
+        repeat ? view : cam.quaternion,
+        walk.seated,
+      )
+    )
       return tell("请再靠近一点");
+    if (repeat) emit("complete");
     id = task;
     from = paper.spread;
     player.suspend(true);
     player.unlock();
-    origin.copy(cam.position);
-    view.copy(cam.quaternion);
+    continuing = repeat;
+    if (!repeat) {
+      origin.copy(cam.position);
+      view.copy(cam.quaternion);
+    }
+
     if (h) {
       p.root.add(h.held);
       h.held.visible = true;
       h.device.root.visible = false;
     }
-    t = u = sipping = flow = 0;
+    u = sipping = flow = 0;
+    t = repeat ? 0.33 : 0;
     cancelled = paused = resting = false;
     set("Reach");
     emit("start");
@@ -153,7 +194,18 @@ export function living(
           (smooth(u) - 0.5);
     const tilt =
       !resting && (!h || h.held.visible)
-        ? m.pose(id, t, sipping, from, dial, done, reading)
+        ? m.pose(
+            id,
+            t,
+            sipping,
+            from,
+            dial,
+            done,
+            reading,
+            continuing &&
+              (phase === "Reach" ||
+                (!done && phase === "Withdraw" && !resting)),
+          )
         : 0;
     if (resting) {
       m.body.update(t, 0, reading, done);
@@ -325,7 +377,7 @@ export function living(
     elapsed += dt;
     switch (phase) {
       case "Reach":
-        t = Math.min(1, t + dt / reachTime(id));
+        t = Math.min(1, t + dt / m.approachTime(id));
         if (t === 1) {
           draw();
           grab();
@@ -382,7 +434,7 @@ export function living(
         break;
       case "Turn":
         if (elapsed - dt < 0.21 && elapsed >= 0.21) sound.play("leaf", m.point);
-        t = 1 + Math.min(1, elapsed / 1.35);
+        t = 1 + Math.min(1, elapsed / seconds.turn);
         if (contact && smooth(t - 1) >= m.releaseAt(id)) release();
         if (t === 2) {
           draw();

@@ -4,6 +4,12 @@
 
 ## 正式人物
 
+[阅读与桌椅校准](docs/05-A-R7-AB-3.md) · [阅读双视图](body-lab.html?life=next&view=reading&t=1.64) · [阅读回放与座距对照](artifacts/05-A-R7-AB-3/compare.html) · [历史坐姿持竿与放松](artifacts/05-A-R7-AB-2/compare.html?view=rod)
+
+[前伸与抬腕专项](docs/05-A-R7-AB-2.md) · [腕表四格实验室](body-lab.html?life=standWatch&view=quad) · [前伸与看表侧面对照](artifacts/05-A-R7-AB-2/compare.html?view=chain) · [前伸与手机侧面对照](artifacts/05-A-R7-AB-2/compare.html?view=device)
+
+[生活动作精修与实测](docs/05-A-R7-AB-1.md) · [生活动作实验室](body-lab.html?life=seatWatch) · [26 组实拍对照](artifacts/05-A-R7-AB-1/compare.html)
+
 [R7.AB 接入与验收](docs/05-A-R7-AB.md) · [180 cm 默认](index.html?character=balanced) · [185 cm](index.html?character=tall) · [临时 R3 基线](index.html?character=r3) · [本机逐帧回放](artifacts/05-A-R7-AB/compare.html)
 
 T 抬腕，B 取出手机，Esc 收回。两种体型共用真实桌面和世界时间。钓鱼期间临时借用旧手臂，归竿后恢复所选体型。

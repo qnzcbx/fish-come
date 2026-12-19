@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <title>腕表 · 站坐动作对照</title>
+  <style>
+    body {
+      margin: 16px auto;
+      padding: 0 2vw;
+      max-width: 1680px;
+      background: #151e1c;
+      color: #ece7d4;
+      font:
+        14px/1.6 "Microsoft YaHei",
+        sans-serif;
+    }
+    header,
+    nav,
+    section {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0;
+    }
+    h1 {
+      font:
+        normal 24px SimSun,
+        serif;
+      letter-spacing: 0.07em;
+      margin: 0 auto 0 0;
+    }
+    a {
+      color: #bdd5c9;
+      text-underline-offset: 4px;
+    }
+    select,
+    button {
+      font: inherit;
+      background: #243430;
+      border: 1px solid #455951;
+      color: inherit;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    button:hover,
+    .lit,
+    #play {
+      color: #17241e;
+      background: #e3bd8b;
+    }
+    main {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+    }
+    main.single {
+      display: block;
+      max-width: min(100%, 128vh);
+      margin: auto;
+    }
+    img {
+      display: block;
+      width: 100%;
+      cursor: zoom-in;
+      object-fit: contain;
+      border-radius: 4px;
+      margin-top: 4px;
+      aspect-ratio: 1.94;
+      background: #0b1111;
+    }
+    .side img {
+      aspect-ratio: 770/672;
+      max-height: 61vh;
+    }
+    .side img.zoom {
+      max-height: none;
+    }
+    img.zoom {
+      position: fixed;
+      inset: 0;
+      background: #0b1111;
+      z-index: 2;
+      cursor: zoom-out;
+      height: 100vh;
+      margin: 0;
+    }
+    figure {
+      margin: 0;
+    }
+    figcaption,
+    small {
+      color: #b9cfc3;
+      font-size: 13px;
+    }
+    input {
+      accent-color: #dcb48e;
+      min-width: 125px;
+      flex: 1;
+    }
+    output {
+      font-variant-numeric: tabular-nums;
+    }
+    @media (max-width: 820px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+  <header>
+    <h1>池畔小屋　·　抬腕看表</h1>
+    <a id="lab" target="_blank">进入四格实验室 ↗</a
+    ><a href="../05-A-R7-AB-1/compare.html">上一轮生活动作 ↗</a>
+  </header>
+  <nav>
+    <select id="view" aria-label="检查项目"></select>
+    <select id="role" aria-label="体型">
+      <option value="balanced">180 cm</option>
+      <option value="tall">185 cm</option>
+    </select>
+    <select id="stance" aria-label="姿态">
+      <option value="standWatch">站姿</option>
+      <option value="seatWatch">坐姿</option>
+    </select>
+    <select hidden id="cloth" aria-label="外观">
+      <option value="cloth">亚麻成衣</option>
+      <option value="clay">白模</option>
+    </select>
+    <select hidden id="direction" aria-label="侧面">
+      <option value="right">人物右侧</option>
+      <option value="left">人物左侧</option>
+    </select>
+    <small id="note"></small>
+  </nav>
+  <main>
+    <figure>
+      <figcaption></figcaption>
+      <img alt="实拍或基线" />
+    </figure>
+    <figure>
+      <figcaption></figcaption>
+      <img alt="当前实拍" />
+    </figure>
+  </main>
+  <section id="timeline">
+    <button id="play">播放</button><button id="prev">前帧</button
+    ><button id="next">后帧</button
+    ><select id="rate" aria-label="速度">
+      <option>0.25×</option>
+      <option selected>0.5×</option>
+      <option>1×</option>
+      <option>2×</option></select
+    ><input
+      type="range"
+      id="frame"
+      min="0"
+      max="27"
+      step="1"
+      aria-label="帧"
+    /><output></output>
+  </section>
+  <nav id="keys"></nav>
+  <small
+    >单击图片放大 · 空格播放或暂停 · 方向键逐帧 · 录制间隔 0.1
+    秒，播放速度与机器实时帧率分开。正上方采用垂直正交投影。</small
+  >
+  <script>
+    const $ = (id) => document.getElementById(id),
+      imgs = [...document.images],
+      caps = document.querySelectorAll("figcaption"),
+      view = $("view"),
+      role = $("role"),
+      stance = $("stance"),
+      params = new URLSearchParams(location.search);
+    const poses = { relax: 5, rod: 9, hold: 23 };
+    const modes = {
+      quad: "站坐四格",
+      chain: "前伸与看表 · 侧面",
+      device: "前伸与握机 · 侧面",
+      hands: "看表与握机 · 侧面",
+      relax: "历史 05 · 坐姿放松",
+      rod: "历史 09 · 坐姿持竿",
+      hold: "历史 23 · 持竿看表",
+      pair: "四格前后",
+      standPhone: "正式站姿取机",
+      seatPhone: "正式坐姿取机",
+      ref: "参考图 23",
+      size: "双体型",
+      eye: "第一人称",
+      top: "垂直俯视",
+      front: "正面",
+      left: "人物左侧",
+      dorsal: "手背与腕部",
+      inside: "掌侧与指尖",
+      arm: "肩肘",
+      quarter: "四分之三",
+      "rig/top": "骨架俯视",
+      "rig/left": "骨架侧面",
+      house: "小屋窗前",
+      bank: "池塘岸边",
+      stand: "室内站立",
+      night: "夜间窗前",
+    };
+    for (const [key, label] of Object.entries(modes))
+      view.add(new Option(label, key));
+    if (Object.hasOwn(modes, params.get("view")))
+      view.value = params.get("view");
+    if (params.get("model") === "tall") role.value = "tall";
+    if (params.get("seat")) stance.value = "seatWatch";
+    let timer,
+      i = 10,
+      moving = true;
+    const stages = [
+      [0, "待机"],
+      [2, "抬臂"],
+      [4, "送肘"],
+      [6, "转腕"],
+      [9, "阅读"],
+      [18, "放下"],
+      [21, "松指"],
+      [25, "复位"],
+    ];
+    function set(j, path, title) {
+      if (imgs[j].getAttribute("src") !== path) imgs[j].src = path;
+      caps[j].textContent = title;
+    }
+    function show(f) {
+      i = (f + 28) % 28;
+      const key = view.value,
+        model = role.value,
+        name = stance.value,
+        q = ["quad", "pair", "size", "ref"].includes(key),
+        game = [
+          "house",
+          "bank",
+          "stand",
+          "night",
+          "standPhone",
+          "seatPhone",
+        ].includes(key);
+      const side = ["chain", "device", "hands"].includes(key);
+      const single = key === "quad";
+      const seated = Object.hasOwn(poses, key);
+      $("cloth").hidden = $("direction").hidden = !seated;
+      document.querySelector("main").classList.toggle("side", side);
+      const phone = key === "device" || key.endsWith("Phone");
+      [...$("keys").children].forEach(
+        (el, j) =>
+          (el.textContent = phone
+            ? ["待机", "取机", "屈肘", "握持", "阅读", "收机", "放下", "复位"][
+                j
+              ]
+            : key === "hands"
+              ? (stages[j][0] / 10).toFixed(1) + " 秒"
+              : stages[j][1]),
+      );
+      moving =
+        q || side || key.endsWith("Phone") || key === "house" || key === "bank";
+      role.hidden = key === "size";
+      stance.hidden = q || game || seated;
+      $("timeline").style.display = $("keys").style.display = moving
+        ? "flex"
+        : "none";
+      document.querySelector("main").classList.toggle("single", single);
+      imgs[1].parentElement.hidden = single;
+      $("note").textContent = q
+        ? "上排站姿，下排坐姿。每行左侧为眼点，右侧为垂直俯视。"
+        : game
+          ? key.endsWith("Phone")
+            ? "正式场景 · B 键实拍"
+            : "正式场景 · T 键实拍"
+          : "相同姿态时刻 · 左侧为 AB.1，右侧为 AB.2";
+      if (seated) {
+        const tail =
+          "/" +
+          model +
+          "/" +
+          poses[key] +
+          "/" +
+          $("cloth").value +
+          "/" +
+          $("direction").value +
+          ".jpg";
+        $("note").textContent = "同机位侧视 · 保留腿面或握柄目标";
+        set(0, "seatedOld" + tail, "调整前");
+        set(1, "seated2" + tail, "复用前伸上臂");
+      } else if (side) {
+        const root = "side/" + model + "/",
+          phone = key === "device",
+          both = key === "hands";
+        const label = name.startsWith("seat") ? "坐姿" : "站姿";
+        $("note").textContent = "同尺度正交侧视 · 肩部对齐，左腕看表、右手握机";
+        if (both)
+          set(0, root + name + "/" + i + "/left.jpg", label + "看表 · 左侧");
+        else
+          set(
+            0,
+            root + "reach/" + (phone ? "right" : "left") + ".jpg",
+            "历史双臂前伸 · 姿态 01",
+          );
+        set(
+          1,
+          root +
+            (phone || both ? name.replace("Watch", "Phone") : name) +
+            "/" +
+            i +
+            "/" +
+            (phone || both ? "right" : "left") +
+            ".jpg",
+          label + (phone || both ? "握机 · 右侧" : "看表 · 左侧"),
+        );
+      } else if (game) {
+        const path = "game/" + model + "/" + key + "/";
+        set(0, path + "eye/" + (moving ? i : 10) + ".jpg", "第一人称");
+        set(1, path + "side/" + (moving ? i : 10) + ".jpg", "同帧外部观察");
+      } else if (q) {
+        const path = "/" + i + "/quad.jpg";
+        if (single) set(0, "shared/" + model + path, "");
+        else if (key === "size") {
+          set(0, "shared/balanced" + path, "180 cm");
+          set(1, "shared/tall" + path, "185 cm");
+        } else {
+          if (key === "ref")
+            set(
+              0,
+              "../../tasks/assets/character/23-watch-overhead-forward-reach.png",
+              "23 号参考图",
+            );
+          else set(0, "before/" + model + path, "调整前");
+          set(1, "shared/" + model + path, "调整后");
+        }
+      } else {
+        const path = "/" + model + "/" + name + "/" + key + ".jpg";
+        set(0, "before" + path, "调整前");
+        set(1, "shared" + path, "调整后");
+      }
+      $("frame").value = i;
+      document.querySelector("output").textContent = i + 1 + " / 28";
+      [...$("keys").children].forEach((b, j) =>
+        b.classList.toggle(
+          "lit",
+          i >= stages[j][0] && i < (stages[j + 1]?.[0] ?? 28),
+        ),
+      );
+      $("lab").href =
+        "http://127.0.0.1:5184/body-lab.html?life=standWatch&view=quad&model=" +
+        model +
+        "&t=" +
+        (moving ? Math.min(2.65, i / 10) : 1);
+    }
+    function stop() {
+      clearInterval(timer);
+      timer = null;
+      $("play").textContent = "播放";
+    }
+    function jump(i) {
+      stop();
+      show(i);
+    }
+    function play() {
+      stop();
+      $("play").textContent = "暂停";
+      timer = setInterval(() => show(i + 1), 100 / parseFloat($("rate").value));
+    }
+    for (const [f, k] of stages) {
+      const b = document.createElement("button");
+      b.textContent = k;
+      b.onclick = () => jump(f);
+      $("keys").append(b);
+    }
+    $("frame").oninput = (e) => jump(+e.target.value);
+    $("prev").onclick = () => jump(i - 1);
+    $("next").onclick = () => jump(i + 1);
+    $("play").onclick = () => (timer ? stop() : play());
+    $("rate").onchange = () => timer && play();
+    for (const el of [view, role, stance, $("cloth"), $("direction")])
+      el.onchange = () => jump(i);
+    imgs.forEach((img) => (img.onclick = () => img.classList.toggle("zoom")));
+    document.onkeydown = (e) => {
+      if (e.key === "Escape")
+        imgs.forEach((img) => img.classList.remove("zoom"));
+      if (!moving || e.target.matches("select,input")) return;
+      const id = { " ": "play", ArrowLeft: "prev", ArrowRight: "next" }[e.key];
+      if (id) {
+        e.preventDefault();
+        $(id).click();
+      }
+    };
+    show(i);
+  </script>
+</html>

@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>窗前手记 · 阅读与翻页实拍</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --sand: #edd2a3;
+      --light: #e9e7dd;
+      --ink: #121c1b;
+    }
+    body {
+      margin: auto;
+      padding: 15px 3%;
+      max-width: 1660px;
+      background: var(--ink);
+      color: var(--light);
+      font:
+        14px/1.6 "Microsoft YaHei",
+        sans-serif;
+    }
+    header,
+    nav,
+    footer {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin: 8px 0;
+    }
+    header {
+      border-bottom: 1px solid #49625c;
+      padding-bottom: 10px;
+    }
+    h1 {
+      margin: 0 auto 0 0;
+      font:
+        normal 25px SimSun,
+        serif;
+      letter-spacing: 0.1em;
+    }
+    small,
+    a,
+    figcaption,
+    output {
+      color: #abd0c4;
+    }
+    a {
+      text-underline-offset: 4px;
+    }
+    select,
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid #51645e;
+      background: #213431;
+      color: inherit;
+      border-radius: 6px;
+      padding: 4px 10px;
+    }
+    button:hover,
+    #play,
+    .on {
+      background: var(--sand);
+      color: #142321;
+    }
+    main {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    main.one {
+      display: block;
+      max-width: min(100%, 126vh);
+      margin: auto;
+    }
+    main.grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    figure {
+      margin: 0;
+      position: relative;
+    }
+    img {
+      width: 100%;
+      display: block;
+      aspect-ratio: 2;
+      object-fit: contain;
+      background: #0b1111;
+      cursor: zoom-in;
+      border-radius: 5px;
+    }
+    .grid img {
+      aspect-ratio: 1;
+    }
+    .side img {
+      aspect-ratio: 770/672;
+      max-height: 65vh;
+    }
+    .side img.zoom {
+      max-height: none;
+    }
+    .grid figure {
+      overflow: hidden;
+    }
+    .grid img:not(.zoom) {
+      object-fit: cover;
+      object-position: right;
+    }
+    img.zoom {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      cursor: zoom-out;
+      z-index: 3;
+      object-fit: contain;
+    }
+    figcaption {
+      font-size: 13px;
+      padding-bottom: 3px;
+    }
+    input {
+      flex: 1;
+      min-width: 140px;
+      accent-color: var(--sand);
+    }
+    output {
+      font-variant-numeric: tabular-nums;
+    }
+    [hidden] {
+      display: none;
+    }
+    @media (max-width: 760px) {
+      main,
+      main.grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+  <header>
+    <h1>窗前手记 <small>／ 阅读与翻页</small></h1>
+    <a id="lab" target="_blank">打开人物实验室 ↗</a>
+    <a href="../05-A-R7-AB-2/compare.html?view=rod">坐姿上臂</a>
+  </header>
+  <nav>
+    <select id="view" aria-label="检查项目">
+      <option value="play">双视图回放</option>
+      <option value="ref">24 号参考图</option>
+      <option value="feedback">1.64 秒 · 双臂前后</option>
+      <option value="left">左臂与历史前伸</option>
+      <option value="clay">1.64 秒 · 左臂白模</option>
+      <option value="near">手记近移试验</option>
+      <option value="before">动作调整前后</option>
+      <option value="distance">六档座距俯视</option>
+      <option value="size">180 与 185 厘米</option>
+      <option value="right">右侧桌椅与支撑</option>
+      <option value="arm">肩肘与右腕</option>
+      <option value="support">左掌与腕表</option>
+      <option value="paper">右手捏页前后</option>
+      <option value="game">正式小屋</option>
+      <option value="other">窗前交互回归</option>
+    </select>
+    <select id="model" aria-label="体型">
+      <option value="balanced">180 厘米</option>
+      <option value="tall">185 厘米</option>
+    </select>
+    <select id="dir" aria-label="翻页方向">
+      <option value="next">正向翻页</option>
+      <option value="prev">反向翻页</option>
+    </select>
+    <small id="note"></small>
+  </nav>
+  <main></main>
+  <footer>
+    <button id="play">播放</button><button id="minus">前帧</button
+    ><button id="plus">后帧</button
+    ><select id="rate" aria-label="回放速度">
+      <option>0.25×</option>
+      <option selected>0.5×</option>
+      <option>1×</option>
+    </select>
+    <input
+      type="range"
+      min="0"
+      max="80"
+      id="seek"
+      aria-label="帧"
+    /><output></output>
+  </footer>
+  <nav id="stages"></nav>
+  <small
+    >空格播放或暂停，方向键逐帧，点击实拍放大。双视图每秒采样 20
+    帧，其他机位按动作阶段取样。</small
+  >
+  <script>
+    const $ = (id) => document.getElementById(id),
+      main = document.querySelector("main"),
+      param = new URLSearchParams(location.search);
+    for (const id of ["view", "model", "dir"])
+      if ([...$(id).options].some((o) => o.value === param.get(id)))
+        $(id).value = param.get(id);
+    const times = [0.36, 0.72, 1.18, 1.35, 1.61, 1.84, 2.04, 2.25, 3.42],
+      labels = [
+        "靠近",
+        "伸手",
+        "触纸",
+        "夹持",
+        "抬页",
+        "过脊",
+        "放手",
+        "撤手",
+        "阅读",
+      ],
+      formal = [3, 7, 11, 13, 15, 17, 18, 20, 23, 35, 50, 63];
+    const other = {
+      start: "窗前",
+      down: "低头",
+      open: "抽屉",
+      rise: "起身",
+      sit: "坐回",
+      watch: "看表",
+      phone: "手机",
+      cup: "茶杯",
+      pot: "茶壶",
+    };
+    const closest = (seq, t) =>
+      seq.reduce(
+        (a, x, i) => (Math.abs(x - t) < Math.abs(seq[a] - t) ? i : a),
+        0,
+      );
+    let t = 1.6,
+      timer = 0;
+    function stop() {
+      clearInterval(timer);
+      timer = 0;
+      $("play").textContent = "播放";
+    }
+    function display() {
+      const v = $("view").value,
+        m = $("model").value,
+        d = $("dir").value;
+      const special = ["feedback", "near", "clay", "left"].includes(v);
+      const free = ["play", "ref", "size"].includes(v),
+        desk = v === "distance",
+        check = v === "other";
+      const list = special
+        ? [1.64]
+        : free
+          ? Array.from({ length: 81 }, (_, i) => i / 20)
+          : v === "game"
+            ? formal.map((i) => (i + 1) / 10)
+            : check
+              ? Object.keys(other).map((_, i) => i)
+              : desk
+                ? [1.35]
+                : times;
+      const j = closest(list, t),
+        k = closest(times, list[j]),
+        frame = Math.round(list[j] * 20);
+      $("seek").max = list.length - 1;
+      $("seek").value = j;
+      $("dir").hidden = desk || check || special;
+      $("model").hidden = v === "size" || v === "feedback" || v === "near";
+      $("lab").href =
+        "http://127.0.0.1:5184/body-lab.html?life=" +
+        (desk || special ? "next" : d) +
+        "&view=reading&model=" +
+        m +
+        "&t=" +
+        (check ? 1.61 : list[j]);
+      $("note").textContent = desk
+        ? "固定动作及俯视比例 · 0 厘米保留原座距"
+        : check
+          ? "同帧眼点与右侧观察"
+          : v === "game"
+            ? "正式控制器 · 左为眼点，右为外部观察"
+            : "前移 16 厘米 · 双视图左为眼点，右为正上方";
+      const base = "final/" + m + "/" + d + "/",
+        past = "original/" + m + "/" + d + "/",
+        live = "game/" + m + "/";
+      const pics = [],
+        add = (path, title) => pics.push([path + ".jpg", title]),
+        pair = (a, b) => {
+          add(base + k + "/" + a[0], a[1]);
+          add(base + k + "/" + b[0], b[1]);
+        };
+      const arms = "arms/" + m + "/next/";
+      if (v === "feedback") {
+        add(
+          "feedback/balanced/next/cloth/0/0/reading",
+          "反馈时的姿态 · 180 厘米",
+        );
+        add("arms/balanced/next/cloth/0/0/reading", "同帧校准 · 180 厘米");
+      } else if (v === "near") {
+        $("note").textContent = "原姿态只移书 · 右肘仍与肩同高";
+        for (const cm of [0, 3, 6])
+          add(
+            "feedback/balanced/next/cloth/" + cm + "/0/reading",
+            "180 厘米 · 近移 " + cm + " 厘米",
+          );
+      } else if (v === "clay")
+        for (const c of ["clay", "cloth"])
+          add(
+            arms + c + "/0/0/upperLeft",
+            c === "clay" ? "左臂白模" : "左臂成衣",
+          );
+      else if (v === "left") {
+        add("../05-A-R7-AB-2/side/" + m + "/reach/left", "历史双臂前伸 · 左侧");
+        add(arms + "cloth/side/left", "阅读左臂 · 同尺度正交侧视");
+      } else if (desk)
+        for (const cm of [0, 5, 8, 10, 12, 16])
+          add(
+            "final/" + m + "/next/distance/" + cm + "/reading",
+            cm
+              ? "前移 " + cm + " 厘米" + (cm === 16 ? " · 采用" : "")
+              : "原始座距",
+          );
+      else if (v === "game" || check) {
+        const path =
+          live + (check ? Object.keys(other)[j] : d + "/" + formal[j]);
+        add(path + "/eye", "第一人称");
+        add(path + "/side", "同帧右侧面");
+      } else if (v === "arm")
+        pair(["arm", "肩峰、上臂与肘部"], ["wrist", "前臂与右腕"]);
+      else if (v === "support")
+        pair(["support", "左掌与桌面"], ["watch", "腕表与手背"]);
+      else if (v === "size")
+        for (const model of ["balanced", "tall"])
+          add(
+            "final/" + model + "/" + d + "/play/" + frame + "/reading",
+            model === "balanced" ? "180 厘米" : "185 厘米",
+          );
+      else if (free) {
+        if (v === "ref")
+          pics.push([
+            "../../tasks/assets/character/24-page-turn-seating-dual-view.png",
+            "参考图 24",
+          ]);
+        add(base + "play/" + frame + "/reading", "同帧双视图");
+      } else {
+        const angle = v === "before" ? "reading" : v;
+        add(past + k + "/" + angle, "调整前 · 原动作与原座距");
+        add(base + k + "/" + angle, "调整后 · 阅读靠近");
+      }
+      main.className =
+        desk || v === "near"
+          ? "grid"
+          : pics.length === 1
+            ? "one"
+            : v === "left"
+              ? "side"
+              : "";
+      while (main.children.length > pics.length) main.lastChild.remove();
+      pics.forEach(([path, title], i) => {
+        if (!main.children[i]) {
+          const el = document.createElement("figure");
+          el.innerHTML = "<figcaption></figcaption><img>";
+          el.lastChild.onclick = (e) => e.target.classList.toggle("zoom");
+          main.append(el);
+        }
+        const fig = main.children[i],
+          img = fig.lastChild;
+        if (img.getAttribute("src") !== path) img.src = path;
+        img.alt = fig.firstChild.textContent = title;
+      });
+      document.querySelector("footer").hidden = $("stages").hidden =
+        desk || special;
+      document.querySelector("output").textContent = check
+        ? Object.values(other)[j]
+        : list[j].toFixed(2) + " 秒";
+      $("stages").replaceChildren(
+        ...(check ? Object.values(other) : labels).map((name, i) => {
+          const b = document.createElement("button");
+          b.textContent = name;
+          b.classList.toggle("on", i === (check ? j : k));
+          b.onclick = () => {
+            stop();
+            t = check ? i : times[i];
+            display();
+          };
+          return b;
+        }),
+      );
+      return { list, j };
+    }
+    function move(n, abs = false) {
+      const { list, j } = display();
+      t = list[abs ? n : (j + n + list.length) % list.length];
+      display();
+    }
+    function play() {
+      if (timer) return stop();
+      $("play").textContent = "暂停";
+      timer = setInterval(
+        () => move(1),
+        ($("seek").max === "80" ? 50 : 270) / parseFloat($("rate").value),
+      );
+    }
+    $("play").onclick = play;
+    $("rate").onchange = () => {
+      if (timer) {
+        stop();
+        play();
+      }
+    };
+    $("seek").oninput = (e) => {
+      stop();
+      move(+e.target.value, true);
+    };
+    for (const id of ["model", "dir", "view"])
+      $(id).onchange = () => {
+        stop();
+        if (id === "view") t = $("view").value === "other" ? 0 : 1.6;
+        display();
+      };
+    $("minus").onclick = () => {
+      stop();
+      move(-1);
+    };
+    $("plus").onclick = () => {
+      stop();
+      move(1);
+    };
+    document.onkeydown = (e) => {
+      if (e.key === "Escape")
+        document
+          .querySelectorAll(".zoom")
+          .forEach((x) => x.classList.remove("zoom"));
+      if (e.target.matches("input,select,button")) return;
+      const id = { " ": "play", ArrowLeft: "minus", ArrowRight: "plus" }[e.key];
+      if (id) {
+        e.preventDefault();
+        $(id).click();
+      }
+    };
+    display();
+  </script>
+</html>

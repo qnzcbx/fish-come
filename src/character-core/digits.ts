@@ -1,5 +1,10 @@
 import { V, Q, X, up, front, rad, palm, frame, type Rig } from "./rig";
-export type Grip = { curl: number[][]; thumb: readonly number[] };
+export type Grip = {
+  curl: number[][];
+  thumb: readonly number[];
+  arch?: number[][];
+  lead?: number[];
+};
 export function grip(values: readonly number[]): Grip {
   return {
     curl: Array.from({ length: 4 }, (_, i) => [
@@ -106,6 +111,7 @@ function prepare(r: Rig, side: string) {
     }
   return {
     links,
+    arched: false,
     base,
     inv,
     s,
@@ -124,6 +130,7 @@ export function fingers(
   shape: number,
   amount = 1,
   custom?: Grip,
+  restGrip = 0,
 ) {
   let cache = hands.get(r);
   if (!cache) {
@@ -137,12 +144,16 @@ export function fingers(
   thumb.identity();
   const targetThumb = custom?.thumb ?? thumbs[shape] ?? thumbs[0]!;
   const target = custom?.curl ?? curl[shape] ?? curl[0]!;
+  let flexion = amount;
   const mix = (idle: number, v: number) =>
-    rad * (amount >= 1 ? v : idle + (v - idle) * amount);
+    rad * (flexion >= 1 ? v : idle + (v - idle) * flexion);
   for (const { i, k, name, coord } of links) {
+    // 各指按自己的时差闭合，起点与最终握持角保持不变。
+    if (custom?.lead)
+      flexion = amount + (custom.lead[i - 1] ?? 0) * 4 * amount * (1 - amount);
     if (i === 1) {
       const j = 3 * k - 3,
-        rest = thumbs[0]!;
+        rest = thumbs[restGrip] ?? thumbs[0]!;
       thumb
         .multiply(a.setFromAxisAngle(front, mix(rest[j], targetThumb[j])))
         .multiply(a.setFromAxisAngle(up, mix(rest[j + 1], targetThumb[j + 1])))
@@ -150,7 +161,7 @@ export function fingers(
       q.copy(thumb);
     } else {
       const t = target[i - 2],
-        idle = curl[0]![i - 2];
+        idle = (curl[restGrip] ?? curl[0]!)[i - 2];
       const bias = shape === 10 ? amount * s * asym[i - 2] : 0;
       q.setFromAxisAngle(up, mix(idle[k - 1], t[k - 1]) + bias * k * rad)
         .multiply(a.setFromAxisAngle(front, mix(idle[3], t[3])))
@@ -158,5 +169,21 @@ export function fingers(
     }
     if (s < 0 && !r.study) q.set(-q.x, -q.y, q.z, q.w);
     r.turn(name, out.copy(h).multiply(base).multiply(q).multiply(inv));
+  }
+  // 掌骨在指节解算后带动整条手指。退出专用握姿时恢复原始局部旋转。
+  const state = cache[side];
+  if (custom?.arch || state.arched) {
+    for (let i = 0; i < 4; i++) {
+      const [flex, spread] = custom?.arch?.[i] ?? [0, 0];
+      q.setFromAxisAngle(up, flex * amount * rad).multiply(
+        a.setFromAxisAngle(front, spread * amount * rad),
+      );
+      if (s < 0 && !r.study) q.set(-q.x, -q.y, q.z, q.w);
+      r.turn(
+        "Palm" + (i + 1) + side,
+        out.copy(h).multiply(base).multiply(q).multiply(inv),
+      );
+    }
+    state.arched = !!custom?.arch;
   }
 }

@@ -10,21 +10,25 @@ const P = T.Vector3;
 const pinch = { next: grip(poses.next), prev: grip(poses.prev) };
 const spread: Grip = {
   curl: [
-    [9.36, 16.24, 21.3, -5.31],
+    [9.36, 16.24, 21.3, -2.4],
     [7.26, 12.75, 17.49, -0.81],
-    [9.34, 13.61, 17.56, 3],
-    [10.55, 15.89, 23.51, 7.06],
+    [9.34, 13.61, 17.56, 1.8],
+    [10.55, 15.89, 23.51, 3.85],
   ],
   thumb: [-9.21, -23.65, -1.79, 5.44, -1.59, -3.35, 6.06, -0.9, -0.46],
 };
 function rest(side: number, group: T.Group) {
   const q = frame(
-    new P(-side * (side > 0 ? 0.205 : 0.14), 0.068, 1),
+    new P(-side * (side > 0 ? 0.066 : 0.045), 0.068, 1),
     new P(0.04, side, 0.06 * side),
   ).multiply(palm.clone().invert());
   return {
     at: group.worldToLocal(
-      new P(center - side * 0.289, deskY + 0.03248, deskLayout.edge - 0.049),
+      new P(
+        center - side * (side > 0 ? 0.338 : 0.322),
+        deskY + 0.03248,
+        deskLayout.edge - (side > 0 ? 0.053 : 0.046),
+      ),
     ),
     q,
   };
@@ -65,10 +69,11 @@ function fingers(
         ),
       ),
     ),
+    // 随页角翻起再逐渐收拢虎口，避免指腹在翻转中途提前越过纸面。
     thumb: shape.thumb.map((x, i) =>
       T.MathUtils.lerp(
         spread.thumb[i],
-        x + (i === 0 ? 0.61 * roll * ease(turn, 0.255, 0.345) : 0),
+        x + (i === 0 ? 0.61 * roll * ease(turn, 0.37, 0.46) : 0),
         thumb,
       ),
     ),
@@ -104,10 +109,10 @@ export function readingPose(
   const load = done || hold ? 0 : ease(t, 0.32, 0.95) * (1 - free);
   const leave = done ? 1 : Math.sqrt(free);
   // 两腕以桌面为基准。跨身时少量转胸，骨盆保持在坐垫上。
-  s.lean = T.MathUtils.lerp(s.lean, 19, body) + load * (2 + across * 3);
+  s.lean = T.MathUtils.lerp(s.lean, 17, body) + load * (1.5 + across * 2.5);
   s.bank = load * (0.45 - 1.05 * across);
   s.twist = T.MathUtils.lerp(s.twist, 0, body) + load * (2 + across * 7);
-  s.advance = load * (0.12 + 0.18 * across);
+  s.advance = load * (0.08 + 0.16 * across);
   s.offset.z += 0.014 * body;
   s.offset.y += 0.005 * body + 0.005 * Math.sin(body * Math.PI);
   const L: Contact = {
@@ -118,7 +123,7 @@ export function readingPose(
     curl: body,
     supportReach: 0.49 * body,
     elbowPlane: 0.62 * body,
-    pole: new P(0.47, -0.111, -0.82),
+    pole: new P(0.66, -0.71, -0.58),
     arc: new P(0.042, 0.174, -0.025),
   };
   const R: Contact = {
@@ -128,14 +133,14 @@ export function readingPose(
     restGrip: 5,
     curl: body,
     elbowPlane: 0.85 * body,
-    pole: new P(-0.85, -0.39, -0.85),
+    pole: new P(-0.59, -0.74, -0.63),
     arc: new P(-0.046, 0.18, -0.025),
     rollCenter: 78,
   };
   if (reach > 0) {
     // 围绕真实夹点转掌，让过脊时指尖方向延续前臂方向。
-    const yaw = prev ? 0.31 * (1 - sweep) : 0.17 + 0.77 * ease(t, 1.025, 1.53);
-    const lift = prev ? 0 : 0.45 * ease(t, 1.03, 1.46);
+    const yaw = prev ? 0.29 * (1 - sweep) : 0.115 + 0.65 * ease(t, 1.025, 1.53);
+    const lift = prev ? 0.24 * ease(t, 1.03, 1.45) : 0.59 * ease(t, 1.03, 1.46);
     // 捏稳后绕夹点转动前臂，让拇指随纸面翻到视线一侧。
     const open = prev ? 0 : 1.12 * ease(t, 1.08, 1.41);
     const g = objectPose(
@@ -161,13 +166,18 @@ export function readingPose(
     R.q!.slerp(g.q.premultiply(group.quaternion.clone().invert()), w);
     // 未触纸时先转掌，放手后延续掌骨方向，避免手背突然向小臂内侧折回。
     const follow = prev
-      ? 0.62 * arch
-      : 0.16 * arch + 0.42 * Math.sin(Math.PI * Math.sqrt(free));
+      ? 0.49 * arch
+      : 0.16 * arch + 0.24 * Math.sin(Math.PI * Math.sqrt(free));
     R.q!.premultiply(new T.Quaternion().setFromAxisAngle(up, follow));
+    // 触纸前与撤回时手掌随前臂抬起，夹持段仍以变形后的纸面为准。
+    const float = (prev ? 0.39 : 0.27) * arch + 0.12 * Math.sin(Math.PI * free);
+    R.q!.premultiply(
+      new T.Quaternion().setFromAxisAngle(new P(-1, 0, 0), float),
+    );
     R.grip = fingers(kind, reach, t - 1, leave, palmSize);
     // 跨身够左页时肘窝先抬离桌沿，再随纸张转回，避免卷袖压入桌面。
     const clear = prev ? ease(t, 0.48, 0.85) * (1 - ease(t, 1.1, 1.44)) : 0;
-    R.pole!.y += 0.7 * clear + (prev ? -0.27 : -0.25) * load * ease(t, 1, 1.45);
+    R.pole!.y += 0.74 * clear + 0.08 * load * ease(t, 1, 1.45);
   }
   return { hands: { L, R }, body, across, load };
 }

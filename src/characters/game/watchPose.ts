@@ -1,5 +1,5 @@
 import { Vector3 as V } from "three";
-import { palm, frame } from "../../character-core/rig";
+import { palm, frame, axis, front, up } from "../../character-core/rig";
 import type { Contact } from "../../character-core";
 import { ease } from "./locomotion";
 
@@ -28,6 +28,8 @@ export function watchPose(
 ): Contact {
   const lag = returning * Math.sin(t * Math.PI);
   const u = ease(t, 0.055, 0.978);
+  // 沿用实验室的局部 ZXY 顺序和角度读数，放下时同步归零。
+  const trim = 10 * u;
   return {
     at: new V(),
     extension: {
@@ -35,6 +37,8 @@ export function watchPose(
       flex: (seated ? (bank ? 24 : 28) : 25) - 5 * lag,
       converge: seated ? 15 : 13,
       lock: 0,
+      foreLocal: axis(front, trim).multiply(axis(up, -trim)),
+      handLocal: axis(up, -trim),
     },
     grip: loose,
     weight: u,

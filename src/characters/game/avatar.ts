@@ -441,6 +441,7 @@ export async function avatar(
     scene.add(group);
     return {
       actor,
+      outfit,
       group,
       band,
       phone,

@@ -95,7 +95,7 @@ function instantiate(
     ...Object.values(paired).flatMap((k) => [k + "L", k + "R"]),
   ])
     if (!bones[name]) throw new Error("未找到骨骼 " + name);
-  const drive = corrections(meshes, rig);
+  const drive = corrections(meshes);
   const white = new T.MeshStandardMaterial({ color: 0xe5daca }),
     training = profile.training?.() ?? white;
   const originals = meshes.map((m) => m.material);

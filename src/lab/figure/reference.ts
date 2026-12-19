@@ -29,6 +29,7 @@ export function reference(update: (width: number) => void) {
     "22-page-turn-hand-contact",
     "23-watch-overhead-forward-reach",
     "24-page-turn-seating-dual-view",
+    "25-page-turn-overhead-clothed-vs-clay",
   ];
   [
     "关闭",
@@ -56,6 +57,7 @@ export function reference(update: (width: number) => void) {
     "22 指腹接触",
     "23 看表前伸俯视",
     "24 阅读双视图",
+    "25 翻页成衣和白模",
   ].forEach((n) => ref.add(new Option(n)));
   let ratio = 0.48,
     x = 0,

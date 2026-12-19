@@ -3,6 +3,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { deskLayout } from "../../plan";
 import { lights } from "./lights";
 import { reference } from "./reference";
+import { joints } from "./joints";
 import { indicators } from "./inspect";
 import { rehearsal, actions, type Action } from "./session";
 import { Assets } from "../../startup/resources";
@@ -32,6 +33,8 @@ const views = {
   watch: "表盘与左手",
   phone: "机身与握掌",
   paper: "页角与指腹",
+  material: "25 · 成衣与白模俯视",
+  optics: "真实眼点与游戏补偿",
   reading: "24 · 眼点与垂直俯视",
   support: "掌根与桌面",
   upperLeft: "左侧 · 肩肘与卷袖",
@@ -67,7 +70,7 @@ function controls() {
   const book = /^(next|prev|read|pinch|cross|drop)$/.test(mode);
   values("view", views, query.get("view") ?? (book ? "reading" : "quarter"));
   if (!book)
-    for (const v of ["reading", "support", "wrist", "upperLeft"])
+    for (const v of ["reading", "optics", "support", "wrist", "upperLeft"])
       sel("view")
         .querySelector('option[value="' + v + '"]')!
         .remove();
@@ -76,6 +79,7 @@ function controls() {
     $("stats").textContent = "站姿与坐姿装配中…";
   const pose = sel("pose");
   for (const [group, ids] of Object.entries({
+    基础: ["idle", "relax", "reach", "abduct"],
     腕表: ["standWatch", "seatWatch", "rodWatch"],
     手机: ["standPhone", "seatPhone", "standTap", "seatTap", "lower"],
     手记: ["read", "next", "prev", "pinch", "cross", "drop"],
@@ -86,12 +90,13 @@ function controls() {
     pose.append(section);
   }
   pose.value = mode;
-  for (const name of ["model", "pose", "mode"])
+  for (const name of ["model", "pose"])
     sel(name).onchange = () =>
       params(name === "pose" ? "life" : name, sel(name).value);
   $("checks").innerHTML = Object.entries({
     split: "同步分屏",
     bones: "骨架",
+    axes: "关节与轴",
     targets: "IK 目标",
     pads: "接触点",
     path: "腕肘轨迹",
@@ -104,7 +109,7 @@ function controls() {
     .join("");
   $("split").checked =
     query.get("split") !== "0" && sel("view").value !== "eye";
-  $("joint").closest("details")!.remove();
+
   $("seek").insertAdjacentHTML(
     "beforebegin",
     '<nav><select aria-label="关键阶段" id="stage"></select><button id="again">重置</button></nav><label id="distances">阅读距离<select id="cm"></select></label>',
@@ -215,10 +220,22 @@ async function main() {
   const seek = $("seek");
   seek.max = String(duration);
   for (const [t, label] of keys) sel("stage").add(new Option(label, String(t)));
+  const editor = joints(
+    run,
+    () => time,
+    () => play(false),
+    jump,
+    () => go(time),
+  );
   function sample(t: number) {
-    const label = run.sample(t);
+    const label = editor.locked
+      ? keys.reduce((v, k) => (t >= k[0] ? k[1] : v), keys[0][1])
+      : run.sample(t);
+    a.setOutfit(sel("mode").value === "clay" ? "clay" : "clothed");
+    editor.apply();
     if (peer && sel("view").value === "quad") {
       peer.other.sample(t);
+      peer.other.a.setOutfit(a.outfit);
       peer.skeleton.visible = $("bones").checked;
       peer.points(
         peer.other.a.rig,
@@ -348,9 +365,9 @@ async function main() {
       dir.set(-0.94, 0.43, 1);
       span = 0.221;
     }
-    if (setup && view === "right") {
+    if (setup && (view === "right" || view === "left")) {
       target.set(1.9, 0.695, 0.965);
-      dir.set(1, 0, 0);
+      dir.set(view === "right" ? 1 : -1, 0, 0);
       span = 1.485;
     }
     if (view === "upperLeft") {
@@ -415,10 +432,11 @@ async function main() {
       dirty = false;
       return;
     }
+    const dual = view === "reading" || view === "material" || view === "optics";
     const split =
-      view === "reading" ||
+      dual ||
       (which ? which === "split" : $("split").checked && view !== "eye");
-    const dual = view === "reading";
+
     $("split").disabled = dual;
     const w = dual
         ? Math.min(innerHeight, Math.floor(width / 2))
@@ -440,38 +458,57 @@ async function main() {
     const draw = (c: T.Camera, x: number, y: number, b: number, d: number) => {
       r.setViewport(x + padX, y + padY, b, d);
       r.setScissor(x + padX, y + padY, b, d);
-      a.setVisibility(true, c === eye);
+      a.setVisibility(true, c === eye || view === "optics");
       r.render(scene, c);
     };
-    if (split || view === "eye") {
-      const hh =
-        split && view !== "reading"
-          ? Math.min(h, setup ? w : Math.floor((w * 9) / 16))
-          : h;
-      if (hh !== h) {
-        r.setScissor(0, 0, w, h);
-        r.setClearColor(0x182826);
-        r.clear();
-      }
-      eye.aspect = w / hh;
-      if (setup) A.projection();
+    if (view === "material") {
+      const outfit = a.outfit;
+      const camera = vertical(run, w / h);
+      a.setOutfit("clothed");
+      draw(camera, 0, 0, w, h);
+      a.setOutfit("clay");
+      draw(camera, w, 0, w, h);
+      a.setOutfit(outfit);
+    } else if (view === "optics") {
+      eye.aspect = w / h;
+      A.projection();
       eye.updateProjectionMatrix();
-      draw(eye, 0, Math.floor((h - hh) / 2), w, hh);
+      // 保持方向、焦距与视口一致，单独量出眼点平移产生的视差。
+      const physical = eye.clone();
+      physical.position.copy(a.eye());
+      draw(physical, 0, 0, w, h);
+      draw(eye, w, 0, w, h);
+    } else {
+      if (split || view === "eye") {
+        const hh =
+          split && view !== "reading"
+            ? Math.min(h, setup ? w : Math.floor((w * 9) / 16))
+            : h;
+        if (hh !== h) {
+          r.setScissor(0, 0, w, h);
+          r.setClearColor(0x182826);
+          r.clear();
+        }
+        eye.aspect = w / hh;
+        if (setup) A.projection();
+        eye.updateProjectionMatrix();
+        draw(eye, 0, Math.floor((h - hh) / 2), w, hh);
+      }
+      if (split || view !== "eye")
+        draw(
+          view === "top" || view === "reading" ? vertical(run, w / h) : cam,
+          split ? w : 0,
+          0,
+          w,
+          h,
+        );
     }
-    if (split || view !== "eye")
-      draw(
-        view === "top" || view === "reading" ? vertical(run, w / h) : cam,
-        split ? w : 0,
-        0,
-        w,
-        h,
-      );
     a.setVisibility(true, false);
     r.setScissorTest(false);
     dirty = false;
   }
   function go(t: number, view?: View | "split") {
-    time = T.MathUtils.clamp(t, 0, duration);
+    if (!editor.locked) time = T.MathUtils.clamp(t, 0, duration);
     sample(time);
     render(view);
   }
@@ -545,6 +582,8 @@ async function main() {
     "view",
     "light",
     "bones",
+    "axes",
+    "mode",
     "targets",
     "pads",
     "path",
@@ -560,7 +599,7 @@ async function main() {
         return;
       }
       if (id === "cm") distance();
-      if (id === "path" || id === "cm") track();
+      if (!editor.locked && (id === "path" || id === "cm")) track();
       if (id === "view" && $("view").value === "eye")
         $("split").checked = false;
       if (id === "split" && $("split").checked && $("view").value === "eye")
@@ -576,7 +615,11 @@ async function main() {
     "keydown",
     (e) => {
       if (e.code === "KeyH") hide(!panel.hidden);
-      if (e.code === "Space" && !(e.target instanceof HTMLButtonElement)) {
+      if (
+        !editor.locked &&
+        e.code === "Space" &&
+        !(e.target instanceof HTMLButtonElement)
+      ) {
         e.preventDefault();
         $("play").click();
       }
@@ -596,6 +639,7 @@ async function main() {
       peer.lamps.sun.shadow.dispose();
       disposeTree(peer.room);
     }
+    disposeTree(editor.axes);
     disposeTree(debug);
     run.dispose();
     sun.shadow.dispose();
@@ -610,7 +654,7 @@ async function main() {
     opt,
   );
   Object.assign(window, {
-    daily: { ...run, r, scene, go, render, hide, dispose },
+    daily: { ...run, r, scene, go, render, hide, dispose, editor },
   });
 }
 main().catch((e) => {

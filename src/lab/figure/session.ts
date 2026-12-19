@@ -17,6 +17,10 @@ import { up } from "../../character-core/rig";
 import type { controller } from "../../player";
 
 export const actions = {
+  idle: "自然站立",
+  relax: "坐姿放松",
+  reach: "双臂前伸",
+  abduct: "上臂外展",
   standWatch: "站立看表",
   seatWatch: "坐姿看表",
   rodWatch: "持竿看表",
@@ -43,11 +47,16 @@ export async function rehearsal(
   clay: boolean,
   assets: Assets,
 ) {
-  const seated = !mode.startsWith("stand"),
+  const basic =
+    mode === "idle" ||
+    mode === "relax" ||
+    mode === "reach" ||
+    mode === "abduct";
+  const seated = basic ? mode === "relax" : !mode.startsWith("stand"),
     watching = mode.endsWith("Watch"),
     tap = mode.endsWith("Tap"),
     mobile = tap || mode.endsWith("Phone") || mode === "lower",
-    book = !watching && !mobile;
+    book = !basic && !watching && !mobile;
   const kind = mode === "prev" ? "prev" : "next",
     from = kind === "prev" ? 1 : 0;
   const piece = watch(),
@@ -109,7 +118,7 @@ export async function rehearsal(
     r,
     eye,
     { walk } as unknown as ReturnType<typeof controller>,
-    { piece, device, fullMesh: clay },
+    { piece, device, fullMesh: true },
     assets.signal,
   );
   const a = A.actor;
@@ -157,36 +166,45 @@ export async function rehearsal(
   const releaseTime =
     s.approach +
     s.turn * (0.5 - Math.sin(Math.asin(1 - 2 * release[kind]) / 3));
-  const duration = book
-    ? s.approach + s.turn + s.withdraw + 0.67
-    : end + s.lower + 0.22;
-  const keys: [number, string][] = book
-    ? mode === "read"
-      ? [
-          [0, "准备"],
-          [0.6, "前倾"],
-          [1, "阅读"],
-          [duration - 0.65, "离桌"],
-        ]
+  const duration = basic
+    ? 6
+    : book
+      ? s.approach + s.turn + s.withdraw + 0.67
+      : end + s.lower + 0.22;
+  const keys: [number, string][] = basic
+    ? [
+        [0, actions[mode]],
+        [2, "过渡"],
+        [3, "中段"],
+        [5, "回程"],
+      ]
+    : book
+      ? mode === "read"
+        ? [
+            [0, "准备"],
+            [0.6, "前倾"],
+            [1, "阅读"],
+            [duration - 0.65, "离桌"],
+          ]
+        : [
+            [0, "准备"],
+            [0.35, "前倾"],
+            [0.72, "接近页角"],
+            [s.approach, "食指贴纸"],
+            [s.approach + 0.17, "对掌夹持"],
+            [s.approach + 0.49, "抬页"],
+            [releaseTime, "放手跟随"],
+            [s.approach + s.turn, "回到书侧"],
+            [s.approach + s.turn + s.withdraw, "自然阅读"],
+          ]
       : [
           [0, "准备"],
-          [0.35, "前倾"],
-          [0.72, "接近页角"],
-          [s.approach, "食指贴纸"],
-          [s.approach + 0.17, "对掌夹持"],
-          [s.approach + 0.49, "抬页"],
-          [releaseTime, "放手跟随"],
-          [s.approach + s.turn, "回到书侧"],
-          [s.approach + s.turn + s.withdraw, "自然阅读"],
-        ]
-    : [
-        [0, "准备"],
-        [0.12, "启动"],
-        [lift * 0.49, watching ? "屈肘" : "取出"],
-        [lift * 0.8, watching ? "转腕" : "调整握姿"],
-        [lift, "阅读"],
-      ];
-  if (!book) {
+          [0.12, "启动"],
+          [lift * 0.49, watching ? "屈肘" : "取出"],
+          [lift * 0.8, watching ? "转腕" : "调整握姿"],
+          [lift, "阅读"],
+        ];
+  if (!book && !basic) {
     if (tap)
       keys.push(
         [lift + 0.31, "食指接近"],
@@ -195,8 +213,9 @@ export async function rehearsal(
       );
     keys.push([end, "放下"], [end + s.lower, "复位"]);
   }
-  const start =
-    mode === "read"
+  const start = basic
+    ? 0
+    : mode === "read"
       ? 1.45
       : mode === "pinch"
         ? s.approach + 0.17
@@ -215,7 +234,14 @@ export async function rehearsal(
     stamp = time;
     reset();
     A.sampleTime(time);
-    if (setup) {
+    // 同一副穿鞋骨架采样后再换材质，白模对照不改变坐高和腿部解算。
+    if (a.outfit !== "clothed") a.setOutfit("clothed");
+    if (basic) {
+      A.update(0);
+      a.sample({ clip: mode }, time);
+      A.outfit();
+      eye.position.copy(a.eye());
+    } else if (setup) {
       const { paper, leaf } = setup;
       const u = (time - s.approach) / s.turn;
       const done = u >= 1;
@@ -262,6 +288,7 @@ export async function rehearsal(
       device?.update(false);
       fishing?.update();
     }
+    if (clay) a.setOutfit("clay");
     eye.updateMatrixWorld();
     return keys.reduce((v, k) => (time >= k[0] ? k[1] : v), keys[0][1]);
   }

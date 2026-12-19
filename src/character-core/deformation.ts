@@ -1,8 +1,7 @@
 import type { SkinnedMesh } from "three";
-import type { Rig } from "./rig";
 import type { solve } from "./motion";
 // 编译一次网格与修正通道的对应关系。每个实例保留自己的权重数组。
-export function corrections(meshes: SkinnedMesh[], r: Rig) {
+export function corrections(meshes: SkinnedMesh[]) {
   const channels = meshes.flatMap((m) =>
     Object.entries(m.morphTargetDictionary ?? {}).map(([name, i]) => ({
       name,
@@ -34,9 +33,7 @@ export function corrections(meshes: SkinnedMesh[], r: Rig) {
                         : name === "Seated"
                           ? state.sit
                           : name.startsWith("Bend")
-                            ? r.delta["Upper" + s].angleTo(
-                                r.delta["Fore" + s],
-                              ) / 2.2
+                            ? state.limbs[s].bend / 2.2
                             : 0;
     }
   };

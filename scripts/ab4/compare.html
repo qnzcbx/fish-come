@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>鱼来 · 阅读姿态校准</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #efede5;
+      color: #163d39;
+      font:
+        15px/1.65 system-ui,
+        "Microsoft YaHei",
+        sans-serif;
+    }
+    main {
+      max-width: 1376px;
+      margin: auto;
+      padding: 20px clamp(14px, 4vw, 56px) 40px;
+    }
+    header,
+    nav,
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header {
+      justify-content: space-between;
+    }
+    small,
+    figcaption {
+      font-size: 13px;
+      letter-spacing: 0.05em;
+    }
+    small {
+      color: #7e6948;
+    }
+    h1 {
+      font:
+        600 29px/1.4 "Songti SC",
+        SimSun,
+        serif;
+      margin: 4px 0 16px;
+    }
+    button,
+    select,
+    a {
+      font: inherit;
+      color: inherit;
+      border: 1px solid #c3c9bc;
+      border-radius: 6px;
+      background: transparent;
+      padding: 6px 11px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    button.active,
+    button:hover,
+    a:hover {
+      color: #fcfaf2;
+      background: #17554c;
+      border-color: #17554c;
+    }
+    nav {
+      border-block: 1px solid #bcc7bb;
+      padding: 12px 0;
+      gap: 5px;
+    }
+    nav button {
+      border: 0;
+      padding: 6px 10px;
+    }
+    .row {
+      margin: 14px 0;
+    }
+    input {
+      flex: 1;
+      min-width: 120px;
+      accent-color: #226459;
+    }
+    output {
+      font: 600 16px monospace;
+    }
+    #photos {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    figure {
+      margin: 0;
+      min-width: 0;
+    }
+    figure:only-child,
+    .wide {
+      grid-column: 1/-1;
+    }
+    figcaption {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+      color: #416058;
+    }
+    img {
+      width: 100%;
+      display: block;
+      border-radius: 4px;
+      cursor: zoom-in;
+      object-fit: contain;
+      max-height: 66vh;
+      background: #d9d4c7;
+    }
+    #summary {
+      display: flex;
+      gap: 22px;
+      flex-wrap: wrap;
+      margin: 14px 0;
+      padding: 10px 0;
+      border-top: 1px solid #bcc7bb;
+    }
+    strong {
+      display: block;
+      font:
+        600 20px/1.5 ui-monospace,
+        monospace;
+    }
+    table {
+      width: 100%;
+      font-variant-numeric: tabular-nums;
+      border-collapse: collapse;
+    }
+    td,
+    th {
+      text-align: right;
+      padding: 5px 9px;
+      border-bottom: 1px solid #d3d4c9;
+    }
+    tr.chosen {
+      background: #c5dccf;
+      font-weight: 650;
+    }
+    tr:hover {
+      background: #dfdbc8;
+    }
+    dialog {
+      border: 0;
+      padding: 0;
+      max-width: 97vw;
+      background: transparent;
+    }
+    dialog::backdrop {
+      background: #091716de;
+    }
+    dialog img {
+      width: auto;
+      max-width: 96vw;
+      max-height: 96vh;
+      cursor: zoom-out;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    #detail {
+      overflow: auto;
+    }
+    #desc {
+      margin: 12px 0;
+      color: #465d57;
+    }
+    @media (max-width: 720px) {
+      #photos {
+        grid-template-columns: 1fr;
+      }
+      h1 {
+        font-size: 24px;
+      }
+      button,
+      select,
+      a {
+        font-size: 14px;
+      }
+      #summary {
+        gap: 14px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <div>
+        <small>鱼来　/　人物实验室　·　R7.AB.4</small>
+        <h1>坐姿阅读与关节形变</h1>
+      </div>
+      <div class="row">
+        <select id="role" aria-label="体型">
+          <option value="balanced">180 cm · 匀称</option>
+          <option value="tall">185 cm · 修长</option></select
+        ><select id="dir" aria-label="方向">
+          <option value="next">正向翻页</option>
+          <option value="prev">反向翻页</option></select
+        ><a id="live" target="_blank">进入实验室 ↗</a>
+      </div>
+    </header>
+    <nav></nav>
+    <div class="row">
+      <select id="time" aria-label="动作时间"></select
+      ><select id="angle" aria-label="局部机位"></select
+      ><select id="pose" aria-label="回归动作"></select
+      ><select id="key" aria-label="隔离变量"></select
+      ><select id="mat" aria-label="材质">
+        <option value="clay">白模</option>
+        <option value="clothed">成衣</option></select
+      ><button id="play">播放</button
+      ><input
+        id="scrub"
+        type="range"
+        min="0"
+        max="40"
+        value="16"
+        aria-label="回放进度"
+      /><output></output>
+    </div>
+    <section id="photos"></section>
+    <div id="detail"></div>
+    <div id="summary"></div>
+    <p id="desc"></p>
+    <small
+      >点击实拍放大，Esc
+      返回。左右方向键切换帧，空格播放时间轴。静态页可离线查看，实时操作需要启动
+      Vite。</small
+    >
+  </main>
+  <dialog><img alt="原尺寸查看" /></dialog>
+  <script src="./results.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      q = new URLSearchParams(location.search);
+    const tabs = {
+      material: "25 · 成衣与白模",
+      before: "改动前后",
+      local: "肩肘与指腹",
+      optics: "真实眼点",
+      timeline: "连续回放",
+      isolate: "骨骼隔离",
+      grid: "空间实验",
+      poses: "动作回归",
+      game: "完整小屋",
+      editor: "关节面板",
+    };
+    const times = {
+      1.18: "1.18 s · 贴纸",
+      1.64: "1.64 s · 抬页",
+      1.84: "1.84 s · 过脊",
+      2.05: "2.05 s · 松开",
+      2.45: "2.45 s · 撤回",
+      3.42: "3.42 s · 支撑",
+      0.72: "0.72 s · 探手",
+      1.49: "1.49 s · 夹持",
+    };
+    function menu(id, obj) {
+      for (const [value, label] of Object.entries(obj))
+        $(id).add(new Option(label, value));
+    }
+    menu("time", times);
+    menu("angle", {
+      right: "严格右侧",
+      high: "后上方",
+      upperLeft: "左肩与上臂",
+      arm: "右肩肘",
+      support: "左掌支撑",
+      paper: "捏页近景",
+    });
+    menu("key", {
+      helper: "关闭肘辅助",
+      roll: "关闭分段扭转",
+      scapula: "关闭肩胛",
+      all: "关闭全部形态",
+      BendL: "关闭左袖屈肘",
+      BendR: "关闭右袖屈肘",
+      ReachL: "关闭左臂前伸",
+      scale: "取消辅助骨缩放",
+      translation: "取消辅助骨位移",
+    });
+    menu("pose", {
+      idle: "站立",
+      fk: "纯 FK",
+      relax: "坐姿",
+      reach: "双臂前伸",
+      abduct: "外展",
+      standWatch: "站立看表",
+      seatWatch: "坐姿看表",
+      seatPhone: "坐姿手机",
+      standPhone: "站立手机",
+      pot: "倒茶",
+      cup: "喝茶",
+    });
+    let tab = Object.hasOwn(tabs, q.get("view")) ? q.get("view") : "material",
+      timer;
+    for (const id of ["role", "dir", "time", "pose", "angle", "key", "mat"]) {
+      const v = q.get(id);
+      if (v && [...$(id).options].some((o) => o.value === v)) $(id).value = v;
+      $(id).onchange = render;
+    }
+    function stop() {
+      clearInterval(timer);
+      timer = null;
+      $("play").textContent = "播放";
+    }
+    for (const [v, s] of Object.entries(tabs)) {
+      const b = document.createElement("button");
+      b.textContent = s;
+      b.dataset.tab = v;
+      b.onclick = () => {
+        stop();
+        tab = v;
+        render();
+      };
+      document.querySelector("nav").append(b);
+    }
+    const dialog = document.querySelector("dialog");
+    dialog.onclick = () => dialog.close();
+    function photo(label, src, wide = false) {
+      const f = document.createElement("figure"),
+        im = new Image(),
+        cap = document.createElement("figcaption");
+      if (wide) f.className = "wide";
+      im.src = src;
+      im.alt = cap.textContent = label;
+      im.onclick = () => {
+        stop();
+        dialog.firstElementChild.src = src;
+        dialog.showModal();
+      };
+      f.append(cap, im);
+      $("photos").append(f);
+    }
+    function render() {
+      const role = $("role").value,
+        dir = $("dir").value,
+        pose = $("pose").value,
+        key = $("key").value,
+        mat = $("mat").value,
+        angle = $("angle").value;
+      const local = tab === "local",
+        loop = tab === "timeline",
+        game = tab === "game",
+        r = results[role + dir];
+      if (local && !["1.18", "1.64"].includes($("time").value))
+        $("time").value = "1.64";
+      for (const o of $("time").options)
+        o.disabled = local && !["1.18", "1.64"].includes(o.value);
+      const t = $("time").value,
+        i = Object.keys(times).indexOf(t);
+      const folder = role + "/" + dir + "/",
+        end = "final/" + folder + "cloth/" + t + "/",
+        old = "before/" + folder + "cloth/" + t + "/";
+      for (const b of document.querySelectorAll("nav button"))
+        b.classList.toggle("active", tab === b.dataset.tab);
+      $("time").hidden = !["material", "before", "local", "optics"].includes(
+        tab,
+      );
+      $("angle").hidden = !local;
+      $("key").hidden = $("mat").hidden = tab !== "isolate";
+      $("pose").hidden = tab !== "poses";
+      $("play").hidden =
+        $("scrub").hidden =
+        document.querySelector("output").hidden =
+          !loop;
+      $("photos").replaceChildren();
+      $("detail").replaceChildren();
+      $("summary").replaceChildren();
+      let desc = "",
+        life = dir,
+        view = "material",
+        at = t;
+      const ref = "../../tasks/assets/character/";
+      if (tab === "material") {
+        photo(
+          "同一副骨架　/　左 · 亚麻衬衣　　右 · 完整白模",
+          end + "material.jpg",
+          true,
+        );
+        photo(
+          "25 号参考　/　以手支撑与双肘位置为主",
+          ref + "25-page-turn-overhead-clothed-vs-clay.png",
+        );
+        photo(
+          "24 号构图　/　左 · 游戏阅读机位　　右 · 严格俯视",
+          end + "reading.jpg",
+        );
+        desc =
+          "沿世界负 Y 正交观察，画面上方为人物前方。场景保留真实桌宽和书本尺寸。";
+      } else if (tab === "before" || local) {
+        view = local ? angle : "reading";
+        photo("ab93934　/　原书位 · 椅子前移 16 cm", old + view + ".jpg");
+        photo("AB.4　/　书近移 10 cm · 椅子前移 12 cm", end + view + ".jpg");
+        if (!local) {
+          photo("25 号构图　/　当前完整人体", end + "material.jpg", true);
+        } else {
+          photo(
+            "原版白模　/　局部形变",
+            "before/" + folder + "clay/" + t + "/" + angle + ".jpg",
+          );
+          photo(
+            "当前白模　/　局部形变",
+            "detail/" + folder + "clay/" + t + "/" + angle + ".jpg",
+          );
+        }
+        desc =
+          "左右图使用相同机位规则。局部机位按同一骨点追踪，侧面机位固定在世界空间。";
+      } else if (tab === "optics") {
+        view = "optics";
+        photo(
+          "左 · 真实眼点　　右 · 游戏补偿　/　同方向、同视场",
+          end + "optics.jpg",
+          true,
+        );
+        desc =
+          "真实眼点跟随头骨。稳定视点较高且靠后，能看全书页与两手，也会增加主观距离。";
+      } else if (loop) {
+        const k = +$("scrub").value;
+        at = Math.min(3.97, k / 10);
+        document.querySelector("output").textContent = at.toFixed(2) + " s";
+        for (const v of ["material", "reading"])
+          photo(
+            v === "material" ? "成衣与白模" : "眼点与俯视",
+            "poses/" + folder + k + "/" + v + ".jpg",
+          );
+        desc = "10 Hz 实拍回放。完整 60 Hz 骨架与净空见下方原始记录。";
+      } else if (tab === "grid") {
+        let table =
+          "<table><thead><tr>" +
+          [
+            "书近移 cm",
+            "椅前移 cm",
+            "封面至桌沿",
+            "膝至抽屉",
+            "右臂余长",
+            "右肘 °",
+            "右腕 °",
+            "左掌至书",
+          ]
+            .map((n) => "<th>" + n + "</th>")
+            .join("") +
+          "</tr></thead><tbody>";
+        for (const [k, v] of Object.entries(r.grid))
+          table +=
+            '<tr class="' +
+            (k === "10-12" ? "chosen" : "") +
+            '">' +
+            [...k.split("-"), ...v].map((n) => "<td>" + n + "</td>").join("") +
+            "</tr>";
+        $("detail").innerHTML = table + "</tbody></table>";
+        const gridShot = new Image();
+        gridShot.alt = "选择表格行查看对应布局";
+        gridShot.src = "layout/" + folder + "10-12/material.jpg";
+        $("detail").append(gridShot);
+        for (const [index, tr] of [
+          ...$("detail").querySelectorAll("tbody tr"),
+        ].entries()) {
+          tr.style.cursor = "pointer";
+          tr.onclick = () => {
+            gridShot.src =
+              "layout/" + folder + Object.keys(r.grid)[index] + "/material.jpg";
+            $("detail")
+              .querySelectorAll("tr")
+              .forEach((n) => (n.style.outline = ""));
+            tr.style.outline = "1px solid #186054";
+          };
+        }
+        gridShot.onclick = () => {
+          dialog.firstElementChild.src = gridShot.src;
+          dialog.showModal();
+        };
+        desc =
+          "点击表格行切换 1.18 秒实拍，动作参数固定，距离单位 mm。绿色为最终布局。负值表示进入封面包围盒。原动作的 12 组对照保存在 baseline。";
+      } else if (tab === "isolate") {
+        const m = dir === "next" ? 1.64 : 1.18;
+        at = m;
+        view = dir === "next" ? "upperLeft" : "arm";
+        for (const edition of ["oldRig", "newRig"])
+          for (const k of ["ik", key])
+            photo(
+              (edition === "oldRig" ? "原版" : "当前") +
+                "　/　" +
+                (k === "ik" ? "原始 IK" : $("key").selectedOptions[0].text),
+              edition + "/" + folder + k + "-" + mat + ".jpg",
+            );
+        desc =
+          "正向取 1.64 秒左臂，反向取 1.18 秒右臂。每一行固定主骨。关闭肘辅助让辅助骨跟随前臂，关闭形态保留骨骼。当前已无肘部缩放。";
+      } else if (tab === "editor") {
+        photo("固定姿态 · 前臂局部旋转检查", "editor/" + role + ".png", true);
+        view = "high";
+        at = 1.64;
+        life = "next";
+        desc = "进入生活动作面板，展开关节，固定后可导入同体型、同动作的快照。";
+      } else if (game) {
+        for (const [k, label] of [
+          [11, "触纸"],
+          [15, "抬页"],
+          [18, "过脊"],
+          [23, "撤回"],
+        ])
+          for (const v of ["eye", "side"])
+            photo(
+              label + "　/　" + (v === "eye" ? "第一人称" : "侧面"),
+              "game/" + folder + k + "/" + v + ".jpg",
+            );
+      } else {
+        life = pose === "fk" ? "idle" : pose;
+        at = "";
+        for (const m of ["balanced", "tall"]) {
+          const label = m === "balanced" ? "180 cm" : "185 cm";
+          const tea = ["cup", "pot"].includes(pose);
+          const base = tea
+            ? "game/" + m + "/" + pose + "/"
+            : "poses/" + m + "/" + (pose === "fk" ? "idle/fk" : pose) + "/";
+          for (const v of tea
+            ? ["eye", "side"]
+            : pose === "fk"
+              ? ["quarter", "right"]
+              : ["material", "quarter"])
+            photo(
+              label + "　/　" + $("pose").selectedOptions[0].text,
+              base + v + ".jpg",
+            );
+        }
+        if (pose.endsWith("Watch"))
+          photo("23 号看表参考", ref + "23-watch-overhead-forward-reach.png");
+      }
+      $("live").href =
+        "http://127.0.0.1:5184/" +
+        (["pot", "cup"].includes(life)
+          ? "?character=" + role
+          : "body-lab.html?life=" +
+            life +
+            "&model=" +
+            role +
+            "&split=0&view=" +
+            view +
+            (at !== "" ? "&t=" + at : ""));
+      if (!["poses", "editor"].includes(tab)) {
+        const stats = {
+          右臂最小余量: r.reach[1] + " mm",
+          膝至抽屉: r.gaps.drawer + " mm",
+          "拇指 / 食指最大夹距": r.clamp.join(" / ") + " mm",
+          放手时刻: r.release.toFixed(3) + " s",
+        };
+        if (i < 5 && !$("time").hidden) {
+          stats["左 / 右肘屈曲"] =
+            r.after[i].L.bend + "° / " + r.after[i].R.bend + "°";
+        }
+        for (const [label, value] of Object.entries(stats))
+          $("summary").innerHTML +=
+            "<div><small>" +
+            label +
+            "</small><strong>" +
+            value +
+            "</strong></div>";
+        const base =
+          tab === "isolate"
+            ? "newRig/" + folder + "report.json"
+            : "finalSpace/" + folder.slice(0, -1) + ".json";
+        $("summary").innerHTML +=
+          '<a target="_blank" href="' + base + '">原始记录 ↗</a>';
+      }
+      $("desc").textContent = desc;
+    }
+    $("scrub").oninput = render;
+    function step(n) {
+      if (tab === "timeline")
+        $("scrub").value = (+$("scrub").value + n + 41) % 41;
+      else {
+        const a = $("time"),
+          len = tab === "local" ? 2 : a.length;
+        a.selectedIndex = (a.selectedIndex + n + len) % len;
+      }
+      render();
+    }
+    $("play").onclick = () => {
+      if (timer) return stop();
+      $("play").textContent = "暂停";
+      timer = setInterval(() => step(1), 100);
+    };
+    onkeydown = (e) => {
+      if (dialog.open || e.target.tagName === "SELECT") return;
+      if (e.key === " " && tab === "timeline") {
+        e.preventDefault();
+        $("play").click();
+      }
+      if (e.key.startsWith("Arrow")) {
+        e.preventDefault();
+        step(e.key === "ArrowLeft" ? -1 : 1);
+      }
+    };
+    render();
+  </script>
+</html>

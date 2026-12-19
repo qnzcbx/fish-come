@@ -35,7 +35,14 @@ export type Contact = {
   shoulder?: number;
   orientWeight?: number;
   // 沿双臂前伸的骨长轨迹接近。需要精确握持时在末段交给接触目标。
-  extension?: { phase: number; flex: number; converge: number; lock: number };
+  extension?: {
+    phase: number;
+    flex: number;
+    converge: number;
+    lock: number;
+    foreLocal?: Q;
+    handLocal?: Q;
+  };
   axial?: { back: V; amount: number; deviation: number; from?: number };
 };
 export type Contacts = Partial<Record<Side, Contact>>;
@@ -92,7 +99,15 @@ export type Settings = {
   pants: boolean;
   side: string;
 };
-export type Limb = { hand: V; q: Q; shape: number; goal: V; elbow: V; pole: V };
+export type Limb = {
+  hand: V;
+  q: Q;
+  shape: number;
+  goal: V;
+  bend: number;
+  elbow: V;
+  pole: V;
+};
 export function solve(r: Rig, o: Settings, grips: Contacts = {}) {
   r.begin();
   const { pose: p, t, correct } = o;
@@ -472,9 +487,6 @@ export function solve(r: Rig, o: Settings, grips: Contacts = {}) {
       .multiply(axis(front, s * (13 * upward + 5 * protract + 10 * shrug)))
       .multiply(axis(X, -3 * upward + 1.8 * protract));
     turn(n("Scapula"), delta.Thorax.clone().multiply(blade));
-    const flex =
-      (direction.angleTo(down.clone().applyQuaternion(lower)) * 180) / Math.PI;
-    radial[side] = p === 22 ? 0 : step(flex, 8, 33) * (1 - step(flex, 44, 83));
     const qaArm = upper.clone().multiply(swing(a, down));
     turn(arm, qaArm);
     // 掌朝向分解成绕前臂的扭转与腕部摆动，扭转逐段传给尺桡骨。
@@ -558,6 +570,29 @@ export function solve(r: Rig, o: Settings, grips: Contacts = {}) {
           new Q().setFromAxisAngle(up, proximal + (spin - proximal) * k),
         )
         .multiply(align);
+    // 以求解完成的骨骼局部轴微调自由前伸。让扭转骨、腕点和掌向一起绕肘转动。
+    const trim = item?.extension;
+    if (o.ik && trim?.lock === 0) {
+      if (trim.foreLocal) {
+        const basis = rot(0).multiply(r.rot[fore]);
+        const offset = basis
+          .clone()
+          .multiply(trim.foreLocal)
+          .multiply(basis.invert());
+        lower.premultiply(offset);
+        qHand.premultiply(offset);
+        goal.sub(elbow).applyQuaternion(offset).add(elbow);
+      }
+      if (trim.handLocal)
+        qHand
+          .multiply(r.rot[hand])
+          .multiply(trim.handLocal)
+          .multiply(r.rot[hand].clone().invert());
+    }
+    // 只按骨段夹角驱动屈肘，旋前和旋后不应让衣袖额外压缩。
+    const elbowBend = direction.angleTo(down.clone().applyQuaternion(lower));
+    const flex = (elbowBend * 180) / Math.PI;
+    radial[side] = p === 22 ? 0 : step(flex, 8, 33) * (1 - step(flex, 44, 83));
     turn(fore, rot(0));
     turn(n("Elbow"), correct ? qaArm.clone().slerp(rot(0), 0.5) : rot(0));
     const assist = n("Elbow");
@@ -571,16 +606,8 @@ export function solve(r: Rig, o: Settings, grips: Contacts = {}) {
           .sub(direction)
           .normalize();
         const amount = step(flex, 30, 96) * (item?.elbowPlane ?? 1);
-        const local = inner
-          .clone()
-          .applyQuaternion(
-            delta[assist].clone().multiply(r.rot[assist]).invert(),
-          );
-        r.bones[assist].scale.addScaledVector(
-          local.multiply(local),
-          0.48 * amount,
-        );
-        move(assist, elbow.clone().addScaledVector(inner, 0.022 * amount));
+        // 肘尖沿用两段的角平分姿态。只移动内襞中心，保留绑定截面与袖片弯曲键。
+        move(assist, elbow.clone().addScaledVector(inner, 0.009 * amount));
       }
     }
     for (let i = 1; i <= 3; i++) turn(n("Roll" + i), rot(correct ? i / 3 : 0));
@@ -608,6 +635,7 @@ export function solve(r: Rig, o: Settings, grips: Contacts = {}) {
       q: qHand,
       shape,
       goal,
+      bend: elbowBend,
       elbow: pos(fore),
       pole,
     };

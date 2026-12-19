@@ -290,7 +290,7 @@ async function loadModel() {
       (m.material as T.MeshStandardMaterial).color.set(tall.skin);
     m.userData.original = m.material;
   }
-  drive = corrections(meshes, r);
+  drive = corrections(meshes);
   select("joint").replaceChildren(
     ...Object.keys(r.bones).map((n) => new Option(n)),
   );

@@ -12,7 +12,7 @@ export const deskLayout = {
   chairZ: 1.27,
   cushion: -0.027,
   pull: 0.184,
-  reading: 0.16,
+  reading: 0.12,
   limit: 0.22,
 } as const;
 export const chairSeat = {

@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <title>鱼来 · 人物动作校片</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #151e1e;
+      color: #edf1e4;
+      margin: auto;
+      max-width: 1920px;
+      padding: 3vw 3.7vw;
+      font:
+        15px/1.6 system-ui,
+        "Microsoft YaHei",
+        sans-serif;
+    }
+    header,
+    nav,
+    .tools,
+    footer {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header {
+      justify-content: space-between;
+      margin-bottom: 22px;
+    }
+    h1 {
+      font: normal clamp(25px, 3vw, 42px) serif;
+      letter-spacing: 0.08em;
+      margin: 0;
+    }
+    small,
+    summary,
+    footer {
+      color: #a9bbb0;
+    }
+    small {
+      letter-spacing: 0.16em;
+      font-size: 12px;
+    }
+    button,
+    select,
+    a {
+      color: inherit;
+      font: inherit;
+      border: 1px solid #49615c;
+      padding: 7px 14px;
+      border-radius: 7px;
+      background: #203130;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    a {
+      font-size: 14px;
+    }
+    button:hover,
+    select:hover,
+    a:hover {
+      background: #354a45;
+    }
+    #play {
+      color: #142523;
+      background: #e8c48b;
+      border-color: transparent;
+      min-width: 80px;
+    }
+    #shots {
+      color: #ffe0ac;
+    }
+    nav {
+      padding-top: 18px;
+      border-top: 1px solid #40524e;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin: 18px 0;
+    }
+    figure {
+      margin: 0;
+      min-width: 0;
+    }
+    img {
+      width: 100%;
+      display: block;
+      aspect-ratio: 16/9;
+      background: #0c1211;
+      object-fit: contain;
+      border-radius: 7px;
+      cursor: zoom-in;
+    }
+    figcaption {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 9px;
+      gap: 4px;
+    }
+    output {
+      font-variant-numeric: tabular-nums;
+      color: #ddd2bd;
+    }
+    input {
+      flex: 1;
+      min-width: 130px;
+      accent-color: #e8c48b;
+    }
+    footer {
+      margin-top: 24px;
+      justify-content: space-between;
+    }
+    p {
+      color: #a9bbb0;
+    }
+    figure:fullscreen {
+      display: flex;
+      justify-content: center;
+      flex-direction: column;
+      background: #111;
+      padding: 1%;
+    }
+    figure:fullscreen img {
+      max-height: 90vh;
+      cursor: zoom-out;
+    }
+    @media (max-width: 820px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+      select,
+      button,
+      a {
+        padding: 5px 8px;
+        font-size: 14px;
+      }
+      footer {
+        margin-top: 12px;
+      }
+    }
+  </style>
+  <header>
+    <div>
+      <small>鱼来　 /　05.A　 R7.AB</small>
+      <h1>人物动作校片</h1>
+    </div>
+    <div>正式小屋与池塘　·　浏览器实拍</div>
+  </header>
+  <nav>
+    <select id="shots" aria-label="动作"></select
+    ><button id="old">对照 R3</button><button id="both">两种体型</button
+    ><button id="outer">同步侧视</button><button id="detail">接触特写</button>
+  </nav>
+  <main>
+    <figure>
+      <figcaption>
+        <select id="left" aria-label="左画面"></select
+        ><output></output>
+      </figcaption>
+      <img alt="左画面" />
+    </figure>
+    <figure>
+      <figcaption>
+        <select id="right" aria-label="右画面"></select
+        ><output></output>
+      </figcaption>
+      <img alt="右画面" />
+    </figure>
+  </main>
+  <div class="tools">
+    <button id="play">播放</button><button id="prev">上一帧</button
+    ><button id="next">下一帧</button
+    ><input aria-label="回放进度" type="range" min="0" value="0" /><output
+      id="num"
+    ></output
+    ><select id="speed" aria-label="速度">
+      <option value="1">原速</option>
+      <option value=".5" selected>半速</option>
+      <option value=".25">四分之一速</option>
+    </select>
+  </div>
+  <footer>
+    <span>空格播放或暂停，方向键逐帧，点击画面放大</span><span id="note"></span>
+  </footer>
+  <p>
+    按动作时间同步两个画面。相机和侧视共用同一套姿态，亮度随场景变化。第 19
+    段为暂借旧手臂取竿与归还。录制时按固定步长推进，画面间隔不代表机器帧率。
+  </p>
+  <script>
+    const db = __FILM_DATA__,
+      $ = (s) => document.querySelector(s),
+      shots = $("#shots"),
+      left = $("#left"),
+      right = $("#right"),
+      slider = $("input"),
+      play = $("#play");
+    const roles = { balanced: "180 cm", tall: "185 cm", r3: "R3" },
+      views = { eye: "第一人称", side: "侧视", close: "手部" };
+    let key = "10",
+      frame = 0,
+      timer = 0;
+    for (const [i, f] of Object.entries(db.balanced))
+      shots.add(new Option(i.padStart(2, "0") + "　" + f.name, i));
+    function stop() {
+      clearTimeout(timer);
+      timer = 0;
+      play.textContent = "播放";
+    }
+    function redraw() {
+      const ref = db.balanced[key],
+        ms = (frame + 1) * ref.ms;
+      for (const select of [left, right]) {
+        const [role, v] = select.value.split("/"),
+          f = db[role][key],
+          n = Math.min(
+            f.rows.length - 1,
+            Math.max(0, Math.round(ms / f.ms) - 1),
+          ),
+          row = f.rows[n];
+        const fig = select.closest("figure");
+        fig.querySelector("img").src =
+          "film/" + role + "/" + key + "/" + v + "/" + n + ".jpg";
+        fig.querySelector("output").textContent =
+          (key === "19" ? row.rod : row.phase) +
+          " · " +
+          (ms / 1000).toFixed(2) +
+          " s";
+      }
+      slider.value = frame;
+      $("#num").textContent = frame + 1 + " / " + ref.rows.length;
+    }
+    function setup() {
+      stop();
+      key = shots.value;
+      const f = db.balanced[key];
+      frame = 0;
+      slider.max = f.rows.length - 1;
+      for (const select of [left, right]) {
+        const saved = select.value;
+        select.innerHTML = "";
+        for (const [id, name] of Object.entries(roles))
+          for (const v of db[id][key].views)
+            select.add(new Option(name + " · " + views[v], id + "/" + v));
+        select.value =
+          saved || "balanced/" + (select === left ? "eye" : "side");
+        if (!select.value)
+          select.value = select === left ? "balanced/eye" : "r3/eye";
+        select.onchange = redraw;
+      }
+      for (const [id, v] of [
+        ["outer", "side"],
+        ["detail", "close"],
+      ])
+        $("#" + id).disabled = !f.views.includes(v);
+      $("#note").textContent = "采样间隔 " + f.ms + " ms";
+      redraw();
+    }
+    function set(a, b) {
+      left.value = a;
+      right.value = b;
+      redraw();
+    }
+    $("#old").onclick = () => set("r3/eye", "balanced/eye");
+    $("#both").onclick = () => set("balanced/eye", "tall/eye");
+    for (const [id, v] of [
+      ["outer", "side"],
+      ["detail", "close"],
+    ])
+      $("#" + id).onclick = () => {
+        const a = left.value.startsWith("tall") ? "tall" : "balanced";
+        set(a + "/eye", a + "/" + v);
+      };
+    function advance(n) {
+      frame = (frame + n + Number(slider.max) + 1) % (Number(slider.max) + 1);
+      redraw();
+    }
+    function run() {
+      play.textContent = "暂停";
+      timer = setTimeout(
+        () => {
+          advance(1);
+          run();
+        },
+        db.balanced[key].ms / Number($("#speed").value),
+      );
+    }
+    play.onclick = () => (timer ? stop() : run());
+    $("#prev").onclick = () => {
+      stop();
+      advance(-1);
+    };
+    $("#next").onclick = () => {
+      stop();
+      advance(1);
+    };
+    slider.oninput = () => {
+      stop();
+      frame = +slider.value;
+      redraw();
+    };
+    shots.onchange = setup;
+    document.onkeydown = (e) => {
+      if (e.target.tagName === "SELECT") return;
+      const el = { Space: play, ArrowLeft: $("#prev"), ArrowRight: $("#next") }[
+        e.code
+      ];
+      if (el) {
+        e.preventDefault();
+        el.click();
+      }
+    };
+    for (const img of document.images)
+      img.onclick = () =>
+        document.fullscreenElement
+          ? document.exitFullscreen()
+          : img.closest("figure").requestFullscreen();
+    const query = new URLSearchParams(location.search);
+    const requested = query.get("shot");
+    shots.value = Array.from(shots.options).some((o) => o.value === requested)
+      ? requested
+      : key;
+    setup();
+    if (query.get("pair") === "r3") set("r3/eye", "balanced/eye");
+    frame = Math.min(
+      +slider.max,
+      Math.max(0, Math.floor(Number(query.get("frame") ?? 5) || 0)),
+    );
+    redraw();
+  </script>
+</html>

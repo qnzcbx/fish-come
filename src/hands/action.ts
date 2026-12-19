@@ -1,4 +1,5 @@
 import type { Assets } from "../startup/resources";
+import { disposeTree } from "../character-core/assets";
 import { begin, mark } from "../startup/trace";
 import * as T from "three";
 import { living } from "../life/action";
@@ -42,6 +43,9 @@ export function watchAction(
   notice: HTMLElement,
   enabled: () => boolean,
   env: import("../environment").Environment,
+  world: T.Scene,
+  renderer: T.WebGLRenderer,
+  selection: "balanced" | "tall" | "r3",
 ) {
   const { walk } = player;
   let phase: Phase = "Idle",
@@ -70,59 +74,131 @@ export function watchAction(
   let loading = false,
     pool: Assets | undefined;
   let pending: { item: Item } | { id: string } | undefined;
-  async function load(assets: Assets) {
-    const end = begin("arm");
-    const bytes = await assets.bytes("/assets/hands/arm.bin");
-    signal.signal.throwIfAborted();
-    const [arm, { jacket }] = await Promise.all([
-      createArm(false, bytes),
-      import("../body/jacket"),
-    ]);
-    end();
-    const endTools = begin("tools");
-
+  // 腕表与手机由交互控制器唯一持有。R7.C 移除借臂路径后不再构造旧衣片。
+  function tools() {
     const piece = watch();
     piece.clock.setSource(env.clock.now);
-    arm.socket.add(piece.root);
     const device = phone(
       piece.clock.now,
       (n) => (mobile.dataset.unread = String(n > 0)),
     );
-    const grip = hold(arm, device);
-    const body = jacket(arm, grip.hand);
-    // 与主场景共用深度与光源。独立可见层避免手臂进入环境探针和水面相机。
+    return { piece, device };
+  }
+  type Tools = ReturnType<typeof tools>;
+  type Avatar = Awaited<
+    ReturnType<typeof import("../characters/game/avatar").avatar>
+  >;
+  async function borrow(assets: Assets, items: Tools, valid?: () => boolean) {
+    const bytes = await assets.bytes("/assets/hands/arm.bin");
+    const { jacket } = await import("../body/jacket");
+    signal.signal.throwIfAborted();
+    const arm = await createArm(false, bytes);
+    if (signal.signal.aborted || (valid && !valid())) {
+      disposeTree(arm.root);
+      throw new DOMException("取竿请求已取消", "AbortError");
+    }
+    const { piece, device } = items;
+    arm.socket.add(piece.root);
+    piece.root.scale.setScalar(1);
+    piece.root.position.setScalar(0);
+    piece.root.quaternion.identity();
+    device.root.scale.setScalar(1);
+    device.root.position.setScalar(0);
+    device.root.quaternion.identity();
+    const grip = hold(arm, device),
+      body = jacket(arm, grip.hand);
     for (const root of [arm.root, grip.held]) {
       root.traverse((o) => o.layers.set(2));
       root.visible = false;
     }
-    endTools();
-    return { arm, piece, device, grip, body };
+    return { arm, grip, body, ...items };
   }
-  type Model = Awaited<ReturnType<typeof load>>;
-  let model: Model | undefined;
-  function release(m: Model) {
-    m.arm.skeleton.dispose();
+  type Legacy = Awaited<ReturnType<typeof borrow>>;
+  let old: Legacy | undefined,
+    full: Avatar | undefined,
+    model: Tools | undefined,
+    waiting = false;
+  function drop(m: Legacy) {
+    m.piece.root.removeFromParent();
+    m.device.root.removeFromParent();
     m.body.dispose();
-    m.grip.hand.skeleton.dispose();
-    const materials = new Set<T.Material>(),
-      textures = new Set<T.Texture>(),
-      geometries = new Set<T.BufferGeometry>();
-    for (const root of [m.arm.root, m.grip.held]) {
-      root.removeFromParent();
-      root.traverse((o) => {
-        if (o instanceof T.Mesh) {
-          geometries.add(o.geometry);
-          materials.add(o.material);
+    disposeTree(m.arm.root);
+    disposeTree(m.grip.held);
+  }
+  function returnRod() {
+    if (!full || !old) return;
+    drop(old);
+    old = undefined;
+    full.resume();
+  }
+  async function prepareRod(valid: () => boolean, ready: () => void) {
+    if (!model || !pool || !full || waiting) return;
+    waiting = true;
+    try {
+      const m = await borrow(pool, model, valid);
+      if (signal.signal.aborted) {
+        drop(m);
+        return;
+      }
+      old = m;
+      if (!valid()) {
+        returnRod();
+        return;
+      }
+      full.pause();
+      ready();
+    } catch (error) {
+      if (
+        !signal.signal.aborted &&
+        !(error instanceof DOMException && error.name === "AbortError")
+      ) {
+        returnRod();
+        tell("钓具手部加载失败，请重试");
+      }
+    } finally {
+      waiting = false;
+    }
+  }
+  function release(m: Tools) {
+    if (old) drop(old);
+    old = undefined;
+    m.device.root.removeFromParent();
+    m.piece.root.removeFromParent();
+    full?.dispose();
+    full = undefined;
+    disposeTree(m.device.root);
+    disposeTree(m.piece.root);
+  }
+  async function load(assets: Assets) {
+    const end = begin("arm"),
+      items = tools();
+    try {
+      if (selection !== "r3") {
+        try {
+          const { avatar } = await import("../characters/game/avatar");
+          full = await avatar(
+            selection,
+            world,
+            renderer,
+            cam,
+            player,
+            items,
+            signal.signal,
+          );
+        } catch (error) {
+          signal.signal.throwIfAborted();
+          console.warn("完整人物未能加载，已回退", error);
+          tell("人物加载失败，本次使用备用人物");
         }
-      });
+      }
+      if (!full) old = await borrow(assets, items);
+      return items;
+    } catch (e) {
+      release(items);
+      throw e;
+    } finally {
+      end();
     }
-    geometries.forEach((g) => g.dispose());
-    for (const material of materials) {
-      for (const t of Object.values(material))
-        if (t instanceof T.Texture) textures.add(t);
-      material.dispose();
-    }
-    textures.forEach((t) => t.dispose());
   }
   function prepare(assets: Assets) {
     if (model || loading || signal.signal.aborted) return;
@@ -141,7 +217,7 @@ export function watchAction(
         model = m;
         if (props) {
           life = living(
-            m.grip,
+            old?.grip,
             props,
             player,
             cam,
@@ -150,6 +226,7 @@ export function watchAction(
             refresh,
             signal.signal,
             env,
+            full,
           );
           walk.use.setLife((id) => {
             if (!active() && enabled()) life?.begin(id);
@@ -162,7 +239,7 @@ export function watchAction(
           canvas,
           () => phase === "InspectPhone",
           (tap, key) => {
-            press = { tap, key, t: 0 };
+            press = { tap: old ? tap : { ...tap, thumb: false }, key, t: 0 };
             change("TouchPhone");
           },
         );
@@ -198,6 +275,7 @@ export function watchAction(
     const before = actions[phase];
     phase = next;
     if (phase !== "InspectPhone") input?.clear();
+    if (phase !== "TouchPhone") pendingTap = undefined;
     // 点按尚未提交时收到取消，手指沿原路离开，禁止补发命令。
     if (phase === "Idle" || phase === "InspectPhone") press = undefined;
     else if (press && lowering() && press.t < 0.5) press.t = 1 - press.t;
@@ -219,7 +297,9 @@ export function watchAction(
       btn.setAttribute("aria-label", btn.title);
     }
     player.suspend(active());
-    if (model) {
+    if (phase === "Idle" && !old) full?.restoreView();
+    if (old) {
+      const model = old;
       // 持竿时左手也有自然下垂的姿势。看表前把同一只手交回相机空间。
       if (active() && item === "watch" && model.arm.root.parent !== cam) {
         model.arm.root.removeFromParent();
@@ -257,9 +337,13 @@ export function watchAction(
     if (player.free || walk.busy || walk.use.busy)
       return tell("请先结束当前操作");
     if (Math.abs(cam.rotation.x) > 0.58) return tell("请先平视前方");
-    if (walk.use.picker?.blocked(walk.seated, next === "phone"))
+    if (
+      !(full && !old && walk.seated) &&
+      walk.use.picker?.blocked(walk.seated, next === "phone")
+    )
       return tell("请退开一步，给手臂留些空间");
     notice.textContent = "";
+    if (!old) full?.saveView();
     item = next;
     if (item === "phone") player.unlock();
     raise();
@@ -319,11 +403,20 @@ export function watchAction(
   window.addEventListener("blur", () => cancel(!!life?.active()), {
     signal: signal.signal,
   });
+  document.addEventListener(
+    "visibilitychange",
+    () => {
+      if (document.hidden) cancel(true);
+    },
+    { signal: signal.signal },
+  );
+  let pendingTap: string | undefined;
   function tick(dt: number, night: boolean) {
+    full?.advance(dt, night);
     life?.tick(dt);
     if (!model || phase === "Idle") return;
     const startTime = performance.now();
-    const { arm, piece, grip, device } = model;
+    const { piece, device } = model;
     if (lowering()) {
       progress = Math.max(
         0,
@@ -344,26 +437,27 @@ export function watchAction(
     }
     time += dt;
     const breath = 0.75 * Math.sin(time * 1.68) * progress;
-    if (item === "watch") arm.pose(8, progress, breath);
+    if (item === "watch") old?.arm.pose(8, progress, breath);
     else {
       if (press) {
         const t = press.t + dt / (press.tap.thumb ? 0.34 : 0.54);
         // 即使帧率很低也保留一帧接触姿态。只在首次触屏时执行一次命令。
         if (phase === "TouchPhone" && press.t < 0.5 && t >= 0.5) {
           press.t = 0.5;
-          device.ui.app.run(press.key);
+          if (old) device.ui.app.run(press.key);
+          else pendingTap = press.key;
         } else if (t >= 1) {
           if (phase === "TouchPhone") change("InspectPhone");
           else {
             press = undefined;
-            show(arm.root, false);
+            if (old) show(old.arm.root, false);
           }
         } else press.t = t;
       }
-      grip.pose(progress, press?.tap, press?.t, breath);
+      old?.grip.pose(progress, press?.tap, press?.t, breath);
       device.update(night);
     }
-    if (arm.root.visible) {
+    if (old?.arm.root.visible) {
       piece.clock.sync();
       piece.night(night);
     }
@@ -373,9 +467,20 @@ export function watchAction(
   const postureOrigin = new T.Vector3();
   // 同一帧内先让生活、手机和钓具完成各自的 IK，再统一采样一次。外部观察镜头最后才接管相机。
   const offset = new T.Vector3();
-  function dress(scene: T.Scene, bodyYaw?: number, eye = cam.position) {
+  function dress(scene: T.Scene, bodyYaw?: number, eye = cam.position, dt = 0) {
     if (!model) return;
-    const { arm, grip, body } = model;
+    if (full && !old) {
+      if (!life?.active())
+        full.update(dt, phase === "Idle" ? undefined : item, progress, press);
+      full.clip();
+      if (pendingTap && press?.t === 0.5) {
+        if (full.touchError() < 0.006) model.device.ui.app.run(pendingTap);
+        pendingTap = undefined;
+      }
+      return;
+    }
+    if (!old) return;
+    const { arm, grip, body } = old;
     const left = arm.root.visible && !!arm.root.parent;
     const right = grip.held.visible && !!grip.held.parent;
     if (!left && !right) {
@@ -398,6 +503,12 @@ export function watchAction(
   }
   return {
     dress,
+    legacy: () => old,
+    returnRod,
+    prepareRod,
+    get avatar() {
+      return full;
+    },
     tell,
     reserve(cb: typeof reserve) {
       reserve = cb;
@@ -420,8 +531,12 @@ export function watchAction(
     state: () => ({
       phase: life?.active() ? life.state().phase : phase,
       occupied: {
-        left: !!model?.arm.root.visible,
-        right: !!model?.grip.held.visible,
+        left: old
+          ? old.arm.root.visible
+          : !!full && active() && (item === "watch" || !!press),
+        right: old
+          ? old.grip.held.visible
+          : !!full && (!!life?.active() || (active() && item === "phone")),
       },
       world: life?.active() ? life.state().id : undefined,
       progress,
@@ -431,20 +546,18 @@ export function watchAction(
       contact: press?.t,
       canMove: !active(),
       canLook: !active(),
-      attached:
-        !!model &&
-        model.piece.root.parent === model.arm.socket &&
-        model.device.root.parent === model.grip.socket,
+      attached: old
+        ? old.piece.root.parent === old.arm.socket &&
+          old.device.root.parent === old.grip.socket
+        : !!model?.device.root.parent && !!model?.piece.root.parent,
       frames,
       cpu,
       ikTime:
-        (model?.arm.stats().ikTime ?? 0) +
-        (model?.grip.hand.stats().ikTime ?? 0),
+        (old?.arm.stats().ikTime ?? 0) + (old?.grip.hand.stats().ikTime ?? 0),
       solves:
-        (model?.arm.stats().solves ?? 0) +
-        (model?.grip.hand.stats().solves ?? 0),
+        (old?.arm.stats().solves ?? 0) + (old?.grip.hand.stats().solves ?? 0),
     }),
-    inspect: () => model,
+    inspect: () => old ?? model,
     dispose() {
       cancel(true);
       walk.use.setLife(undefined);
@@ -457,6 +570,10 @@ export function watchAction(
       input?.dispose();
       clearTimeout(timer);
       if (model) release(model);
+      model = undefined;
+      life = undefined;
+      pool = undefined;
+      pending = undefined;
       cam.layers.disable(2);
     },
   };

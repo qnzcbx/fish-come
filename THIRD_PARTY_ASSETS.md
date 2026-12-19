@@ -61,7 +61,7 @@ tevy 文件来自各来源页后缀 `/v1/lod0.glb`。实验页通过 Three.js �
 
 ## 02.A 手部
 
-[离线加工](scripts/hand-bake.py)校验原件 SHA-256。[实测清单](artifacts/02-A/sources.json)记录源文件尺寸、摘要、骨骼和几何统计。原件留在本机 .cache/hands，发布文件在 public/assets/hands。游戏只请求 arm.bin，独立实验室还请求 study.bin 和 study.png。
+[离线加工](scripts/hand-bake.py)校验原件 SHA-256。[实测清单](artifacts/02-A/sources.json)记录源文件尺寸、摘要、骨骼和几何统计。原件留在本机 .cache/hands，发布文件在 public/assets/hands。R7.AB 在临时 R3、失败回退或首次取竿时请求 arm.bin，独立实验室还请求 study.bin 和 study.png。
 
 | 资源 | 来源与许可 | 处理 |
 |---|---|---|
@@ -156,3 +156,7 @@ tevy 文件来自各来源页后缀 `/v1/lod0.glb`。实验页通过 Three.js �
 
 - [第二体型](art/figure/runtime/tall.glb) 和 [固定成衣版](art/figure/runtime/balanced.glb) 分别从上述 angler.blend 与 angler.glb 派生。沿用同一组 MakeHuman 和 MPFB2 的 CC0 核心图形数据，以及项目自制的衣装、材质与修正。保留原有来源和许可记录。未将生成工具代码、Quaternius 候选或用户提供的 01–15 参考图打入派生资产。
 - [体型重定标](scripts/r6/variant.py) · [裁剪与重排](scripts/r6/pack.py) · [本机源文件及输出 SHA-256](artifacts/05-A-R6/architecture/pack.json) · [资产用途与复现](docs/character-assets.md)。参考图仅用于本机对照，未取得外部分发授权。
+
+## 05.A-R7.AB 正式运行版
+
+生产构建按内容摘要输出上述 balanced 与 tall 两份既有派生文件，沿用 R6 的来源和许可。16 号坐姿看表参考与问题截图只用于本机观察。此次没有增加外部模型、材质、字体或运行库。

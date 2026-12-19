@@ -5,6 +5,7 @@ import {
   solve,
   type Clip,
   type Contacts,
+  type Support,
   type Contact,
   type Side,
 } from "./motion";
@@ -12,7 +13,7 @@ import { corrections } from "./deformation";
 import { skeleton } from "./rig";
 import { visiblePart, type Outfit } from "./outfit";
 export { cacheStats } from "./assets";
-export type { Clip, Contact, Side, Outfit };
+export type { Clip, Contact, Side, Outfit, Support };
 export interface Profile extends Asset {
   dimensions: {
     height: number;
@@ -38,6 +39,7 @@ export interface Profile extends Asset {
 }
 export type Layer = {
   clip: Clip;
+  support?: Support;
   hands?: Contacts;
   wrist?: number;
   yaw?: number;
@@ -169,6 +171,7 @@ function instantiate(
         seatFit: profile.seatFit,
         supportOffset: profile.supportOffset,
         wrist: frame.wrist,
+        support: frame.support,
         gaze: gaze ? local(gaze) : undefined,
         yaw,
         pitch,
@@ -218,6 +221,7 @@ function instantiate(
       contacts[side] = {
         ...value,
         at: value.at.clone(),
+        arc: value.arc?.clone(),
         grip: value.grip && {
           curl: value.grip.curl.map((row) => [...row]),
           thumb: [...value.grip.thumb],

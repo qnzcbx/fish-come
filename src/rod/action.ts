@@ -81,7 +81,7 @@ export function fishingAction(
   assistRoot.name = "rodAssist";
   let bodyYaw = 0;
   function borrow() {
-    const m = watch.inspect()!,
+    const m = watch.legacy()!,
       h = m.grip;
     scene.add(h.held, assistRoot);
     h.held.visible = true;
@@ -117,6 +117,7 @@ export function fishingAction(
 
     assistRoot.removeFromParent();
     hands = undefined;
+    watch.returnRod();
   }
   function sound(c: Cue, p = pivot, g = 1) {
     watch.life?.sound.mix?.play(c, p, g);
@@ -134,6 +135,7 @@ export function fishingAction(
   }
   rest();
   function reset() {
+    ticket++;
     free();
     taking =
       opening =
@@ -197,15 +199,32 @@ export function fishingAction(
     if (hit === use.chair || hit?.kind === "life") return;
     return hit;
   }
+  // R7.C 待移除。只在真正取竿前申请旧双臂，加载完成后再次核对位置及占用。
+  let ticket = 0;
   function act(target: Target) {
     if (taking || opening || lowering || watch.active() || walk.busy) return;
     if (target === use.seat) return watch.tell("先提线并收竿，再起身");
     if (target === use.rod && !prep) {
       if (!watch.inspect()) return watch.tell("手部正在准备，请稍后再试");
       walk.stop();
+      if (!watch.legacy()) {
+        const key = ++ticket,
+          { x, z } = walk.p;
+        watch.prepareRod(
+          () =>
+            key === ticket &&
+            !watch.active() &&
+            !walk.busy &&
+            !player.free &&
+            Math.hypot(walk.p.x - x, walk.p.z - z) < 0.04,
+          () => act(target),
+        );
+        return;
+      }
       if (!hands) hands = borrow();
       taking = progress ? -1 : 1;
       origin.copy(cam.position);
+      if (watch.avatar) origin.set(walk.p.x, 1.65, walk.p.z);
       startCam.copy(cam.quaternion);
       sound("cloth", cam.position, 0.67);
       use.notify(target, progress ? "放回鱼竿" : "拿起鱼竿", "start");
@@ -224,6 +243,7 @@ export function fishingAction(
     }
   }
   function cancel() {
+    ticket++;
     if (watch.active() || walk.busy) return;
     if (taking) {
       taking *= -1;

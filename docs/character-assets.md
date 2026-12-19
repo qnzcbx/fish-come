@@ -7,7 +7,7 @@
 |实时固定成衣|[balanced.glb](../art/figure/runtime/balanced.glb)|移除永久遮挡区域，保留头耳、手指、鞋底和服装。第一人称由运行时切换。|
 |第二体型|[tall.glb](../art/figure/runtime/tall.glb) · [本机可编辑副本](../artifacts/05-A-R6/body-variants/tall.blend)|同一母版离线拟合，完整皮肤与衣物。副本在忽略目录，可由脚本重建。|
 
-两份小屋候选通过开发服务器按需读取，不经过 public 的全量生产复制。完整母版的 Blender 动作由运行时程序驱动，未烘焙到 NLA。重建母版前保留手工修改的副本，依照 [原始流程](05-A-R4-assets.md) 和 [专项定型](05-A-study.md) 操作。当前母版无需重建。
+R7.AB 的 [游戏适配层](../src/characters/game/avatar.ts) 用 Vite 的 ?url 引用两份运行版。构建生成带摘要的独立文件，正式页面只请求所选体型。balanced 为 12,932,420 字节，tall 为 20,209,272 字节。已有的植被 pond.glb 单独使用。Blender 母版、白模标本和替代候选留在离线目录。完整母版的 Blender 动作由运行时程序驱动，未烘焙到 NLA。重建母版前保留手工修改的副本，依照 [原始流程](05-A-R4-assets.md) 和 [专项定型](05-A-study.md) 操作。当前母版无需重建。
 
 ```powershell
 python -B scripts/figure/sources.py

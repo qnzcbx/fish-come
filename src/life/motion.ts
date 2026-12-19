@@ -42,19 +42,50 @@ const yAxis = new V(0, 1, 0),
   xAxis = new V(1, 0, 0),
   zAxis = new V(0, 0, 1);
 const lip = new V(-0.12, 0.122, 0);
-export function motion(h: Hold, p: Props) {
+export interface ReachDriver {
+  wrist: T.Bone;
+  hold: () => T.Vector3;
+  reach: (
+    kind: keyof typeof current,
+    point: T.Vector3,
+    turn: T.Quaternion,
+    progress: number,
+    free: number,
+    body: ReturnType<typeof posture>,
+    time: number,
+    reading: boolean,
+    done: boolean,
+  ) => T.Vector3;
+}
+export function motion<H extends Hold | undefined>(
+  h: H,
+  p: Props,
+  driver?: ReachDriver,
+) {
   const { cup, pot, root, book, paper, radio, drink } = p,
-    arm = h.hand;
+    arm = h?.hand;
   const home = { cup: cup.position.clone(), pot: pot.position.clone() };
   const rest = { cup: cup.quaternion.clone(), pot: pot.quaternion.clone() };
   const homeYaw = cup.rotation.y;
   const mount = new T.Group();
   mount.name = "worldGrip";
-  mount.scale.set(-1000, 1000, 1000);
-  arm.wrist.add(mount);
+  if (driver) driver.wrist.add(mount);
+  else {
+    mount.scale.set(-1000, 1000, 1000);
+    arm!.wrist.add(mount);
+  }
+  const parents = { cup: cup.parent!, pot: pot.parent! };
+  let contextTime = 0,
+    readingNow = false,
+    finished = false;
   function transfer(id: "cup" | "pot", take: boolean) {
-    const o = p[id],
-      holder = take ? mount : root;
+    const o = p[id];
+    if (take) {
+      parents[id] = o.parent!;
+      home[id].copy(o.position);
+      rest[id].copy(o.quaternion);
+    }
+    const holder = take ? mount : parents[id];
     o.updateWorldMatrix(true, false);
     const prior = o.matrixWorld.clone();
     holder.attach(o);
@@ -125,13 +156,13 @@ export function motion(h: Hold, p: Props) {
           amount,
         );
       }
-      arm.fingerPose(
+      arm!.fingerPose(
         i,
         finger,
         T.MathUtils.lerp((i - 1.5) * (2 + 3 * ready), pose[18 + i], amount),
       );
     }
-    arm.thumbPose(
+    arm!.thumbPose(
       neutral,
       (prior ? before : now)[kind],
       smooth((t - thumb) / (1 - thumb)),
@@ -152,6 +183,22 @@ export function motion(h: Hold, p: Props) {
     coasting = [0, 0, 0, 24, 17, 61],
     rotRest = new Q();
   function hand(kind: Grasp, t: number, free = 0) {
+    if (driver) {
+      wrist.copy(
+        driver.reach(
+          kind,
+          point,
+          turn,
+          t,
+          free,
+          body,
+          contextTime,
+          readingNow,
+          finished,
+        ),
+      );
+      return;
+    }
     const a = poses[kind];
     wrist.fromArray(a).multiplyScalar(0.001).applyQuaternion(turn).add(point);
     orientation(a, turn, rot);
@@ -174,14 +221,14 @@ export function motion(h: Hold, p: Props) {
       rot.slerp(restRot, free);
     }
     fingers(kind, t * (1 - free));
-    anchor(arm, body.shoulder, true);
-    target.subVectors(wrist, arm.root.position).multiplyScalar(1000);
+    anchor(arm!, body.shoulder, true);
+    target.subVectors(wrist, arm!.root.position).multiplyScalar(1000);
     target.x *= -1;
     guide.copy(body.pole);
     guide.x *= -1;
-    arm.place(target, rot, true, guide, true);
-    h.clothFit?.update(prior ? "r1" : "corrected");
-    arm.root.updateWorldMatrix(true, true);
+    arm!.place(target, rot, true, guide, true);
+    h!.clothFit?.update(prior ? "r1" : "corrected");
+    arm!.root.updateWorldMatrix(true, true);
   }
   function begin(
     id: Task,
@@ -192,8 +239,20 @@ export function motion(h: Hold, p: Props) {
   ) {
     prior = r1;
     poses = prior ? r1Poses : current;
-    arm.resetPlane();
-    return body.begin(id, origin, view, seated, radio.body, r1);
+    arm?.resetPlane();
+    const ok = body.begin(id, origin, view, seated, radio.body, r1);
+    if (driver && ok && id === "cup") body.hold.copy(driver.hold());
+    // 站位可绕到桌侧。用实际骨长试算握持端点，拒绝够不到的物件，避免在空中挂接。
+    if (driver && ok && !seated && !isDial(id)) {
+      const saved = origin.clone(),
+        rotation = view.clone();
+      pose(id, 1, 0, paper.spread);
+      const miss = driver.wrist.getWorldPosition(contact).distanceTo(wrist);
+      origin.copy(saved);
+      view.copy(rotation);
+      if (miss > 0.002) return false;
+    }
+    return ok;
   }
   const edgeRot = new Q(),
     pinch = new V(),
@@ -225,6 +284,9 @@ export function motion(h: Hold, p: Props) {
     done = false,
     reading = false,
   ) {
+    contextTime = t;
+    readingNow = reading;
+    finished = done;
     body.update(t, sip, reading, done);
     const letGo = releaseAt(id);
     const reach = Math.min(t, 1),
@@ -331,10 +393,12 @@ export function motion(h: Hold, p: Props) {
     return tilt;
   }
   const metrics = () => ({
-    ...arm.report,
+    ...arm?.report,
     closure,
     goal: wrist.toArray(),
-    error: arm.wrist.getWorldPosition(contact).distanceTo(wrist),
+    error: (driver?.wrist ?? arm!.wrist)
+      .getWorldPosition(contact)
+      .distanceTo(wrist),
     pole: body.pole.toArray(),
   });
   return {
@@ -347,7 +411,7 @@ export function motion(h: Hold, p: Props) {
     mount,
     point,
     wrist,
-    arm,
+    arm: arm as H extends Hold ? Hold["hand"] : undefined,
     body,
     turn,
     metrics,

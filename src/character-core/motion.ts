@@ -15,7 +15,19 @@ import {
 } from "./rig";
 import { fingers, type Grip } from "./digits";
 export type Side = "L" | "R";
-export type Contact = { at: V; q?: Q; id?: number; pole?: V; grip?: Grip };
+export type Contact = {
+  at: V;
+  q?: Q;
+  id?: number;
+  pole?: V;
+  grip?: Grip;
+  weight?: number;
+  arc?: V;
+  curl?: number;
+  rollCenter?: number;
+  via?: Q;
+  throughFront?: boolean;
+};
 export type Contacts = Partial<Record<Side, Contact>>;
 export const clips = {
   idle: 0,
@@ -36,7 +48,21 @@ export const clips = {
   bind: 22,
 } as const;
 export type Clip = keyof typeof clips;
+// 外部运动层只传入局部支撑点、躯干姿势与摆臂量。距离用米，角度用度。
+export type Support = {
+  sit: number;
+  height: number;
+  lean: number;
+  twist: number;
+  bank: number;
+  offset: V;
+  pelvis: number;
+  stride: number;
+  advance: number;
+  feet: Record<Side, { point: V; pitch: number; yaw: number; toe: number }>;
+};
 export type Settings = {
+  support?: Support;
   pose: (typeof clips)[Clip];
   seatHeight: number;
   gaze?: V;
@@ -68,13 +94,16 @@ export function solve(r: Rig, o: Settings, grips: Contacts = {}) {
   const liftRatio = angle / 90;
   const relaxed = step(angle, 0, 88);
   const check = o.wrist ?? (p === 16 ? step(k, 0.13, 0.92) : 0);
-  const sit = p === 12 ? step(1 - k, 0.055, 0.7) : +[5, 9, 11].includes(p);
+  const body = o.support;
+  const sit =
+    body?.sit ?? (p === 12 ? step(1 - k, 0.055, 0.7) : +[5, 9, 11].includes(p));
   const bend = p === 12 ? Math.sin(sit * Math.PI) : 0;
   const breath =
     0.7 * Math.sin((t * Math.PI) / 3) +
     0.21 * Math.sin((t * Math.PI * 2) / 3 - 0.63) +
     0.09 * Math.sin(t * Math.PI + 0.72);
-  const lean = sit * (p === 5 ? 17 : p === 11 ? 8 : 11) + bend * 27;
+  const lean =
+    body?.lean ?? sit * (p === 5 ? 17 : p === 11 ? 8 : 11) + bend * 27;
   const lift = o.shoes ? 0.022 : 0;
   const hip = rest.Hips.clone();
   const baseZ = p === 12 ? 0.36 : 0;
@@ -82,19 +111,29 @@ export function solve(r: Rig, o: Settings, grips: Contacts = {}) {
   hip.z = baseZ * (1 - sit) + 0.02 * sit + 0.055 * bend;
   const fit = o.seatFit;
   const offset = fit ? fit.base + fit.lean * (lean - 8) : 0;
-  hip.y = stand + (o.seatHeight + 0.089 + offset - stand) * sit;
+  hip.y =
+    stand + ((body?.height ?? o.seatHeight) + 0.089 + offset - stand) * sit;
   hip.x += 0.004 * (1 - sit);
+  if (body) hip.add(body.offset);
   move("Hips", hip);
-  turn("Hips", axis(X, lean * 0.25));
-  turn("Spine", axis(X, lean * 0.64 + 0.28 * breath));
-  turn("Chest", axis(X, lean - 0.5 * breath));
+  const trunk = (angle: number, k: number) => {
+    const q = axis(X, angle);
+    if (body)
+      q.premultiply(axis(front, body.bank * k)).premultiply(
+        axis(up, body.pelvis * (1 - k) + body.twist * k),
+      );
+    return q;
+  };
+  turn("Hips", trunk(lean * 0.25, 0));
+  turn("Spine", trunk(lean * 0.64 + 0.28 * breath, 0.46));
+  turn("Chest", trunk(lean - 0.5 * breath, 1));
   turn(
     "Thorax",
-    axis(X, lean - 0.5 * breath).multiply(axis(front, 0.8 * (1 - sit))),
+    trunk(lean - 0.5 * breath, 1).multiply(axis(front, 0.8 * (1 - sit))),
   );
   turn(
     "Neck",
-    axis(X, lean * 0.6 + check * 12).multiply(axis(up, o.turn * 0.24)),
+    trunk(lean * 0.6 + check * 12, 0.83).multiply(axis(up, o.turn * 0.24)),
   );
   let pitch = lean * 0.45 + (o.pitch ?? 28 * check + (p === 18 ? 12 : 0));
   let yaw = o.turn + (o.yaw ?? 9 * check);
@@ -130,6 +169,8 @@ export function solve(r: Rig, o: Settings, grips: Contacts = {}) {
       (p === 12 ? 0.36 : 0.355 * sit) +
         s * (o.shoes || p === 12 ? 0.014 : 0.006 + 0.008 * sit),
     );
+    const contact = body?.feet[side as Side];
+    if (contact) ankle.copy(contact.point);
     const knee = hinge(
       A,
       ankle,
@@ -142,7 +183,11 @@ export function solve(r: Rig, o: Settings, grips: Contacts = {}) {
     turn(thigh, qa);
     turn(shin, qb);
     turn(n("Knee"), correct ? qa.clone().slerp(qb, 0.5) : qb);
-    turn(foot, axis(up, s * (p === 12 ? 11 : 6 + 7 * sit)));
+    if (contact) {
+      const base = axis(up, contact.yaw);
+      turn(foot, base.clone().multiply(axis(X, contact.pitch)));
+      turn(n("Toe"), base.multiply(axis(X, contact.toe)));
+    } else turn(foot, axis(up, s * (p === 12 ? 11 : 6 + 7 * sit)));
     const cl = n("Clav"),
       arm = n("Upper"),
       fore = n("Fore"),
@@ -161,6 +206,10 @@ export function solve(r: Rig, o: Settings, grips: Contacts = {}) {
     ).multiply(
       axis(up, -s * (reach * 8.6 + sit * 4 + liftArm * 6 - 2.4 * open)),
     );
+    if (body && s < 0)
+      rotate
+        .premultiply(axis(up, body.advance * 19))
+        .premultiply(axis(front, -body.advance * 9));
     turn(cl, delta.Thorax.clone().multiply(rotate));
     const shoulder = pos(arm),
       a = link(arm, fore),
@@ -169,7 +218,8 @@ export function solve(r: Rig, o: Settings, grips: Contacts = {}) {
     const alpha =
       (p === 15 ? 128 : p === 14 || p === 4 ? 90 : 12 + s * 2) +
       (manual ? o.bend : 0);
-    const forward = reach * (60.6 - 0.42 * s) - 5;
+    const forward =
+      reach * (60.6 - 0.42 * s) - 5 + (body ? s * body.stride : 0);
     let upper = axis(X, -forward).multiply(
       axis(
         front,
@@ -187,6 +237,10 @@ export function solve(r: Rig, o: Settings, grips: Contacts = {}) {
             5 * step(angle, 92, 120)),
       ),
     );
+    if (body) {
+      upper.premultiply(axis(up, body.twist));
+      lower.premultiply(axis(up, body.twist));
+    }
     if (angle > 0) {
       // 肱骨向外旋，前臂从肘部微向前，手背顺重力下垂。
       upper.multiply(axis(down, -s * (5 * open + 13 * step(angle, 88, 120))));
@@ -218,7 +272,7 @@ export function solve(r: Rig, o: Settings, grips: Contacts = {}) {
         )
         .multiply(axis(front, s * outward));
     }
-    if (liftArm) {
+    if (liftArm && !grips.L?.q) {
       upper.slerp(
         swing(down, new V(0.18 + 0.19 * sit, -0.83 + 0.17 * sit, 0.53)),
         liftArm,
@@ -263,7 +317,7 @@ export function solve(r: Rig, o: Settings, grips: Contacts = {}) {
       frame(new V(x, y, z), back.multiplyScalar(s)).multiply(
         palm.clone().invert(),
       );
-    if (sit > 0 && !liftArm) {
+    if (sit > 0 && (!liftArm || body)) {
       const loose = p === 5 && s === 1;
       const at = knee
         .clone()
@@ -288,7 +342,7 @@ export function solve(r: Rig, o: Settings, grips: Contacts = {}) {
           new V(s * (loose ? 0.045 : s > 0 ? 0.108 : 0.084), 1, 0.1),
         ),
         5,
-        sit,
+        sit * (body && !grips.L?.q ? 1 - step(liftArm, 0, 0.74) : 1),
       );
     }
     if (p === 12) {
@@ -301,8 +355,13 @@ export function solve(r: Rig, o: Settings, grips: Contacts = {}) {
       target(0.174, 1.275, 0.254, facing(1, 0.14, 0.22, new V(0.2, 0.2, 1)), 0);
     const item = grips[side as "L" | "R"];
     if (item) {
-      target(item.at.x, item.at.y, item.at.z, item.q, item.id ?? 0);
-      if (item.pole) pole.copy(item.pole);
+      const w = item.weight ?? 1;
+      goal.lerp(item.at, w);
+      if (item.arc) goal.addScaledVector(item.arc, Math.sin(Math.PI * w));
+      if (item.q) orient = orient ? orient.slerp(item.q, w) : item.q;
+      if (w > 0.001) shape = item.id ?? 0;
+      blend += w * (1 - blend);
+      if (item.pole) pole.lerp(item.pole, w);
     }
     if (!o.ik && blend > 0) {
       blend = 0;
@@ -323,7 +382,13 @@ export function solve(r: Rig, o: Settings, grips: Contacts = {}) {
       );
       elbow.copy(e);
       upper = swing(down, elbow.clone().sub(shoulder));
-      lower = swing(down, goal.clone().sub(elbow));
+      const forearm = goal.clone().sub(elbow);
+      lower = swing(down, forearm);
+      // 前臂接近竖直向上时改经前方建立旋转基，避开上下反向的奇点。
+      if (item?.throughFront) {
+        const via = swing(front, forearm).multiply(axis(X, -90));
+        lower.slerp(via, step(item.weight ?? 1, 0, 0.27));
+      }
       cost += performance.now() - start;
     }
     // 肩胛贴胸廓滑行。前伸时外移，外展时下角向外上旋，收回沿原路径复位。
@@ -361,19 +426,32 @@ export function solve(r: Rig, o: Settings, grips: Contacts = {}) {
         qHand.slerp(desired, step(liftArm, 0.8, 1));
       } else qHand.slerp(lower.clone().multiply(local), reach);
     }
-    if (orient) qHand.slerp(orient, p === 12 ? step(blend, 0.34, 1) : blend);
+    if (item?.via && item.q && o.ik) {
+      // 对于大角度旋前动作先到达中间掌向，避免动态起始姿态越过最短弧分界。
+      const w = item.weight ?? 1;
+      qHand.slerp(item.via, step(w, 0, 0.58)).slerp(item.q, step(w, 0.34, 1));
+    } else if (orient)
+      qHand.slerp(orient, p === 12 ? step(blend, 0.34, 1) : blend);
+    if (body && liftArm && sit && !item) shape = 9;
     const rel = lower.clone().invert().multiply(qHand);
     const roll = 2 * Math.atan2(rel.y, rel.w);
-    const spin = Math.atan2(Math.sin(roll), Math.cos(roll));
+    // 按握持任务选择连续的旋前区间，避免翻过半圈时中间扭转骨反向跳变。
+    const center = ((item?.rollCenter ?? 0) * Math.PI) / 180;
+    const spin =
+      center + Math.atan2(Math.sin(roll - center), Math.cos(roll - center));
     const align = r.study
       ? frame(down, X.clone().multiplyScalar(s)).multiply(
           frame(new V(s, 0, 0), up).invert(),
         )
       : swing(b, down);
+    // 深屈肘时，前臂的基准旋转也随肘部变化。限制相邻扭转段的夹角，末段和腕骨仍取完整握姿。
+    const proximal = body ? spin - Math.max(-2.25, Math.min(2.25, spin)) : 0;
     const rot = (k: number) =>
       lower
         .clone()
-        .multiply(new Q().setFromAxisAngle(up, spin * k))
+        .multiply(
+          new Q().setFromAxisAngle(up, proximal + (spin - proximal) * k),
+        )
         .multiply(align);
     turn(fore, rot(0));
     turn(n("Elbow"), correct ? qaArm.clone().slerp(rot(0), 0.5) : rot(0));
@@ -386,11 +464,14 @@ export function solve(r: Rig, o: Settings, grips: Contacts = {}) {
       side,
       h,
       shape,
-      p === 12
-        ? step(sit, 0.28, 0.91)
-        : angle > 0
-          ? relaxed
-          : liftArm || reach || 1,
+      item?.curl ??
+        (body && !item && sit && !liftArm
+          ? sit
+          : p === 12
+            ? step(sit, 0.28, 0.91)
+            : angle > 0
+              ? relaxed
+              : liftArm || reach || 1),
       o.ik && o.hand?.[side] === undefined ? item?.grip : undefined,
     );
     limbs[side] = {

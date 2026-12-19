@@ -153,14 +153,16 @@ export function watch() {
   ]);
   for (const r of [12.6, 14.5, 15.2])
     mesh(body, new T.TorusGeometry(r, 0.16, 6, 72), rim, 0, 0, 20.83);
-  const face = mesh(
-    body,
-    new T.CircleGeometry(16.93, 96),
-    new T.MeshStandardMaterial({ map: enamel(), roughness: 0.71 }),
-    0,
-    0,
-    26,
-  );
+  // 夜间只让珐琅底保持微弱余辉，刻度和数字沿用原纹理。
+  const dial = enamel();
+  const ivory = new T.MeshStandardMaterial({
+    map: dial,
+    emissiveMap: dial,
+    emissive: 0xd5ebde,
+    emissiveIntensity: 0,
+    roughness: 0.71,
+  });
+  const face = mesh(body, new T.CircleGeometry(16.93, 96), ivory, 0, 0, 26);
   face.name = "ivory";
   for (let i = 0; i < 12; i++) {
     const a = (i * tau) / 12;
@@ -374,6 +376,7 @@ export function watch() {
     clock,
     hands,
     night(n: boolean) {
+      ivory.emissiveIntensity = n ? 0.21 : 0;
       luminous.emissiveIntensity = n ? 0.46 : 0.02;
     },
   };

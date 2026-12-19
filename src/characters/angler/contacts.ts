@@ -21,7 +21,7 @@ export const stroke = (p: number, t: number) =>
 function right(a: V, z: V) {
   return frame(a, z.negate()).multiply(palm.clone().invert());
 }
-function objectPose(kind: "cup" | "next" | "pot", center: V, q: Q) {
+export function objectPose(kind: keyof typeof poses, center: V, q: Q) {
   const a = poses[kind];
   const rot = q
     .clone()

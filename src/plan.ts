@@ -10,6 +10,10 @@ export const footprints = {
   rods: [0.03, 1.88, 0.24, 2.75],
   boots: [0.04, 2.9, 0.36, 3.23],
 } as const;
+export const chairSeat = { x: 1.9, z: 1.243, height: 0.45 };
+// 初始视角沿用窗景构图，给完整颈根留两厘米额外净空。
+export const deskEyeZ = 1.398,
+  tallEyeOffset = 0.013;
 export const deskY = 0.76,
   sillY = 0.87,
   center = 1.9;

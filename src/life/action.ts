@@ -37,7 +37,7 @@ type Phase =
   | "Dial"
   | "Read";
 export function living(
-  h: Hold,
+  h: Hold | undefined,
   p: Props,
   player: ReturnType<typeof controller>,
   cam: T.PerspectiveCamera,
@@ -46,11 +46,12 @@ export function living(
   refresh: () => void,
   signal: AbortSignal,
   env: import("../environment").Environment,
+  driver?: import("./motion").ReachDriver,
 ) {
   const { walk } = player,
     { radio, paper, drink } = p,
     { state } = drink,
-    m = motion(h, p);
+    m = motion(h, p, driver);
   const sound = audio(cam, p, tell, signal, env, walk.use);
   const bar = canvas.parentElement!.querySelector<HTMLElement>(".tea-actions")!;
   const [first, back] = bar.querySelectorAll("button");
@@ -65,6 +66,7 @@ export function living(
     held = false,
     contact = false,
     cancelled = false,
+    resting = false,
     paused = false,
     after: (() => void) | undefined;
   let transfers = 0,
@@ -128,11 +130,13 @@ export function living(
     player.unlock();
     origin.copy(cam.position);
     view.copy(cam.quaternion);
-    p.root.add(h.held);
-    h.held.visible = true;
-    h.device.root.visible = false;
+    if (h) {
+      p.root.add(h.held);
+      h.held.visible = true;
+      h.device.root.visible = false;
+    }
     t = u = sipping = flow = 0;
-    cancelled = paused = false;
+    cancelled = paused = resting = false;
     set("Reach");
     emit("start");
     sound.play("cloth", origin);
@@ -147,10 +151,24 @@ export function living(
         ? 0
         : (id === "volume" ? -0.66 * volumeDelta : -0.96 * channelDelta) *
           (smooth(u) - 0.5);
-    const tilt = h.held.visible
-      ? m.pose(id, t, sipping, from, dial, done, reading)
-      : 0;
-    if (!h.held.visible) m.body.update(t, 0, reading, done);
+    const tilt =
+      !resting && (!h || h.held.visible)
+        ? m.pose(id, t, sipping, from, dial, done, reading)
+        : 0;
+    if (resting) {
+      m.body.update(t, 0, reading, done);
+      driver?.reach(
+        id === "prev" ? "prev" : "next",
+        m.point,
+        m.turn,
+        t,
+        1,
+        m.body,
+        t,
+        true,
+        false,
+      );
+    }
     cam.position.copy(m.body.eye);
     cam.quaternion.copy(m.body.rotation);
     return tilt;
@@ -190,11 +208,13 @@ export function living(
     drink.flow(m.out, 0, age);
     drink.liquid.rotation.y = 0;
     drink.update(0);
-    h.hand.root.position.setScalar(0);
-    h.resetGrip();
-    h.device.root.visible = true;
-    h.held.visible = false;
-    h.held.removeFromParent();
+    if (h) {
+      h.hand.root.position.setScalar(0);
+      h.resetGrip();
+      h.device.root.visible = true;
+      h.held.visible = false;
+      h.held.removeFromParent();
+    }
     cam.position.copy(origin);
     cam.quaternion.copy(view);
     player.suspend(false);
@@ -379,7 +399,8 @@ export function living(
         t = Math.max(0, t - dt / returnTime(id));
         if (!t) {
           if ((id === "next" || id === "prev") && paper.spread !== from) {
-            h.held.visible = false;
+            resting = true;
+            if (h) h.held.visible = false;
             set("Read");
             if (cancelled || after) elapsed = 10;
             t = 1;

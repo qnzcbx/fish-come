@@ -25,7 +25,7 @@ import * as site from "./walk/site";
 import { wires } from "./walk/debug";
 import { controller } from "./player";
 import { reset } from "./model";
-import { footprints } from "./plan";
+import { footprints, deskEyeZ, tallEyeOffset } from "./plan";
 
 export function start(
   canvas: HTMLCanvasElement,
@@ -126,6 +126,14 @@ export function start(
     ticks = 0,
     shadows = 0;
   const walk = control.walk;
+  const selection =
+    lab ||
+    location.pathname.endsWith("/character-load.html") ||
+    opt.get("character") === "r3"
+      ? "r3"
+      : opt.get("character") === "tall"
+        ? "tall"
+        : "balanced";
   const watch = watchAction(
     cam,
     control,
@@ -135,6 +143,9 @@ export function start(
     notice,
     () => ready && !block,
     env,
+    scene,
+    r,
+    selection,
   );
   // 监听点跟随相机，声音仅由用户手势解锁。
   cam.add(Object.assign(new T.Object3D(), { name: "listener-anchor" }));
@@ -218,7 +229,15 @@ export function start(
       else if (code === "KeyO" || (code === "KeyL" && watch.life?.active()))
         return;
     }
-    if (code === "KeyR" && (dev || walk.seat === "DeskSeat")) control.preset(0);
+    if (code === "KeyR" && (dev || walk.seat === "DeskSeat")) {
+      control.preset(0);
+      // 复位按键与下一次渲染之间也保持同一眼点，避免一次输入出现两个视角。
+      if (watch.avatar) watch.avatar.update(0);
+      else if (!watch.legacy() && selection !== "r3") {
+        cam.position.z = deskEyeZ;
+        if (selection === "tall") cam.position.y += tallEyeOffset;
+      }
+    }
     if (code === "KeyG" && exterior) exterior.fall.toggle();
     if (code === "KeyC" && dev && !block) {
       if (!overlay) overlay = wires(scene, walk);
@@ -390,7 +409,7 @@ export function start(
     watch.tick(actionDt, night);
     rod?.tick(actionDt);
     playerEye.copy(cam.position);
-    watch.dress(scene, rod?.bodyYaw, playerEye);
+    watch.dress(scene, rod?.bodyYaw, playerEye, actionDt);
     lens.after?.();
     overlay?.update();
     if (r.shadowMap.needsUpdate) shadows++;

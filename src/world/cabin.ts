@@ -1,3 +1,4 @@
+import { chairSeat } from "../plan";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { box, group, rod, oval, batch, pi, random, type P } from "../model";
@@ -274,7 +275,17 @@ export function desk(root: P, k: Kit) {
       0.026,
       0.006,
     );
-  box(chair, k.fabric(0xe3c084), 0, 0.425, -0.027, 0.43, 0.05, 0.361, 0.02);
+  box(
+    chair,
+    k.fabric(0xe3c084),
+    0,
+    chairSeat.height - 0.025,
+    -0.027,
+    0.43,
+    0.05,
+    0.361,
+    0.02,
+  );
   contact(p, 0, 0, 0.78, 0.9, 0.88, 0.55);
   contact(p, 0, 0, 0, 2.55, 1.44, 0.55);
   chair.removeFromParent();

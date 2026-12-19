@@ -29,6 +29,8 @@ export function walker(
         reset: () => void;
       }
     | undefined;
+  let sitting = 1,
+    route = 0;
   let seated = true,
     transition = 0,
     elapsed = 0,
@@ -46,6 +48,8 @@ export function walker(
     use.seat.state = "empty";
     transition = 0;
     seated = true;
+    sitting = 1;
+    route = 0;
     ground = eye = warning = 0;
     p.x = start[0];
     p.z = start[2];
@@ -93,6 +97,10 @@ export function walker(
     elapsed = 0;
     velocity.set(0, 0);
     from.copy(cam.position);
+    if (!seated) {
+      from.x = p.x;
+      from.z = p.z;
+    }
     rotation.copy(cam.quaternion);
     to.setFromEuler(new T.Euler(seated ? -0.13 : initial, 0, 0, "YXZ"));
     if (t === use.seat)
@@ -111,6 +119,8 @@ export function walker(
         k = seated ? 1 - u : u;
       const s = smooth(k * 1.32),
         bend = smooth((k - 0.37) / 0.63);
+      sitting = smooth((k - 0.55) / 0.45);
+      route = k;
       const x = seated ? bench.exit[0] : from.x,
         z = seated ? bench.exit[1] : from.z;
       const lean = 0.115 * Math.sin(Math.PI * bend);
@@ -143,6 +153,8 @@ export function walker(
       approach = (length - 1.25) / length;
     const k = seated ? t : Math.min(1, (1 - t) / (1 - approach));
     // 先抬高视线，再侧移越过椅背。返回时先沿椅后净空靠拢，再反向落座。
+    route = k;
+    sitting = 1 - smooth(k * 2.45);
     const q = smooth(k * 1.39 - 0.25);
     cam.position.set(
       start[0] + (seatExit[0] - start[0]) * q,
@@ -225,6 +237,15 @@ export function walker(
   });
   return {
     use,
+    get support() {
+      return {
+        sitting,
+        route,
+        eye,
+        bank: transition ? seatTarget === use.seat : seat === "FishingBench",
+        from,
+      };
+    },
     get seat() {
       return seat;
     },
@@ -249,6 +270,8 @@ export function walker(
       hover = undefined;
       seat = sit ? "FishingBench" : "Standing";
       seated = sit;
+      sitting = +sit;
+      route = sit ? 1 : 0;
       use.chair.state = "empty";
       use.seat.state = sit ? "seated" : "empty";
       p.x = x;

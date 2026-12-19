@@ -36,6 +36,7 @@ export function picking(
   for (const root of scene.children) {
     if (
       root === camera ||
+      root.name === "playerBody" ||
       root.name === "reed-36" ||
       root.name === "nylon" ||
       root.name === "heldPhone" ||

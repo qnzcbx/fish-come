@@ -7,3 +7,4 @@ dist/
 *.tsbuildinfo
 scripts/figure/__pycache__/
 scripts/r6/__pycache__/
+__pycache__/

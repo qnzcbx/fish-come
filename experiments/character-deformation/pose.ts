@@ -1,4 +1,12 @@
-import { balance, restPalm, seatProgress } from "./support";
+import { painted } from "./body-paint";
+import { fishing } from "./angling";
+import {
+  balance,
+  restPalm,
+  seatProgress,
+  standingHeight,
+  standingShare,
+} from "./support";
 import { coordinate } from "./motion";
 import { fingers } from "../../src/character-core/digits";
 import { type Character, type Side } from "../../src/character-core";
@@ -18,6 +26,12 @@ import { actions } from "../../src/lab/figure/session";
 
 export const modes = {
   ...actions,
+  ...fishing,
+  across: "交叉伸手",
+  write: "取笔与三指握笔",
+  seatSwipe: "坐姿持机与滑动",
+  readLap: "近读与单手搭腿",
+  readingTea: "读书、倒茶、喝茶与翻页",
   pot: "提壶与倒茶",
   cup: "举杯与饮茶",
   twist: "定角翻掌与松拳",
@@ -68,6 +82,9 @@ export const defaults = {
   twist: true,
   motion: false,
   ground: true,
+  targets: false,
+  influences: "12",
+  handLayer: "refine",
   t: 1.2,
   L: { ...neutral },
   R: { ...neutral },
@@ -152,7 +169,15 @@ function testAngles(o: State, s: Side) {
       roll: base.roll * f,
     };
   if (o.mode === "joint") return base;
-  if (o.side !== s) return { ...neutral, elbow: 11 };
+  if (o.side !== s)
+    return {
+      ...neutral,
+      elbow: 11,
+      open:
+        o.mode === "arc" && (o.style === "cloth" || painted(o.style))
+          ? 20
+          : neutral.open,
+    };
   switch (o.mode) {
     case "twist":
       return { ...base, roll: -81 + 162 * f, wrist: base.wrist + 5 * wave };
@@ -206,6 +231,12 @@ function manual(a: Character, s: Side, o: State) {
     .clone()
     .multiply(swing(r.link("Upper" + s, "Fore" + s), down));
   const fore = basis.multiply(axis(X, -elbow));
+  if (
+    o.mode === "arc" &&
+    (o.style === "cloth" || painted(o.style)) &&
+    s !== o.side
+  )
+    fore.premultiply(axis(front, -d * 16));
   const twist = (k: number) => fore.clone().multiply(axis(down, d * roll * k));
   const palm = twist(1).multiply(axis(front, -d * wrist));
   const rolls = [1, 2, 3].map((j) => twist(j / 3));
@@ -259,6 +290,12 @@ function manual(a: Character, s: Side, o: State) {
     shin = axis(X, knee / 2).multiply(
       swing(r.link("Shin" + s, "Foot" + s), down),
     );
+  // 着衣抬臂时，两脚平分体重。左右髋同时外展，测试侧的肩肘量角保持原值。
+  if (o.mode === "arc" && (o.style === "cloth" || painted(o.style))) {
+    const wide = axis(front, d * 8);
+    hip.premultiply(wide);
+    shin.premultiply(wide);
+  }
   r.turn("Thigh" + s, hip);
   r.turn("Shin" + s, shin);
   r.turn("Knee" + s, hip.clone().slerp(shin, 0.5));
@@ -370,18 +407,47 @@ export function pose(
       "Hips",
       r.pos("Hips").addScaledVector(up, -0.022 * (1 - progress.amount)),
     );
+  const stand =
+    !fk && anatomical ? standingShare(o, seated, progress.amount) : 0;
+  if (stand) {
+    const hips = r.pos("Hips");
+    const center = (r.pos("ThighL").x + r.pos("ThighR").x) * 0.5;
+    hips.x += ((feet.L.x + feet.R.x) * 0.5 - center) * stand;
+    r.move("Hips", hips);
+    const lift = Math.min(
+      ...(["L", "R"] as const).map((s) => {
+        const hip = r.pos("Thigh" + s),
+          foot = feet[s];
+        if (clay) foot.y = r.rest["Foot" + s].y + 0.00027;
+        return (
+          standingHeight(
+            hip,
+            foot,
+            r.link("Thigh" + s, "Shin" + s),
+            r.link("Shin" + s, "Foot" + s),
+          ) - hip.y
+        );
+      }),
+    );
+    r.move("Hips", r.pos("Hips").addScaledVector(up, lift * stand));
+  }
+  // 求承重高度时可能重试多次。各次共用初始屈膝方向，防止修正次数改变膝上手掌的位置。
+  const kneeDirections: Partial<Record<Side, V>> = {};
   const solveLegs = () => {
     for (const s of ["L", "R"] as const) {
       const foot = feet[s].clone();
       if (clay && o.ground) foot.y = r.rest["Foot" + s].y + 0.00027;
       r.turn("Foot" + s, turns[s]);
+      const hip = r.pos("Thigh" + s);
+      kneeDirections[s] ??= r.pos("Shin" + s).sub(hip);
       balance(
         a,
         s,
         o,
         progress,
         foot,
-        r.pos("Thigh" + s),
+        hip,
+        kneeDirections[s].clone(),
         r.link("Thigh" + s, "Shin" + s),
         r.link("Shin" + s, "Foot" + s),
         fitted,
@@ -428,7 +494,12 @@ export function pose(
         supportCache.set(a, { key, dy });
       }
     }
-  } else if ((clay && o.ground && seated) || adjust || o.mode === "extend")
+  } else if (
+    stand ||
+    (clay && o.ground && seated) ||
+    adjust ||
+    o.mode === "extend"
+  )
     solveLegs();
   for (const s of ["L", "R"] as const) {
     if (fk) manual(a, s, o);

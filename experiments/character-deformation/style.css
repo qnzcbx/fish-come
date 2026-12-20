@@ -61,6 +61,10 @@ select {
   cursor: pointer;
   padding: 6px 8px;
 }
+button:disabled {
+  cursor: default;
+  opacity: 0.44;
+}
 button:hover,
 select:hover {
   background: #d3dfd4;
@@ -173,7 +177,7 @@ footer input {
 .checks {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0 8px;
+  gap: 4px 6px;
 }
 .checks .action:last-child:nth-child(odd) {
   grid-column: 1 / -1;
@@ -189,4 +193,21 @@ footer input {
   line-height: 1.55;
   color: #56695e;
   margin: 5px 0 0;
+}
+
+h4 {
+  margin: 12px 0 6px;
+  font-size: 13px;
+}
+.audit-options {
+  border-bottom: 1px solid #e1e6de;
+  padding: 5px 0;
+  color: #435f56;
+}
+.audit-options summary {
+  cursor: pointer;
+  font-size: 12px;
+}
+.audit-options summary:hover {
+  color: #153e34;
 }

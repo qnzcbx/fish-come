@@ -1,5 +1,97 @@
 # 鱼来人物研究交接
 
+## G.1　2026-12-20
+
+先看 [G1.md](G1.md) 和 [G1 实验页](http://127.0.0.1:5184/experiments/character-deformation/g1/)。以 views/g1 内的 G1-185-Groom.humanoit、G1-185-Official.glb 和 G1-185-Fit.blend 为准。第 0 帧是绑定，第 2 帧为自然站立，第 7 帧检查坐姿。旧 G 标签仍用于 GPU 蒙皮，F185 和 F180 仍是对照。
+
+原生工程的发型由本机 Humanoit Hair Studio 制作，按编辑器标记仅作非商业研究。未安装 SAFE-Hair。官方身体 GLB 在制作发型前由用户导出。Blender 的形态键、手部精修、展示裤和观察页的发片分别管理。私人文件全部本机忽略。独立后台构建和验收，避免在使用中的 Blender 场景批量导入或清理。当前阶段停在美术验收，不自动开始下一阶段。
+
+## F.1–F.5　2026-12-20
+
+先读 [F 的验收结果、局限和许可](F.md)。起点 `7f87f92`。旧记录中「未导出」是 E 阶段的状态。F 阶段用户已在官方界面自行导出匹配的两份 A 姿绑定，后续本机使用不需要再点协议。不更改正式入口或引擎。不要把受限模型、截图、系统凭据或私人视频放进 Git。
+
+### 后续动作的检查顺序
+
+按用户反馈，改动作前先找相关解剖或运动研究和真实动作，区分放松、过渡和发力时的帧。记下时间、视角和能看清的特征。衣物先核对纤维性质、实穿图和同类实现，再从肩、袖窿、前襟和裤缝的受力方向开始适配。保存来源链接与观察，私人参考仅在本机查看。
+
+在 Blender 对照第 0 帧与动作实验室等比例侧面，检查腿长、脚底、骨盆和锁骨。关掉成衣观察彩绘体表，再开成衣和腕表。正、侧、后分别看，包含起始、中间和落稳的帧。判定接触时同时测左右臀部、座面和可见衣物。肌肉和布料效果、三角形相交、骨点误差分别记录。见 [F 的动作和衣料笔记](F.md)。
+
+### 直接查看
+
+本机已有文件时只需两个进程。在项目根目录启动，已运行时不要重复开。Blender 和编辑器 UI 均可关闭，5869 服务需要本机授权安装、数据和历史项目。
+
+```powershell
+pnpm exec vite --host 127.0.0.1 --port 5184 --strictPort
+# 另一个终端
+node experiments/character-deformation/local-h185.mjs --serve
+```
+
+- [31 E / H / F 站姿侧面](http://127.0.0.1:5184/experiments/character-deformation/?shot=neutral) · [31 自然垂臂](http://127.0.0.1:5184/experiments/character-deformation/?shot=arms) · [垂臂成衣](http://127.0.0.1:5184/experiments/character-deformation/?shot=arms&cloth) · [站立、坐下和起身](http://127.0.0.1:5184/experiments/character-deformation/?shot=settle&play) · [32 坐姿与成衣](http://127.0.0.1:5184/experiments/character-deformation/?shot=sitting) · [33 同桌回放](http://127.0.0.1:5184/experiments/character-deformation/?shot=linen&play)。图 31 的垂臂、站坐起身和图 32 支持 `&height=180`。站坐起身的三台相机共用一次求解，可追加 `&cloth` 看成衣，或直接看[六秒成衣回放](views/f/standing-sitting.mp4)。图 32 追加 `&paint` 或 `&cloth` 切换单一侧视，默认并列同帧的成衣和贴身姿态。
+- [图 30 近读与搭腿](http://127.0.0.1:5184/experiments/character-deformation/?shot=closeRead) · [侧面播放](http://127.0.0.1:5184/experiments/character-deformation/?shot=closeRead&side&play) · [阅读眼位](http://127.0.0.1:5184/experiments/character-deformation/?shot=closeRead&eye) · [贴身网格](http://127.0.0.1:5184/experiments/character-deformation/?shot=paint&grid) · [E / F 衣领](http://127.0.0.1:5184/experiments/character-deformation/?shot=collar)。图 30 可暂停在俯视、侧面、眼位和搭腿四个画面。图 29 和图 30 的 F 默认是贴身彩绘，保持同一时刻可在顶栏切换彩绘、网格和成衣。网址可加 `&cloth` 或 `&grid`。[四视图](views/f/close-reading.jpg) · [搭腿回放](views/f/close-reading.mp4) · [材质切换检查](views/f/paint.json)
+- [图 29 同桌连续动作](http://127.0.0.1:5184/experiments/character-deformation/?shot=readingTea&play) 用同一桌椅和书、杯、壶演示读书、倒茶、饮茶及翻页。[伏案俯视](http://127.0.0.1:5184/experiments/character-deformation/?shot=readingTea&over) 从两手轻搭左右下角开始。正文可见，取壶、端杯和正翻共用右手落点，反翻由左手完成。看[俯视与第一人称对照](views/f/desk-rest.jpg)。追加 `&height=180` 切换体型，`&quad` 打开四视图，`&eye` 切到第一人称。侧栏可直接跳到 8 个时刻。需要换角度时点「自由」，拖动画面后再按这些时刻对比，摄影机位置会保持不变。 [六帧](views/f/reading-six.jpg) · [全程](views/f/reading-tea.mp4) · [跨动作检查](views/f/desk.json)
+- [腕表](http://127.0.0.1:5184/experiments/character-deformation/?shot=fitWatch) 可切换「表盘」「表带侧面」「表扣」。[腕表特写](views/f/watch-fit.jpg) · [成衣](views/f/cloth-fit.jpg) · [网格检查](views/f/fit.json)。动态适配在浏览器运行，旧 Blender 母版只留原端杯预览。
+- [坐稳取壶](http://127.0.0.1:5184/experiments/character-deformation/?shot=readPour&play) 支持追加 `&height=180`。0 秒读书，1 秒握壶，2 秒提起，3 秒倒水，5 秒放回。点击单机位退出四视图。 [离线视频](views/f/reading.mp4)
+- [三人同框](http://127.0.0.1:5184/experiments/character-deformation/?compare=EHF&shot=tea&match=surface&play) · [全权重/四权重/回导](http://127.0.0.1:5184/experiments/character-deformation/?compare=WPF&shot=tea&match=joint) · [180 成衣](http://127.0.0.1:5184/experiments/character-deformation/?compare=EF&height=180&match=surface&shot=extend&cloth) · [手指重定向验收](http://127.0.0.1:5184/experiments/character-deformation/?hands&shot=pageHand&cloth)。
+- 手部预设包括 `rodHand`、`cupHand`、`pageHand`、`penHand`、`swipeHand`。选择「第一人称」看自然视野，「眼位看手」以眼睛为原点追手。「自由」可旋转缩放。H 来源限 185。加入 F 的接触对照共享场景布置。
+- [F185.blend](views/f/F185.blend) · [F180.blend](views/f/F180.blend) 可直接在 Blender 打开。0 帧看绑定，37 帧看端杯骨骼预览。Outliner 中恢复「04 · 服装」内对象的眼睛可见性。「05 · IK 目标」与对应骨约束默认关闭。「06 · 导入附件」里的原短裤另存。手工修改母版前另存，重建命令会覆盖同名母版。
+
+### 缺失文件时重建
+
+1. 在本机恢复 `%LOCALAPPDATA%/Humanoit/research/H185-fit.humanoit`、Companion 数据和匹配源码。用官方界面由使用者处理协议。保持同一项目参数，动画绑定、A 姿、全权重和 Portable 分别放到实验目录 `views/f/H185-animation.glb` 和 `views/f/H185-portable.glb`，核对 [原始大小与 SHA-256](F.md)。不要用静态快照、第一份不匹配的导出或从浏览器临时目录猜测的其他 UUID。
+2. 使用 Blender 5.2.6、Node、pnpm、本机 Python 3.10 的 NumPy / SciPy、Playwright Chromium 和 FFmpeg。依赖未装时在项目根目录执行 `pnpm install`。已有 `models/D*.glb`、`models/E*.blend`、`models/E*.glb` 及游戏基础资产是输入。
+3. 以下从项目根进入实验目录，首次只构建 185。离线已有 `handcraft/motions.bin`、LICENSE、NOTICE 时跳过下载。需要研究手部原件才加 `--preview`，脚本只取固定版本已列哈希的文件。
+
+```powershell
+Set-Location experiments/character-deformation
+$blender = 'C:\Program Files\Blender Foundation\Blender 5.2\blender.exe'
+python -B pack_hands.py
+python -B audit_f.py views/f/H185-animation.glb views/f/H185-portable.glb
+& $blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P build_f.py -- 185
+python -B verify_f.py compare
+# 对照合格再制作第二体型
+& $blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P build_f.py -- 180
+python -B audit_f.py views/f/F185.glb views/f/F180.glb models/E185.glb
+# 可选，写出当前接触解对应的 25 个母版姿态。加 clip 重建时会覆盖相应文件。
+python -B verify_f.py bake
+& $blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P build_f.py -- 185 clip
+& $blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P build_f.py -- 180 clip
+# 可选，核验两份 Handcraft 源动作
+python -B pack_hands.py --preview
+& $blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P handcraft_view.py
+```
+
+4. 双服务运行时依次验收。输出在 `views/f/`。脚本覆盖同名测量和截图，保留对比时先另存所需 JSON。双显卡按 `gpu` 字段判断实际使用的设备，不能只凭启动参数。计时不与截图、编码或构建同时跑。
+
+```powershell
+python -B verify_f.py links
+python -B verify_f.py posture
+python -B verify_f.py transition
+python -B verify_f.py desk
+python -B verify_f.py fit
+python -B verify_f.py outfit
+python -B verify_f.py closeup
+python -B verify_f.py deskfilm
+python -B verify_f.py compare
+python -B verify_f.py hands
+python -B verify_f.py sweep
+python -B verify_f.py capture
+python -B verify_f.py handcheck
+python -B verify_f.py movie
+foreach ($test in 'cold','performance','handperf','fitperf') {
+  python -B verify_f.py $test
+  python -B verify_f.py $test high
+}
+python -B verify_f.py repeat high
+Set-Location ../..
+pnpm exec tsc -p experiments/character-deformation
+pnpm typecheck
+pnpm build
+python -B -X utf8 scripts/check.py --url http://127.0.0.1:5184/ --out experiments/character-deformation/views/f/game-regression
+```
+
+5. 桌面时间轴见 `desk-cycle.ts`，物件路径及抓放见 `tea.ts`。贴身彩绘与三厘米网格见 `body-paint.ts`。手表切面、衣物和相交检测见 `watch-fit.ts`、`fabric.ts`、`fit_audit.py`。调整姿态映射看 `native.ts`、`hand-layer.ts`，GLB 和着色器看 `runtime.ts`、`palette.ts`，衣物看 `tailor_f.py`。表面压入和目标误差分开检查。新动作先复测 E / F 的手脚与视线，再看第一人称和成衣。下一轮优先隔离可发行的修正器，补足袖口、极限伸腿及物件接触测试。若不能独立部署，继续用 E 的自有绑定重做局部肩带与后腋修正。
+
+
 ## E.0–E.5　2026-12-20
 
 本轮起点 `797fda5cda6ab389cfe4cb26aed81f16d1dacbbb`。完整任务见 [05-research-E](../../tasks/05-research-E.md)。先看 [README](README.md)、[E 研究结论](E.md)、[资料与许可](sources.md)。D 是稳定基线，E 是隔离候选。未改正式游戏、未提交或推送。

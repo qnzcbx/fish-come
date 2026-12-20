@@ -1,9 +1,17 @@
+import type { FileSource } from "./runtime";
+import { deskLayout } from "../../src/plan";
+import { targets } from "./targets";
+import { angling, fishing } from "./angling";
+import { writing } from "./writing";
+import { atDesk, deskDuration, deskPhase, deskChairPull } from "./desk-cycle";
 import { teaTrial } from "./tea";
+import { painted } from "./body-paint";
 import { comparison } from "./native";
 import { sitClock } from "./support";
 import { sampleTime, panelClearance } from "./motion";
-import { palm } from "../../src/character-core/rig";
+import { palm, step, frame as handFrame } from "../../src/character-core/rig";
 import * as T from "three";
+import { watchFit } from "./watch-fit";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import {
   createInstance,
@@ -138,7 +146,10 @@ export function studio(host: HTMLElement) {
   const scene = new T.Scene(),
     cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 16);
   cam.layers.enable(2);
+  const handLens = new T.PerspectiveCamera(40, 1, 0.018, 12);
+  handLens.layers.enable(2);
   cam.position.set(-3, 0, 0);
+  const markers = targets(scene);
   const control = new OrbitControls(cam, r.domElement);
   control.enablePan = false;
   const key = new T.DirectionalLight(0xfff3e1, 2.08),
@@ -195,16 +206,26 @@ export function studio(host: HTMLElement) {
     active = false,
     orbiting = false,
     dead = false;
+  let watch: ReturnType<typeof watchFit> | undefined;
+  let pen: ReturnType<typeof writing> | undefined;
+  let tackle: ReturnType<typeof angling> | undefined;
   let tea: Awaited<ReturnType<typeof teaTrial>> | undefined;
-  let native: Awaited<ReturnType<typeof comparison>> | undefined;
+  type RigView = Awaited<ReturnType<typeof comparison>>;
+  const imported = new Map<string, RigView>();
+  let native: RigView | undefined;
   function clear() {
+    tackle?.dispose();
+    tackle = undefined;
     tea?.dispose();
     tea = undefined;
     native?.dispose();
     native = undefined;
+    for (const item of imported.values()) item.dispose();
+    imported.clear();
     if (run?.A.phone) run.a.bones.HandR.add(run.A.phone.socket);
     for (const [id, a] of models) if (id !== "A") a.dispose();
     models.clear();
+    watch = undefined;
     run?.dispose();
     run = undefined;
     mode = "";
@@ -218,19 +239,79 @@ export function studio(host: HTMLElement) {
     if (A.phone) a.bones.HandR.add(A.phone.socket);
     a.setVisibility(true, false);
     // 量角时固定呼吸基帧，避免把胸廓起伏误计为另一侧响应或掌根漂移。
-    run!.sample(
-      o.mode === "rod" || tests.includes(o.mode)
-        ? 0
-        : sampleTime(o, coordinated),
-    );
-    if (tea) tea.sample(o.t);
+    if (tea) tea.sample(o);
+    else if (pen) pen.sample(o.t);
+    else if (o.mode === "seatSwipe") {
+      const slide = step(o.t, 1.39, 1.71);
+      const t =
+        o.t < 1.39
+          ? o.t + (1.545 - 1.39) * step(o.t, 1.16, 1.39)
+          : o.t > 1.71
+            ? o.t - 0.155 * (1 - step(o.t, 1.71, 1.94))
+            : 1.545 + slide * 0.01;
+      run!.sample(t, 212, 500 - 178 * slide);
+    } else
+      run!.sample(
+        o.mode === "rod" || tests.includes(o.mode)
+          ? 0
+          : sampleTime(o, coordinated),
+      );
+
+    tackle?.sample(o.t);
+    if (o.mode === "across") {
+      // 胸前越过中线，肘尖保持在胸廓前外侧。加入过渡，避免手从背面穿过躯干。
+      const reach = step(o.t, 0.22, 2.62) * (1 - step(o.t, 3.12, 5.77));
+      // 以站立时的双脚为支点。转动胸廓、右肩前送，让上臂绕过肋骨。
+      const foot = (side: "L" | "R") => ({
+        point: a.rig.pos("Foot" + side),
+        pitch: 0,
+        yaw: side === "L" ? 6 : -6,
+        toe: 0,
+      });
+      a.sample(
+        {
+          clip: "idle",
+          support: {
+            sit: 0,
+            height: 0,
+            lean: 0,
+            twist: 22 * reach,
+            advance: 0.31 * reach,
+            pelvis: 0,
+            bank: 0,
+            stride: 0,
+            offset: new V(),
+            feet: { L: foot("L"), R: foot("R") },
+          },
+          yaw: 10 * reach,
+          pitch: 6 * reach,
+          hands: {
+            R: {
+              at: new V(0.143, 1.285, 0.341),
+              weight: reach,
+              pole: new V(-0.34, -1, 0.72),
+              q: handFrame(
+                new V(1, 0.19, 0.22),
+                new V(-0.2, -0.27, -1),
+              ).multiply(palm.clone().invert()),
+              arc: new V(-0.08, 0.045, 0.139),
+            },
+          },
+        },
+        o.t,
+      );
+      run!.eye.position.copy(a.eye());
+    }
     if (o.mode === "settle") a.sample({ clip: "transition" }, sitClock(o.t));
     if (o.mode === "lap" || o.mode === "extend")
       a.sample({ clip: "seated" }, o.t);
-    A.band.visible = !tests.includes(o.mode);
+    A.band.visible =
+      !tests.includes(o.mode) || o.style === "cloth" || painted(o.style);
     if (["lap", "settle", "extend"].includes(o.mode)) A.outfit();
     a.setVisibility(true, false);
-    for (const [id, b] of models) if (id !== "A") sync(a, b);
+    for (const [id, b] of models)
+      if (id !== "A" && (o.layout === "matrix" || o.scheme.includes(id)))
+        sync(a, b);
     // 原角色持有道具和指腹标记。重布线会改变顶点序号，所有对照列共享同一世界空间约束。
     const phone = A.phone,
       device = run!.device;
@@ -261,6 +342,8 @@ export function studio(host: HTMLElement) {
     view: string,
     layout: string,
   ) {
+    cam.near = 0.01;
+    cam.far = 16;
     const { A, walk } = run!,
       sit = walk.seated;
     let target = A.group.position
@@ -273,6 +356,11 @@ export function studio(host: HTMLElement) {
       span = 1.06;
       target.y = sit ? 1 : 1.401;
       target.z -= 0.095;
+    }
+    if (focus === "collar") {
+      target = a.bones.Neck.getWorldPosition(new V());
+      target.y -= 0.059;
+      span = Math.max(0.354, (0.516 * h) / w);
     }
     if (focus === "legs") {
       span = o.mode === "extend" ? 1.45 : 1.12;
@@ -316,6 +404,76 @@ export function studio(host: HTMLElement) {
       target.z -= 0.074;
       span = Math.max(1.12, (1.22 * h) / w);
     }
+    if (["palm", "dorsal", "finger", "handSide", "handEye"].includes(view)) {
+      const at = (name: string) =>
+        a.bones[name + o.side].getWorldPosition(new V());
+      const tip = at("D23"),
+        wrist = at("Hand"),
+        base = at("D31");
+      const x = base.clone().sub(wrist).normalize();
+      const y = at("D21").sub(at("D51")).projectOnPlane(x).normalize();
+      const normal = x
+        .clone()
+        .cross(y)
+        .normalize()
+        .multiplyScalar(o.side === "R" ? 1 : -1);
+      target = base.clone().lerp(tip, 0.31);
+      span = Math.max(view === "finger" ? 0.162 : 0.27, (0.3 * h) / w);
+      if (view === "handEye") {
+        handLens.position.copy(run!.eye.position);
+        const range = handLens.position.distanceTo(target);
+        handLens.aspect = w / h;
+        handLens.fov = T.MathUtils.clamp(
+          2 *
+            T.MathUtils.radToDeg(
+              Math.atan((0.48 * span) / Math.max(0.05, range)),
+            ),
+          16,
+          95,
+        );
+        handLens.zoom = o.zoom;
+        handLens.lookAt(target);
+        handLens.updateProjectionMatrix();
+        return;
+      }
+      // 手部局部观察采用剖切近远面，避免前景桌板、椅背和躯干遮住指腹。
+      cam.near = 1.886;
+      cam.far = 2.192;
+      const handDirection =
+        view === "handSide"
+          ? y.clone().addScaledVector(normal, 0.2)
+          : view === "finger"
+            ? x.clone().addScaledVector(y, 0.5).addScaledVector(normal, -0.46)
+            : normal
+                .multiplyScalar(view === "palm" ? -1 : 1)
+                .addScaledVector(y, 0.18);
+      if (view === "finger" && run!.walk.seated)
+        handDirection.y = Math.max(0.31, handDirection.y);
+      cam.position.copy(target).addScaledVector(handDirection.normalize(), 2);
+      cam.up.set(0, 1, 0);
+      if (Math.abs(handDirection.y) > 0.93) cam.up.copy(x);
+      cam.lookAt(target);
+      cam.zoom = 1;
+      cam.top = span / 2 / o.zoom;
+      cam.bottom = -cam.top;
+      cam.right = (cam.top * w) / h;
+      cam.left = -cam.right;
+      cam.updateProjectionMatrix();
+      return;
+    }
+    if (focus === "sip") {
+      target = a.bones.Head.getWorldPosition(new V()).lerp(
+        a.bones.HandR.getWorldPosition(new V()),
+        0.38,
+      );
+      target.y += 0.012;
+      span = Math.max(0.55, (0.73 * h) / w);
+    }
+    if (focus === "hips") {
+      target = a.bones.Hips.getWorldPosition(new V());
+      target.z -= 0.116;
+      span = Math.max(0.62, (0.96 * h) / w);
+    }
     const red = view === "rodFront" || view === "rodLow";
     if (red && focus === "torso")
       span =
@@ -324,7 +482,37 @@ export function studio(host: HTMLElement) {
     // 自由视角的截图用同一个背部投影中心，固定相机方向和每米像素数。
     if (view === "axilla" && focus === "torso")
       span = Math.max(1.06, (0.89 * h) / w) / 2.53316;
+    if (view === "deskTop") {
+      target.set(1.936, 0.81, 1.117);
+      span = Math.max(0.947, (1.255 * h) / w);
+    }
+    if (view === "deskSide") {
+      target.set(1.9, 0.928, 1.188);
+      span = Math.max(0.978, (1.25 * h) / w);
+    }
+    if (view === "table") {
+      target.set(1.99, 1.046, 1.05);
+      span = Math.max(0.953, (1.49 * h) / w);
+    }
+    if (layout === "28") {
+      target.set(1.938, 0.73, 1.011);
+      span =
+        view === "top"
+          ? Math.max(1.35, (1.68 * h) / w)
+          : Math.max(1.58, (1.92 * h) / w);
+      if (view === "top") target.z = 1.016;
+    }
+    if (layout === "31" && o.mode !== "settle") {
+      target.copy(A.group.position).add(new V(0, 1.29, 0));
+      span = Math.max(1.26, (0.78 * h) / w);
+    }
+    if (layout === "32") {
+      target.set(1.9, 0.857, view === "left" ? 1.216 : 1.25);
+      span = Math.max(1.1, (1.38 * h) / w);
+    }
     const dirs: Record<string, number[]> = {
+      shoulderBack: [-0.94, 0.39, 0.87],
+      armSide: [-0.74, 0.03, -1],
       axilla: [-0.171949, -0.371696, 1],
       rodFront: [0.82703, 1.11893, -1],
       rodLow: [0.084906, -0.727549, 1],
@@ -335,8 +523,12 @@ export function studio(host: HTMLElement) {
       front: [0, 0, -1],
       back: [0, 0, 1],
       top: [0, 1, 0],
+      deskTop: [0, 1, 0.012],
+      deskSide: [1, 0.122, 0.146],
       rear: [-1, 1, 1],
       angle: [-0.9, 0.32, -1],
+      table: [-0.41, 0.3, -1],
+      tea: [0.68, 0.115, -1],
     };
     const dir =
       view === "free"
@@ -373,72 +565,105 @@ export function studio(host: HTMLElement) {
     const layout = o.layout,
       grid = layout === "26",
       top = layout === "25",
-      normal = !top && !grid,
+      seatedFit = layout === "32",
+      quad = layout === "28" || seatedFit,
+      normal = !top && !grid && !quad,
+      arms = layout === "31",
+      hands = layout === "hands",
       matrix = layout === "matrix",
       pair = layout === "pair";
-    const ids = matrix
-      ? ["D", "E"]
-      : pair
-        ? [o.scheme.at(-1)!]
-        : normal
-          ? o.scheme.split("")
-          : [o.scheme.at(-1)!];
+    const ids =
+      hands || arms
+        ? ["F", "F", "F"]
+        : matrix
+          ? ["D", "E"]
+          : pair
+            ? [o.scheme.at(-1)!]
+            : normal
+              ? o.scheme.split("")
+              : [o.scheme.at(-1)!];
     const columns = pair ? 2 : normal ? ids.length : 2,
-      rows = grid || matrix ? 2 : 1;
+      rows = grid || matrix || quad ? 2 : 1;
     const w = Math.floor(W / columns),
       h = Math.floor(H / rows);
     control.enabled = o.view === "free" && normal;
     floor.visible =
-      (grid || (!top && ["left", "right", "front", "back"].includes(o.view))) &&
+      (quad ||
+        grid ||
+        (!top && ["left", "right", "front", "back"].includes(o.view))) &&
       !tests.includes(o.mode);
     r.info.reset();
     r.setScissorTest(true);
+    const current = deskPhase(o);
+    const vessel =
+      current.mode === "cup" || current.mode === "pot" ? tea : undefined;
     let clearance = sample(!matrix && o.motion);
     floor.position.set(run.A.group.position.x, -0.301, run.A.group.position.z);
     for (let j = 0; j < rows * columns; j++) {
       const id = ids[j % ids.length],
         a = models.get(id)!;
-      if ((!normal && j) || (pair && j === 1) || (matrix && j === 2))
+      if (((!normal || hands) && j) || (pair && j === 1) || (matrix && j === 2))
         clearance = sample(matrix || o.motion);
       for (const b of models.values()) b.root.visible = b === a;
       if (run.A.phone) a.bones.HandR.add(run.A.phone.socket);
-      const style = pair
-        ? j
+      const style = seatedFit
+        ? j % 2
           ? "cloth"
-          : "clay"
-        : normal
-          ? o.style
-          : (grid ? j < 2 : j === 0)
+          : "paint"
+        : pair
+          ? j
             ? "cloth"
-            : "clay";
-      const clay = style !== "cloth";
+            : "clay"
+          : normal || quad
+            ? o.style
+            : (grid ? j < 2 : j === 0)
+              ? "cloth"
+              : "clay";
+      const clay = style !== "cloth" && !painted(style);
       const first = o.view === "eye" && normal;
-      a.setVisibility(true, first);
+      a.setVisibility(true, first || o.view === "handEye");
       a.setOutfit(clay ? "clay" : "clothed");
-      pose(
-        a,
-        id === "H" ? "D" : id,
-        matrix ? { ...o, motion: j >= 2 } : o,
-        clay,
-        run.walk.seated,
-        clearance,
-      );
+      // 三个机位共用同一个姿势。重复对同一副骨架应用坐姿修正会累加骨盆和肩带的旋转。
+      const reuse = arms && j > 0;
+      if (!reuse)
+        pose(
+          a,
+          "HGFWP".includes(id) ? "D" : id,
+          matrix ? { ...current, motion: j >= 2 } : current,
+          clay,
+          run.walk.seated,
+          clearance,
+        );
       const band = run.A.band;
       band.quaternion.copy(a.rig.delta.Roll3L).multiply(palm);
       band.position
         .set(-0.042, 0, -0.0025)
         .applyQuaternion(band.quaternion)
         .add(a.rig.pos("HandL"));
-      const view = top ? "top" : grid ? (j % 2 ? "right" : "left") : o.view;
-      const camera = first ? run.eye : cam;
+      const view = arms
+        ? ["front", "armSide", "left"][j]
+        : seatedFit
+          ? j < 2
+            ? "left"
+            : "shoulderBack"
+          : quad
+            ? ["front", "left", "right", "top"][j]
+            : top
+              ? "top"
+              : grid
+                ? j % 2
+                  ? "right"
+                  : "left"
+                : o.view;
+      const camera = first ? run.eye : view === "handEye" ? handLens : cam;
       if (first) {
         run.eye.aspect = w / h;
-        run.eye.zoom = o.zoom;
+        run.eye.zoom = tea ? o.zoom * Math.min(0.86, w / h / 2) : o.zoom;
         run.eye.layers.enable(2);
         run.eye.updateProjectionMatrix();
-      } else frame(a, w, h, view, layout);
+      } else if (!view.startsWith("watch")) frame(a, w, h, view, layout);
       let sk: T.SkeletonHelper | undefined;
-      if (style === "bones" && id !== "H") {
+      if (style === "bones" && !"HGFWP".includes(id)) {
         sk = new T.SkeletonHelper(a.root);
         sk.renderOrder = 100;
         const mat = sk.material as T.LineBasicMaterial;
@@ -455,7 +680,7 @@ export function studio(host: HTMLElement) {
         if (
           (id === "D" || id === "E") &&
           m.visible &&
-          (style === "clay" || style === "cloth")
+          (style === "clay" || !clay)
         )
           skipEmpty(m);
         if (style === "uniform") m.material = uniform;
@@ -465,14 +690,23 @@ export function studio(host: HTMLElement) {
         if (style === "heat") m.material = heat;
         if (style === "bones") m.material = ghost;
       }
-      if (native) {
-        native.model.visible = id === "H";
-        if (id === "H") {
-          for (const mesh of a.meshes) mesh.visible = false;
-          run.A.group.add(native.model);
-          native.solve(
+      vessel?.place();
+      if (native) native.model.visible = false;
+      for (const item of imported.values()) item.model.visible = false;
+      const actor =
+        imported.get(id) ?? ("HG".includes(id) ? native : undefined);
+      if (actor) {
+        actor.model.visible = true;
+        for (const mesh of a.meshes) mesh.visible = false;
+        run.A.group.add(actor.model);
+        if (!reuse)
+          actor.solve(
             a,
-            o,
+            hands
+              ? { ...current, handLayer: ["original", "bank", "refine"][j] }
+              : style === current.style
+                ? current
+                : { ...current, style },
             style === "normals"
               ? normals
               : style === "solid"
@@ -482,17 +716,80 @@ export function studio(host: HTMLElement) {
                   : style === "bones"
                     ? ghost
                     : uniform,
+            id !== "H",
+            run.walk.seated,
+            vessel,
+            !clay,
+            run.a,
+            run.setup && !vessel
+              ? { ...run.setup.paper.contact, release: run.releaseTime }
+              : undefined,
+            pen,
           );
-        }
       }
+      if (actor) {
+        const { HandL, ForeL } = actor.current;
+        const axis = HandL.clone().sub(ForeL).normalize();
+        const eAxis = a.rig.pos("HandL").sub(a.rig.pos("ForeL")).normalize();
+        band.quaternion.premultiply(
+          new T.Quaternion().setFromUnitVectors(eAxis, axis),
+        );
+        band.position.copy(HandL).addScaledVector(axis, -0.042);
+      }
+      if (!reuse) {
+        if (actor && band.visible) watch!.fit(actor.wrist(band));
+        else watch?.reset();
+      }
+      if (view.startsWith("watch")) {
+        const wrist = run.piece.root;
+        const center = wrist.getWorldPosition(new V());
+        const rotation = wrist.getWorldQuaternion(new T.Quaternion());
+        const dir =
+          view === "watchFace"
+            ? new V(0.13, -0.42, 1)
+            : view === "watchBack"
+              ? new V(-0.08, 0.23, -1)
+              : atDesk(o.mode)
+                ? new V(0.18, 1, 0.14)
+                : new V(-0.38, -1, 0.12);
+        cam.up
+          .copy(view === "watchEdge" ? new V(0, 0, 1) : new V(0, 1, 0))
+          .applyQuaternion(rotation);
+        control.target.copy(center);
+        // 伏案时从书的方向看左腕，避开胸口并为卷袖留出完整的裁剪深度。
+        const depth = view === "watchEdge" && atDesk(o.mode) ? 0.59 : 0.111;
+        cam.position
+          .copy(center)
+          .addScaledVector(dir.normalize().applyQuaternion(rotation), depth);
+        cam.lookAt(center);
+        cam.near = 0.01;
+        cam.far = 2 * depth + 0.003;
+        cam.zoom = 1;
+        cam.top = Math.max(0.075, (0.102 * h) / w) / o.zoom;
+        cam.bottom = -cam.top;
+        cam.right = (cam.top * w) / h;
+        cam.left = -cam.right;
+        cam.updateProjectionMatrix();
+      }
+      markers.update(
+        a,
+        o.targets,
+        run.walk.seated,
+        actor?.current,
+        actor?.goals,
+        !!run.setup,
+      );
       const x = (j % columns) * w,
         y = H - h * (1 + Math.floor(j / columns));
       r.setViewport(x, y, w, h);
       r.setScissor(x, y, w, h);
       if (style === "wire") {
         // 先写入闭合表面，避免背面的三角形和另一条手臂透过来干扰布线检查。
-        scene.overrideMaterial = depth;
+        const restore = actor?.model.material;
+        if (actor && id !== "H") actor.model.material = actor.material(depth);
+        else scene.overrideMaterial = depth;
         r.render(scene, camera);
+        if (actor && restore) actor.model.material = restore;
         scene.overrideMaterial = null;
         r.autoClear = false;
       }
@@ -520,25 +817,42 @@ export function studio(host: HTMLElement) {
     const load = async () => {
       if (dead) return;
       active = false;
-      const drink = next.mode === "pot" || next.mode === "cup";
+      const common = atDesk(next.mode);
+      const fishingTrial = next.mode in fishing;
       const action = (
-        drink
-          ? "relax"
-          : next.mode === "lap" ||
-              next.mode === "settle" ||
-              next.mode === "extend"
-            ? "relax"
-            : next.mode === "rod"
-              ? "rodWatch"
-              : tests.includes(next.mode)
+        common || next.mode === "write"
+          ? "read"
+          : next.mode === "seatSwipe"
+            ? "seatTap"
+            : fishingTrial
+              ? ["unfold", "fold"].includes(next.mode)
                 ? "idle"
-                : next.mode
+                : "relax"
+              : next.mode === "across"
+                ? "idle"
+                : next.mode === "lap" ||
+                    next.mode === "settle" ||
+                    next.mode === "extend"
+                  ? "relax"
+                  : next.mode === "rod"
+                    ? "rodWatch"
+                    : tests.includes(next.mode)
+                      ? "idle"
+                      : next.mode
       ) as Action;
-      const key = next.height + (drink ? next.mode : action);
+      const key =
+        next.height +
+        (common
+          ? "shared-desk"
+          : fishingTrial || next.mode === "write"
+            ? next.mode
+            : action);
       if (mode !== key) {
         // 同体型换动作时延续网格、材质与形态纹理的所有权。新采样器取得母版后才释放旧引用。
         if (next.height !== o.height) clear();
         const previous = run;
+        tackle?.dispose();
+        tackle = undefined;
         tea?.dispose();
         tea = undefined;
         if (previous?.A.phone)
@@ -553,11 +867,19 @@ export function studio(host: HTMLElement) {
         );
         for (const [id, b] of models) if (id !== "A") run.A.group.add(b.root);
         previous?.dispose();
-        if (next.mode === "pot" || next.mode === "cup")
-          tea = await teaTrial(run, next.mode);
+        watch = watchFit(run.piece.root);
+        if (common) tea = await teaTrial(run);
+        pen = next.mode === "write" ? writing(run) : undefined;
+        if (pen && next.scheme.includes("F")) {
+          const chair = run.room.getObjectByName("chair");
+          if (chair) chair.position.z += deskLayout.pull + deskChairPull;
+        }
+        if (fishingTrial)
+          tackle = angling(run, next.mode as keyof typeof fishing);
         models.set("A", run.a);
         mode = key;
       }
+      if (common) run!.duration = deskDuration(next.mode);
       const ids =
         next.layout === "matrix"
           ? "DE"
@@ -570,20 +892,31 @@ export function studio(host: HTMLElement) {
           a.dispose();
           models.delete(id);
         }
-      if (ids.includes("H")) {
+      if (/[HG]/.test(ids)) {
         if (next.height !== 185) throw Error("H 对照仅有 185 cm");
         native ??= await comparison();
       } else {
         native?.dispose();
         native = undefined;
       }
+      for (const [id, item] of imported)
+        if (!ids.includes(id)) {
+          item.dispose();
+          imported.delete(id);
+        }
+      for (const id of ids)
+        if ("FWP".includes(id) && !imported.has(id))
+          imported.set(id, await comparison(id as FileSource, next.height));
       for (const id of ids)
         if (!models.has(id)) {
           const a = await createInstance({
             ...(next.height === 185 ? tall : angler),
             prepare: id === "C" ? plainPrepare : splitPrepare,
             url: new URL(
-              "./models/" + (id === "H" ? "D" : id) + next.height + ".glb",
+              "./models/" +
+                ("HGFWP".includes(id) ? "D" : id) +
+                next.height +
+                ".glb",
               location.href,
             ).href,
           });
@@ -607,6 +940,7 @@ export function studio(host: HTMLElement) {
     active = false;
     observer.disconnect();
     control.dispose();
+    markers.dispose();
     clear();
     for (const m of [
       heat,
@@ -631,6 +965,7 @@ export function studio(host: HTMLElement) {
     get tea() {
       return tea;
     },
+    imported,
     get native() {
       return native;
     },

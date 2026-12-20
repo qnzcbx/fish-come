@@ -1,3 +1,4 @@
+import { atDesk } from "./desk-cycle";
 import { seconds } from "../../src/characters/game/timing";
 import { sampleTime } from "./motion";
 import { fitPalm } from "./surface";
@@ -19,6 +20,25 @@ export function seatProgress(o: State, seated: boolean) {
 }
 type Bearing = ReturnType<typeof seatProgress>;
 
+// 以双脚为支点反推髋高。保留膝关节微屈，左右腿取都能触地的高度。
+export function standingHeight(hip: V, foot: V, thigh: V, shin: V) {
+  const a = thigh.length(),
+    b = shin.length();
+  const flex = (2 * Math.PI) / 180;
+  const reach2 = a * a + b * b + 2 * a * b * Math.cos(flex);
+  return (
+    foot.y +
+    Math.sqrt(
+      Math.max(0, reach2 - (hip.x - foot.x) ** 2 - (hip.z - foot.z) ** 2),
+    )
+  );
+}
+export function standingShare(o: State, seated: boolean, amount: number) {
+  if (!o.ground) return 0;
+  if (o.mode === "settle") return 1 - step(amount, 0, 0.16);
+  return seated ? 0 : 1;
+}
+
 // 双脚作为支点。落座后膝盖延迟向外展开，越接近伸直，越保留髌骨的朝向。
 export function balance(
   a: Character,
@@ -27,24 +47,16 @@ export function balance(
   progress: Bearing,
   foot: V,
   start: V,
+  pole: V,
   b: V,
   c: V,
   fitted: boolean,
 ) {
   const r = a.rig,
     d = s === "L" ? 1 : -1;
-  const pole = r.pos("Shin" + s).sub(start);
   if (fitted) {
     const { amount, spread } = progress;
-    const plant = [
-      "settle",
-      "next",
-      "prev",
-      "read",
-      "drop",
-      "cross",
-      "pinch",
-    ].includes(o.mode);
+    const plant = o.mode === "settle" || atDesk(o.mode);
     if (!plant) foot.z += 0.034 * amount;
     pole
       .normalize()
@@ -103,11 +115,7 @@ export function restPalm(
   clay: boolean,
   progress: Bearing,
 ) {
-  if (
-    !progress.load ||
-    ["next", "prev", "read", "cross", "drop", "pinch"].includes(o.mode)
-  )
-    return;
+  if (!progress.load || atDesk(o.mode)) return;
   const r = a.rig,
     hand = "Hand" + s,
     upper = "Upper" + s,

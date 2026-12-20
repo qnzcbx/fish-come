@@ -1,8 +1,30 @@
-# 鱼来人物研究 E.0–E.5
+# 鱼来人物研究 · E、F 与 G1
 
-[打开人物实验室](http://127.0.0.1:5184/experiments/character-deformation/) · [本轮研究与性能记录](E.md) · [交接和复现](HANDOFF.md) · [参考资料](sources.md)
+## G.1　185 cm 人体和外貌候选
 
-默认显示 **185 cm 持竿看表 1.200 秒**，左侧 D 为稳定基线，右侧 E 为新候选。保留 A、C 和原 C/D 对照。没有更改游戏入口和正式角色。只有选择 H 时才需要本机的 Humanoit 环境。
+[打开 G1 观察页](http://127.0.0.1:5184/experiments/character-deformation/g1/) · [34e 发型对照](http://127.0.0.1:5184/experiments/character-deformation/g1/#hair) · [G1 结果、尺寸、来源和限制](G1.md) · [Humanoit 原生发型](views/g1/native-hair.png) · [三列体型](views/g1/compare.jpg) · [转台](views/g1/G1-360.mp4)
+
+使用 [G1-185-Groom.humanoit](views/g1/G1-185-Groom.humanoit) 继续编辑原生身体、头脸与 Hair Studio 发束。使用 [G1-185-Fit.blend](views/g1/G1-185-Fit.blend) 检查全权重、局部修形、展示短裤和静态发片。研究资产和私人参考仅留本机。G.1 独立于旧 G 的 GPU 蒙皮实验。等待美术验收。
+
+## E、F　历史人体与动作对照
+
+[31 E / H / F 站姿侧面](http://127.0.0.1:5184/experiments/character-deformation/?shot=neutral) · [31 自然垂臂](http://127.0.0.1:5184/experiments/character-deformation/?shot=arms) · [垂臂成衣](http://127.0.0.1:5184/experiments/character-deformation/?shot=arms&cloth) · [站立、坐下和起身](http://127.0.0.1:5184/experiments/character-deformation/?shot=settle&play) · [32 坐姿与成衣](http://127.0.0.1:5184/experiments/character-deformation/?shot=sitting) · [33 同桌回放](http://127.0.0.1:5184/experiments/character-deformation/?shot=linen&play)
+
+[站坐与衣料参考](F.md#posture) · [侧后四视图](views/f/seated-185.jpg) · [座面近景](views/f/seated-contact.jpg) · [垂臂与成衣](views/f/neutral-fit.jpg)
+
+[本轮 F.1–F.5 结论、许可和性能](F.md) · [复现与交接](HANDOFF.md) · [双手伏案俯视](http://127.0.0.1:5184/experiments/character-deformation/?shot=readingTea&over) · [图 29 同桌读书、倒茶和饮茶](http://127.0.0.1:5184/experiments/character-deformation/?shot=readingTea&play) · [腕表特写](http://127.0.0.1:5184/experiments/character-deformation/?shot=fitWatch) · [坐稳倒茶四视图](http://127.0.0.1:5184/experiments/character-deformation/?shot=readPour&play) · [E / H / F 喝茶](http://127.0.0.1:5184/experiments/character-deformation/?compare=EHF&match=surface&shot=tea&play) · [手指三列](http://127.0.0.1:5184/experiments/character-deformation/?hands&shot=rodHand&cloth)
+
+F185、F180 的 [Blender 母版与运行资产](views/f/) 仅在这台电脑的 Git 忽略目录。先开 5184 的 Vite 和 5869 的只读服务。H 是本地原生求解器对照，G 是同一数据的 GPU 试验，W / P 是官方全权重和四权重，F 是 Blender 回导。F 继续依赖本机姿态响应。方向匹配用于解剖对照，表面接触用于持物和支撑。成衣选 E / F，含 H / G / W / P 的组合限 185 白模。观察握姿时可在原指形、重定向和接触精修之间切换。未开启本地 H 服务时仍可看原 A / C / D / E。
+
+[图 30 近读与搭腿](http://127.0.0.1:5184/experiments/character-deformation/?shot=closeRead) · [侧面播放](http://127.0.0.1:5184/experiments/character-deformation/?shot=closeRead&side&play) · [阅读眼位](http://127.0.0.1:5184/experiments/character-deformation/?shot=closeRead&eye) · [贴身网格](http://127.0.0.1:5184/experiments/character-deformation/?shot=paint&grid) · [E / F 衣领](http://127.0.0.1:5184/experiments/character-deformation/?shot=collar)
+
+近读和连续读书默认用贴身彩绘。先暂停，点侧栏顶部「彩绘网格」看肩、肘与腰的变形，点「成衣」检查领口和袖口。[四视图](views/f/close-reading.jpg) · [彩绘、网格与成衣](views/f/paint-fit.jpg) · [头部调整前后](views/f/reading-head.jpg)
+
+## 既有 E.0–E.5
+
+[打开人物实验室](http://127.0.0.1:5184/experiments/character-deformation/) · [E 研究与性能记录](E.md) · [交接和复现](HANDOFF.md) · [参考资料](sources.md)
+
+默认显示 **185 cm 持竿看表 1.200 秒**，左侧 D 为稳定基线，右侧 E 为新候选。保留 A、C 和原 C/D 对照。没有更改游戏入口和正式角色。此处的 E 基线可独立使用。
 
 ## 看图与复查
 

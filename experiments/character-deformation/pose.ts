@@ -18,6 +18,8 @@ import { actions } from "../../src/lab/figure/session";
 
 export const modes = {
   ...actions,
+  pot: "提壶与倒茶",
+  cup: "举杯与饮茶",
   twist: "定角翻掌与松拳",
   pole: "固定手掌换肘平面",
   sweep: "屈肘 145° 加旋转",
@@ -48,10 +50,12 @@ export const neutral = {
   turn: 0,
 };
 export const defaults = {
-  scheme: "CD",
+  scheme: "DE",
+  light: "soft",
+  match: "joint",
   height: 185,
-  mode: "standPhone" as keyof typeof modes,
-  view: "incident",
+  mode: "rodWatch" as keyof typeof modes,
+  view: "rodFront",
   focus: "torso",
   style: "clay",
   side: "R" as Side,
@@ -64,7 +68,7 @@ export const defaults = {
   twist: true,
   motion: false,
   ground: true,
-  t: 1.007,
+  t: 1.2,
   L: { ...neutral },
   R: { ...neutral },
   layout: "normal",
@@ -304,6 +308,42 @@ function loadKey(a: Character, clay: boolean, load: number) {
   return values.map((v) => Math.round(v * 1000000)).join();
 }
 
+// 在胸廓坐标中测量前举、外展和肱骨绕长轴的旋转。手部目标不参与近端骨的摆动。
+function shoulderField(
+  a: Character,
+  s: Side,
+  flex: number,
+  spin: number,
+  o: State,
+) {
+  const r = a.rig,
+    upper = "Upper" + s,
+    near = "Humerus" + s;
+  const q = r.delta[upper],
+    d = r.link(upper, "Fore" + s).normalize();
+  const shaft = d.clone().applyQuaternion(q);
+  const clav = r.delta["Clav" + s];
+  const carry = swing(d.clone().applyQuaternion(clav), shaft).multiply(clav);
+  const turn = q.angleTo(carry);
+  r.bones[near].position.copy(r.bones[upper].position);
+  r.turn(near, o.twist && o.helper ? carry.slerp(q, 0.18) : q);
+  const local = shaft.applyQuaternion(r.delta.Thorax.clone().invert());
+  const pitch = Math.atan2(local.z, Math.max(0.08, -local.y)) / rad;
+  const spread =
+    Math.atan2((s === "L" ? 1 : -1) * local.x, Math.max(0.08, -local.y)) / rad;
+  const reach = step(pitch, 6, 84) * (1 - 0.44 * step(spread, 28, 85));
+  const lift = step(spread, 14, 92);
+  const rotation = step(turn / rad, 3, 68);
+  const load = step(flex, 12, 102) * (1 - 0.27 * step(flex, 112, 145));
+  return {
+    reach,
+    axilla: Math.min(1, 0.76 * reach + 0.31 * lift + 0.38 * rotation),
+    muscle:
+      load *
+      (0.64 + 0.15 * Math.cos(spin * rad) + 0.13 * reach + 0.08 * rotation),
+  };
+}
+
 export function pose(
   a: Character,
   id: string,
@@ -321,7 +361,8 @@ export function pose(
     r.move("Hips", r.pos("Hips").addScaledVector(up, -0.022));
   const progress = seatProgress(o, seated);
   const adjust = seated && id !== "A" && o.shape && o.knee;
-  const fitted = adjust && id === "D";
+  const anatomical = id === "D" || id === "E";
+  const fitted = adjust && anatomical;
   const feet = { L: r.pos("FootL"), R: r.pos("FootR") };
   const turns = { L: r.delta.FootL.clone(), R: r.delta.FootR.clone() };
   if (o.mode === "settle" && clay && o.ground)
@@ -418,7 +459,7 @@ export function pose(
         r.bones[name].position.copy(r.local[name]);
         r.turn(name, r.delta[target]);
       }
-    } else if (id === "D" && o.twist) {
+    } else if (anatomical && o.twist) {
       spin = align(a, s, flex);
     } else if (id === "C") {
       // 把辅助骨的平移按实际弯曲平面分配，避免沿用某个道具的固定肘窝偏移。
@@ -442,6 +483,7 @@ export function pose(
       for (let j = 1; j <= 2; j++)
         r.turn("Roll" + j + s, q.clone().slerp(end, j === 1 ? 0.27 : 0.64));
     }
+    const field = id === "E" ? shoulderField(a, s, flex, spin, o) : null;
     for (const m of a.meshes) {
       const w = m.morphTargetInfluences,
         d = m.morphTargetDictionary;
@@ -466,28 +508,28 @@ export function pose(
         const { open, forward, turn } = testAngles(o, s);
         const ab = !o.shoulder
           ? 0
-          : id === "D"
+          : anatomical
             ? open
             : Math.min(testAngles(o, "L").open, testAngles(o, "R").open);
-        const side = id === "D" ? s : "";
+        const side = anatomical ? s : "";
         set("Raise45" + side, step(ab, 9, 45) - step(ab, 45, 90));
         set(
           "Raise" + side,
-          (step(ab, 45, 90) - step(ab, 90, 120)) * (id === "D" ? 0.91 : 1),
+          (step(ab, 45, 90) - step(ab, 90, 120)) * (anatomical ? 0.91 : 1),
         );
         // 旧双侧样本含固定外旋。复合姿态偏离该方向时降低其贡献，避免锁骨外侧向内折叠。
         const gain = m.name.startsWith("Shirt")
           ? 0.72
           : 0.52 - 0.14 * step(turn, -12, 36) - 0.07 * step(forward, 15, 72);
-        set("Raise120" + side, step(ab, 90, 120) * (id === "D" ? gain : 1));
+        set("Raise120" + side, step(ab, 90, 120) * (anatomical ? gain : 1));
         set("Reach" + s, o.shoulder ? step(forward, 15, 85) : 0);
-        if (id === "D")
+        if (anatomical)
           for (const key of ["Raise", "Raise45", "Raise120"]) set(key, 0);
       }
-      if (!fk && id === "D" && o.shoulder && d["Raise120" + s] != null) {
+      if (!fk && anatomical && o.shoulder && d["Raise120" + s] != null) {
         w[d["Raise120" + s]] *= m.name.startsWith("Shirt") ? 0.76 : 0.64;
       }
-      if (id === "D" && d["Deep" + s] != null) {
+      if (anatomical && d["Deep" + s] != null) {
         const high = step(flex, 90, 135);
         set("Bend" + s, step(flex, 28, 90) - high);
         set("Deep" + s, high);
@@ -495,7 +537,7 @@ export function pose(
       if (!o.joint)
         for (const n of ["Bend" + s, "Deep" + s, "Radial" + s, "Flex", "Check"])
           set(n, 0);
-      if (id === "D") {
+      if (anatomical) {
         const rel = r.delta["Roll3" + s].angleTo(r.delta["Hand" + s]) / rad;
         set(
           "Spin" + s,
@@ -505,6 +547,11 @@ export function pose(
             : 0,
         );
       }
+      if (field) {
+        set("Brachial" + s, o.joint ? field.muscle : 0);
+        set("Axilla" + s, o.shoulder ? field.axilla : 0);
+        set("Reach" + s, o.shoulder ? field.reach : 0);
+      }
       for (const [name, x] of [
         ["Elbow", flex],
         ["Knee", knee],
@@ -512,7 +559,7 @@ export function pose(
         const enabled = name === "Knee" ? o.knee : o.joint;
         const gain = !enabled
           ? 0
-          : name === "Elbow" && id === "D"
+          : name === "Elbow" && anatomical
             ? 1 - 0.07 * step(Math.abs(spin), 30, 108)
             : 1;
         const deep = gain * step(x, 90, 135);

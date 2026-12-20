@@ -205,6 +205,25 @@ export function fitPalm(
     tilt +=
       share *
       Math.min(5, Math.max(-15, Math.atan2(finger - palm, 0.075) / rad));
+  // 指节和掌根并不在一个平面。用真实接触区反求局部斜率，限制离手过程中的腕角变化。
+  if (!clay && a.bones.HumerusL && share > 0.08) {
+    const loss = (v: ReturnType<typeof test>) => v.finger - v.palm;
+    for (let i = 0; i < 3; i++) {
+      const current = loss(test(tilt));
+      if (!isFinite(current) || Math.abs(current) < 0.0005) break;
+      const slope = (loss(test(tilt + 1.8)) - current) / 1.8;
+      if (!isFinite(slope) || slope > -0.00023) break;
+      const next = Math.max(
+        -26 * share,
+        Math.min(
+          5 * share,
+          tilt - share * Math.max(-6, Math.min(6, current / slope)),
+        ),
+      );
+      if (Math.abs(loss(test(next))) >= Math.abs(current)) break;
+      tilt = next;
+    }
+  }
   const final = test(tilt);
   const gap = Math.min(final.palm, final.finger);
   if (isFinite(gap))

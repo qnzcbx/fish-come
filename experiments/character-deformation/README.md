@@ -1,4 +1,33 @@
-# 鱼来人物研究 C.1–C.3
+# 鱼来人物研究 E.0–E.5
+
+[打开人物实验室](http://127.0.0.1:5184/experiments/character-deformation/) · [本轮研究与性能记录](E.md) · [交接和复现](HANDOFF.md) · [参考资料](sources.md)
+
+默认显示 **185 cm 持竿看表 1.200 秒**，左侧 D 为稳定基线，右侧 E 为新候选。保留 A、C 和原 C/D 对照。没有更改游戏入口和正式角色。只有选择 H 时才需要本机的 Humanoit 环境。
+
+## 看图与复查
+
+- 点击「前斜 · 腋下」「后仰 · 上臂」或「腋间 · 背侧」会回到原动作。「动作 × 形变」左 D 右 E，上排原动作，下排新动作。逐帧检查时先固定一排，用同一动作对比形变。再固定一列看动作差异。
+- 「统一白模」使用同一材质。「轮廓」去掉光照。线框、法线、权重、骨骼与柔光、斜光、轮廓光可以交叉验证。自由视角可旋转和缩放。要对照两种衣着，选「白模 · 成衣」，使用当前方案的最后一具人体。
+- H 以 185 cm 原生体型运行，可选 D/H、H/E、D/H/E 或 H。方向匹配优先看关节形态，手脚匹配优先看道具关系。H 缺少匹配本项目的成衣。左侧面板中的 H 专属骨骼权重只对 H 有意义。选择 180 cm 会返回 D/E。
+- 本机验收图沿用被忽略的 `views/` 目录。重建图像和数据的命令见 [HANDOFF](HANDOFF.md)。下表都是浏览器实拍或 Blender 视口，不含用户原图。
+
+| 复查目标 | 直接查看 |
+|---|---|
+| 左腋襞 | [E 修改前后](views/e/axilla-fix.jpg) · [同机位 D/E](views/e/axilla.jpg) · [四格](views/e/axilla-matrix.jpg) · [180 cm](views/e/axilla-180.jpg) · [连续](views/e/axilla.webp) |
+| 持竿看表 | [前斜](views/e/rodFront.jpg) · [后仰](views/e/rodLow.jpg) · [前斜四格](views/e/rodFront-matrix.jpg) · [后仰四格](views/e/rodLow-matrix.jpg) · [连续](views/e/rodWatch.webp) |
+| 滑动与压缩 | [屈伸叠加旋转](views/e/sweep.webp) · [翻掌](views/e/twist.webp) · [定腕换肘平面](views/e/pole.webp) · [外展](views/e/arc.webp) · [145°](views/e/elbow-145-67.jpg) |
+| 生活动作 | [取机 1.007 s](views/e/phone.jpg) · [坐姿看表 1.2 s](views/e/watch.jpg) · [坐姿取机](views/e/seatPhone.webp) · [触屏](views/e/seatTap.webp) · [正翻](views/e/next.webp) · [反翻](views/e/prev.webp) · [提壶、倒茶](views/e/pot.webp) · [饮茶](views/e/cup.webp) |
+| 第一人称 | [手机](views/e/phone-eye.jpg) · [手表](views/e/watch-eye.jpg) · [书](views/e/page-eye.jpg) · [竿](views/e/rod-eye.jpg) · [倒茶](views/e/pour-eye.jpg) · [饮茶](views/e/sip-eye.jpg) |
+| 下肢与承重 | [落座和起身](views/e/settle.webp) · [伸腿屈膝](views/e/extend.webp) · [掌根](views/e/short-palm.jpg) · [后髋明线](views/e/seam.jpg) · [D 分色](views/e/stitch-D185-bare.jpg) · [E 分色](views/e/stitch-E185-bare.jpg) |
+| 实验室 | [界面](views/e/lab.jpg) · [线框](views/e/axilla-wire.jpg) · [法线](views/e/axilla-normals.jpg) · [无光](views/e/axilla-solid.jpg) · [权重](views/e/arm-heat.jpg) · [骨架](views/e/arm-bones.jpg) |
+| Blender | [D](views/e/blender-D-surface.png) · [E](views/e/blender-E-surface.png) · [D 权重](views/e/blender-D-upper.png) · [E 权重](views/e/blender-E-humerus.png) · [腋襞](views/e/blender-E-axilla-grid.png) · [肘窝](views/e/blender-E-flex.png) |
+
+---
+
+## C.1–C.3 历史记录
+
+以下为 C/D 当时的界面和数据。当前默认方案和验收路径以页首及交接文档为准。旧版验收程序可以从起始提交恢复到单独位置，请勿直接运行旧生成器覆盖基线。
+
 
 [打开人物实验室](http://127.0.0.1:5184/experiments/character-deformation/) · [交接](HANDOFF.md) · [真人参考、观察和授权](sources.md) · [验收图及动图](views/)
 

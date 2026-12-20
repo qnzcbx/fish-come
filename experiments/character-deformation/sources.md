@@ -62,3 +62,30 @@
 在本地查看了 tasks/assets 下的「画圈的地方.png」和「用户的腿.jpg」。照片里大腿前缘转向膝盖形成宽弧，膝后才出现较深的挤压，膝盖外侧没有贯穿的对角折线。照片有近距离透视和遮挡，仅用于观察转折部位，未按照片复刻腿围或提取纹理。
 
 用右后斜视、严格侧视、单腿遮罩和线框复现取机 1.200 秒。只关掉膝修正可以减弱斜线，但会打开膝窝。修改旋转轴后仍能看见亮带。用 Blender 对照同一个膝侧点，发现坐姿受力形态还在移动该点。单独屏蔽膝部受力增量后斜线消失。因此在基础网格距膝的轴向坐标上划定承重范围，重建股骨髁外弧和局部折线，限制髌骨上缘的扰动。见[圈图角度的同尺度前后照](views/knee-fix.jpg)。
+## E 的观察与对照边界
+
+以下均为本地研究。没有上传照片、视频、模型或测量数据。人体基模、正式服装、装备和骨骼的来源仍见本页的项目授权台账。D 的改动由本项目的实验脚本重放，E 不含 H 的顶点、身份参数、姿态表或权重。
+
+### 体表观察
+
+| 本地参考与公开材料 | 动作中的可见变化 | E 的处理 |
+|---|---|---|
+| 23–26 号看表和翻页，27 号真人上身 0–5、17–23、23–27、28–37 秒，[Ludewig 等的肩带运动观察](https://pmc.ncbi.nlm.nih.gov/articles/PMC2657311/) | 收拢时前腋襞从胸部延到肱骨，后襞较低。前伸时肩胛贴着胸廓向外滑。外展时锁骨和肩胛一起转，转轴和幅度随平面变化。放下时三角肌外缘从肩峰下延，止点下方仍有肱肌体积。| 在锁骨空间分离摆动与轴转。胸廓空间读前举和侧展，不从手机、竿或手表标签推断。收回过厚的后束和中段，保留后襞和肩胛的斜向过渡。|
+| 27 号真人上身 11–15 秒、独立前臂旋转视频，28 号屈肘、29 号前伸、30 号坐姿照片，[OpenStax 上肢肌群图解](https://openstax.org/books/anatomy-and-physiology/pages/11-5-muscles-of-the-pectoral-girdle-and-upper-limbs) | 用力弯曲时肱二头肌的前侧隆起向肩移动，肱三头肌保持通向肘尖的长弧。翻掌时前臂近肘的斜线和手背方向同时变化。深屈时肘窝被两侧软组织遮挡，外弯仍是圆弧。| 以屈曲、旋转、前举联合控制短缩和侧移，卸力时归零。保留半角骨、三级前臂扭转和独立手腕。深屈单独约束半角面内的切向余量。|
+| 28 号落座 0–4 秒、29 号伸腿 0.5–4 秒及用户腿部照片，[坐姿接触研究](https://pmc.ncbi.nlm.nih.gov/articles/PMC2861146/) | 髋先屈曲，腿外展后臀下才压平。膝上前侧渐收，膝前突出的部分随伸膝显露，外侧肌腹和膝窝折叠不同步。| 保留 D 的承重和髌骨修正。对长裤明线从边界环重新取路径，解算承重时它与裤片的相对高度。对成衣掌根和指腹分开求交。|
+
+只借用动作关系，不按参考照片复制肌肉量、面孔或身份。视频静帧、原始圈图和真人照片不进入页面或交付图。关于形态插值参考 [SIGGRAPH 形变课程](https://www.skinning.org/example-based.pdf)、[SMPL 原理](https://files.is.tue.mpg.de/black/papers/SMPL2015.pdf)及 [STAR 局部驱动](https://is.mpg.de/uploads/publication_attachment/attachment/618/star_paper.pdf)。未取得或使用这些论文中的训练资产。论文与图解只用于设计观察角度和可检验的假设，文中实验数字来自本机。
+
+### Humanoit
+
+本机研究的是 [Humanoit 29ef3b4](https://github.com/azakhary/humanoit/tree/29ef3b4d429ff6211194d36fe369158e784d0e1c)。已阅读 [编辑器](https://github.com/azakhary/humanoit/blob/main/docs/editor.md)、[数据包](https://github.com/azakhary/humanoit/blob/main/docs/packages.md)、[浏览器及 MCP](https://github.com/azakhary/humanoit/blob/main/docs/browser-and-mcp.md) 和 [许可清单](https://github.com/azakhary/humanoit/blob/main/LICENSES.md)。上游原创代码采用 [MIT](https://github.com/azakhary/humanoit/blob/main/LICENSE)，署名、版权和依赖声明随原始安装保留。此许可不概括全部第三方模型、表格或数据。按用户确认的[内容条款](https://www.unrealengine.com/eula/content)只在本机开展 H185 对照。导出另有确认窗口，按用户决定已取消。没有导出、分发或向游戏引入 H 的 GLB。所有含 H 的图像、编辑器文档、依赖和配对状态均留在仓库外。
+
+| 追踪入口 | 实际作用与取舍 |
+|---|---|
+| `src/app/models.js → epic/index.js → blend.js / shape.js → refine.js / contour.js / proportions.js → stance.js` | 拟合体型后再按局部坐标调节截面。宽度和深度是两个自由度，肩和腕的锚点独立。E 使用自身肱骨和原网格区域求坐标，保留已有骨长。|
+| `posing/index.js → correctives.js / shoulders.js / skin.js` | 全局体型坐标改变稀疏影响。局部旋转先投影，再由摆动核和辅助骨分担旋转。平衡两侧响应仍允许单侧独立激活。H 适配器调用官方原生求解，保留拟合后的完整稀疏行。E 使用两根近端骨和连续解析权重，无需加载第三方 RBF 系数。|
+| `posing/legs.js / clearance.js`、`motion/sitting.js`、`dynamics/contact.js` | 足底锚点、按骨段建立的接触区域以及坐姿落脚分别处理。H 手动通道对照关闭自动避让与地面重定位，防止二次改变指定末端。没有调用其独立坐姿控制器、衣物动力学或脚压模拟。|
+| `extremities/hand-detail.js`、`extremities/angles.js` | 肌腱局部响应来自形变和长度变化。E 保留掌骨、指节和原手部逻辑，只对受力支撑求解腕角。未在轻量角色上增加肌腱贴图或额外手指骨。|
+| `rig/body-fit.js → reduce.js`、`rig/influences.js` | 原生可读取多组影响，普通四影响路径需要重新约束权重。上游可按动作误差优化子集，且需处理加载器对第一组权重的归一化。本轮 H 的四影响实验只做了按权重排序、截取和归一化，不能等同官方导出质量。|
+
+[05-res-e1、05-res-e2 与腋间的缝](../../tasks/assets/)仅用于同机位比较。后者通过 D 画面中的肩背、表盘和竿身重合校准视点，未将截图用作模型表面或页面背景。

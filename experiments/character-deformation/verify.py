@@ -8,12 +8,12 @@ base = Path(__file__).resolve().parent
 url = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:5184").rstrip(
     "/"
 ) + "/experiments/character-deformation/"
-shots = base / "views"
+shots = base / "views" / "e"
 shots.mkdir(exist_ok=True)
 
 
 def write(name, data):
-    (base / (name + ".json")).write_text(
+    (base / ("e-" + name + ".json")).write_text(
         json.dumps(data, ensure_ascii=False, indent=2), "utf8"
     )
 
@@ -36,197 +36,165 @@ def shot(name, w=1350, h=600, **o):
 
 
 def capture():
-    # 先走一遍实际界面的快捷键、步进、对照和形态开关。
-    p.get_by_role("button", name="看表 1.200 s").click()
-    p.wait_for_function('study.state.mode==="seatWatch"')
+    # 快捷机位、原动作状态、逐帧与形态开关都从实际控件进入一次。
+    for label, view in [
+        ("腋间 · 背侧", "axilla"),
+        ("后仰 · 上臂", "rodLow"),
+        ("前斜 · 腋下", "rodFront"),
+    ]:
+        p.get_by_role("button", name=label).click()
+        p.wait_for_function(
+            "v=>study.state.view===v&&study.state.mode==='rodWatch'&&!study.state.motion&&study.state.t===1.2",
+            arg=view,
+        )
+    p.screenshot(path=shots / "lab.jpg", quality=94)
     p.get_by_role("button", name="下一帧").click()
     p.wait_for_function("study.state.t>1.21")
-    p.get_by_role("button", name="上一帧").click()
     p.get_by_role("button", name="动作 × 形变").click()
-    p.wait_for_function('study.state.layout==="matrix"')
+    p.wait_for_function("study.state.layout==='matrix'")
     p.get_by_label("屈肘修正").uncheck()
     p.wait_for_function("!study.state.joint")
-    p.get_by_role("button", name="圈图 · 右膝").click()
-    p.wait_for_function(
-        'study.state.mode==="seatPhone" && study.state.t===1.2 && study.state.view==="kneeSide" && study.state.side==="R"'
-    )
-    p.get_by_role("button", name="取机 1.007 s").click()
-    p.wait_for_function('study.state.mode==="standPhone" && study.state.joint')
-    p.screenshot(path=shots / "lab.jpg", quality=93)
     p.add_style_tag(
         content="aside,footer{display:none}.stage,.panels{inset:0}main{flex-direction:row}.panels span{font-size:15px}"
     )
-    for mode, t, side, name in [
-        ("standPhone", 1.007, "R", "phone"),
-        ("seatWatch", 1.2, "L", "watch"),
-    ]:
-        opts = dict(mode=mode, t=t, side=side)
-        shot(name, 1480, 762, **opts)
+    from evidence import angles
+
+    shot("axilla", 1644, 886, view="axilla")
+    shot("axilla-matrix", 1644, 1772, view="axilla", layout="matrix")
+    shot("axilla-180", 1644, 886, view="axilla", height=180)
+    shot("axilla-cross", 1644, 886, view="axilla", light="cross")
+    for style in ["solid", "normals", "wire"]:
+        shot("axilla-" + style, 1644, 886, view="axilla", style=style)
+    for view in ("rodFront", "rodLow"):
+        shot(view, 2016, 1092, view=view, motion=False)
+        shot(view + "-matrix", 1728, 1872, view=view, layout="matrix", motion=False)
         shot(
-            name + "-elbow",
-            1548,
-            524,
-            **opts,
-            scheme="ACD",
-            focus="Fore",
+            view + "-near",
+            1440,
+            755,
+            view=view,
+            focus="Upper",
+            side="L",
+            zoom=1.14,
             style="uniform",
         )
-        shot(name + "-eye", 1512, 496, **opts, view="eye", style="cloth", motion=True)
-        shot(name + "-matrix", 1344, 848, **opts, layout="matrix", view="angle")
-    for deg, roll in [(30, 0), (60, -36), (90, 0), (90, 72), (120, -58), (145, 0)]:
-        L = dict(elbow=deg, knee=0, roll=roll, wrist=0, open=14, forward=0, turn=0)
+        for light in ["edge", "cross"]:
+            shot(view + "-" + light, 1380, 746, light=light, view=view)
+        shot(view + "-shirt", 1416, 766, style="cloth", view=view)
+    for style in ["wire", "heat", "solid", "bones", "normals"]:
         shot(
-            "elbow" + str(deg) + ("-roll" if roll and deg == 90 else ""),
-            1350,
-            488,
-            scheme="ACD",
+            "arm-" + style,
+            1332,
+            674,
+            view="rodLow",
+            style=style,
+            focus="Upper",
+            bone="Upper",
+            side="L",
+        )
+    for name, kw in [
+        ("raw", dict(shape=False, helper=False)),
+        ("no-shoulder", dict(shoulder=False)),
+        ("no-twist", dict(twist=False)),
+        ("no-keys", dict(shape=False)),
+    ]:
+        shot(name, 1344, 728, view="rodLow", style="uniform", **kw)
+    for n, roll in [
+        (0, 0),
+        (30, 0),
+        (45, 0),
+        (60, -32),
+        (90, 0),
+        (90, 75),
+        (120, -52),
+        (135, 0),
+        (145, 0),
+        (145, 67),
+    ]:
+        shot(
+            f"elbow-{n}-{roll}",
+            1248,
+            575,
             mode="joint",
             focus="Fore",
+            side="R",
+            R=angles(n, roll),
+            view="right",
+            light="cross",
             style="uniform",
-            side="L",
-            view="left",
-            L=L,
-            R=L,
-            t=0,
         )
-    for style in ["heat", "wire", "normals", "solid", "bones"]:
+    for ab in [0, 30, 45, 60, 90, 120]:
         shot(
-            style,
-            1336,
-            660,
-            mode="standPhone",
-            focus="Fore",
-            style=style,
-            view="right" if style in ("wire", "solid", "bones") else "incident",
-            t=1.007,
-        )
-    for view in ("front", "left", "back", "top"):
-        shot(
-            "shoulder-" + view,
-            1200,
-            594,
-            mode="abduct" if view != "top" else "reach",
-            t=0,
+            "open-" + str(ab),
+            1280,
+            596,
+            mode="joint",
             focus="Upper",
-            view=view,
             side="L",
+            L=angles(39, 13, 9, 0, ab),
+            view="back" if ab == 60 else "front",
         )
-    for name, mode, side, t in [
-        ("knee", "lap", "left", 0),
-        ("fossa", "relax", "rear", 0),
-        ("support", "next", "left", 1.64),
-        ("feet", "relax", "right", 0),
+    for name, mode, view, focus, side, t, style in [
+        ("idle", "idle", "front", "torso", "R", 0, "clay"),
+        ("idle-side", "idle", "left", "torso", "L", 0, "uniform"),
+        ("phone", "standPhone", "incident", "torso", "R", 1.007, "clay"),
+        ("phone-eye", "standPhone", "eye", "torso", "R", 1.007, "cloth"),
+        ("watch", "seatWatch", "angle", "torso", "L", 1.2, "clay"),
+        ("watch-eye", "seatWatch", "eye", "torso", "L", 1.2, "cloth"),
+        ("rod", "rod", "angle", "seat", "R", 1.2, "cloth"),
+        ("rod-eye", "rodWatch", "eye", "torso", "L", 1.2, "cloth"),
+        ("seated", "seatPhone", "left", "legs", "L", 1.2, "clay"),
+        ("seam", "seatPhone", "left", "legs", "L", 1.2, "cloth"),
+        ("seam-back", "seatPhone", "rear", "legs", "L", 1.2, "cloth"),
+        ("tap", "seatTap", "eye", "torso", "L", 1.55, "cloth"),
+        ("lower", "lower", "angle", "torso", "R", 2.1, "cloth"),
+        ("reach", "reach", "left", "torso", "R", 0, "clay"),
+        ("reach-top", "reach", "top", "torso", "R", 0, "cloth"),
+        ("knee", "lap", "right", "Shin", "R", 0, "clay"),
+        ("extend", "extend", "left", "legs", "L", 2.5, "clay"),
+        ("knee-low", "seatPhone", "kneeSide", "seat", "R", 1.2, "clay"),
+        ("load", "settle", "left", "seat", "L", 1.42, "cloth"),
+        ("page", "next", "top", "seat", "R", 1.64, "cloth"),
+        ("page-eye", "prev", "eye", "torso", "R", 1.64, "cloth"),
+        ("lift", "pot", "front", "torso", "R", 1.78, "cloth"),
+        ("pour", "pot", "angle", "torso", "R", 2.89, "uniform"),
+        ("pour-eye", "pot", "eye", "torso", "R", 2.89, "cloth"),
+        ("sip", "cup", "front", "torso", "R", 2.98, "clay"),
+        ("sip-eye", "cup", "eye", "torso", "R", 2.86, "cloth"),
+        ("arc", "arc", "rear", "Upper", "R", 3.17, "cloth"),
     ]:
         shot(
             name,
-            1320,
-            614,
-            mode=mode,
-            view=side,
-            focus="Shin" if name in ["knee", "fossa"] else "legs",
-            side="L",
-            motion=True,
-            t=t,
-        )
-    for name, mode, view in [
-        ("reach", "reach", "angle"),
-        ("rod", "rod", "angle"),
-        ("wrist", "standWatch", "eye"),
-        ("reading", "next", "eye"),
-    ]:
-        shot(
-            name,
-            1472,
-            578,
-            mode=mode,
-            view=view,
-            scheme="D",
-            layout="pair",
-            focus="seat" if name == "rod" else "torso",
-            motion=True,
-            t=1.64 if mode == "next" else 1.18 if mode == "standWatch" else 0,
-        )
-    for name, t in [("tap-in", 1.425), ("tap", 1.55), ("tap-out", 1.675)]:
-        shot(
-            name,
-            1440,
-            796,
-            mode="seatTap",
-            layout="matrix",
-            view="eye",
-            style="cloth",
-            side="L",
-            t=t,
-        )
-    for tag, mode, t, focus, view, style in [
-        ("seated", "seatPhone", 1.2, "legs", "left", "clay"),
-        ("seated-shirt", "seatPhone", 1.2, "legs", "left", "cloth"),
-        ("seated-back", "seatPhone", 1.2, "legs", "back", "clay"),
-        ("seated-front", "seatPhone", 1.2, "legs", "front", "clay"),
-        ("seated-top", "seatPhone", 1.2, "legs", "top", "clay"),
-        ("seated-side", "seatPhone", 1.2, "legs", "right", "clay"),
-        ("seated-joint", "seatPhone", 1.2, "Shin", "left", "uniform"),
-        ("seated-standing", "idle", 0, "legs", "left", "clay"),
-        ("seated-extend", "extend", 2.5, "legs", "left", "clay"),
-        ("seated-load", "settle", 1.35, "seat", "left", "cloth"),
-        ("seated-settled", "settle", 2.7, "seat", "angle", "clay"),
-    ]:
-        shot(
-            tag,
             1456,
-            690,
+            692,
             mode=mode,
             t=t,
-            focus=focus,
             view=view,
-            side="L",
             style=style,
+            side=side,
+            focus=focus,
         )
-    shot(
-        "circled",
-        1340,
-        877,
-        mode="seatPhone",
-        t=1.2,
-        side="R",
-        view="kneeSide",
-        focus="seat",
-    )
-    shot(
-        "circled-knee",
-        1430,
-        464,
-        mode="seatPhone",
-        t=1.2,
-        side="R",
-        view="kneeSide",
-        focus="Shin",
-        zoom=1.04,
-    )
-    shot("25", 1440, 720, layout="25", scheme="D", mode="next", t=1.64, motion=True)
-    shot("26", 1440, 814, layout="26", scheme="D", mode="next", t=1.64, motion=True)
-    shot(
-        "short",
-        1336,
-        685,
-        scheme="CD",
-        mode="prev",
-        height=180,
-        t=1.64,
-        view="right",
-        motion=True,
-    )
-    shot(
-        "page",
-        1240,
-        780,
-        layout="matrix",
-        mode="next",
-        t=1.64,
-        focus="Fore",
-        view="angle",
-        style="cloth",
-    )
+    for name, mode, view, t in [
+        ("phone", "standPhone", "incident", 1.007),
+        ("watch", "seatWatch", "angle", 1.2),
+        ("rod", "rodWatch", "rodLow", 1.2),
+        ("palm", "seatPhone", "left", 1.2),
+        ("page", "prev", "right", 1.64),
+    ]:
+        shot(
+            "short-" + name,
+            1260,
+            658,
+            mode=mode,
+            view=view,
+            t=t,
+            height=180,
+            style="cloth" if name in ["palm", "page"] else "clay",
+            focus="legs" if name == "palm" else "torso",
+            zoom=1.44 if name == "palm" else 1,
+        )
+    shot("25", 1440, 720, layout="25", scheme="E", mode="next", t=1.64, motion=True)
+    shot("26", 1440, 814, layout="26", scheme="E", mode="next", t=1.64, motion=True)
 
 
 def sequence(mode, view, focus, style, side, layout):
@@ -234,7 +202,12 @@ def sequence(mode, view, focus, style, side, layout):
     from PIL import Image, ImageDraw, ImageFont
     import math, base64, io
 
-    p.set_viewport_size(dict(width=944, height=566 if layout == "matrix" else 440))
+    p.set_viewport_size(
+        dict(
+            width=944,
+            height=506 if view == "axilla" else 566 if layout == "matrix" else 440,
+        )
+    )
     p.evaluate(
         "async o=>study.update({...(await import('./pose.ts')).defaults,...o})",
         dict(
@@ -245,8 +218,8 @@ def sequence(mode, view, focus, style, side, layout):
             focus=focus,
             t=0,
             style=style,
-            scheme="CD",
-            motion=True,
+            scheme="DE",
+            motion=view != "axilla",
         ),
     )
     duration = p.evaluate("study.run.duration")
@@ -262,7 +235,7 @@ def sequence(mode, view, focus, style, side, layout):
         frame = Image.open(io.BytesIO(base64.b64decode(data))).convert("RGB")
         draw = ImageDraw.Draw(frame)
         for row in range(2 if layout == "matrix" else 1):
-            for col, key in enumerate(["C 原形变", "D 新形变"]):
+            for col, key in enumerate(["D 稳定基线", "E 候选"]):
                 note = (
                     ("  ·  " + ("新动作" if row else "原动作"))
                     if layout == "matrix"
@@ -277,7 +250,7 @@ def sequence(mode, view, focus, style, side, layout):
         draw.text((10, frame.height - 27), f"{t:.2f} s", font=font, fill="#23473d")
         frames.append(frame)
     frames[0].save(
-        shots / (mode + ".webp"),
+        shots / (("axilla" if view == "axilla" else mode) + ".webp"),
         save_all=True,
         append_images=frames[1:],
         duration=83,
@@ -289,8 +262,15 @@ def sequence(mode, view, focus, style, side, layout):
 
 
 def sweep():
-    p.set_viewport_size(dict(width=920, height=540))
+    height = 180 if "180" in sys.argv else 185
+    p.set_viewport_size(dict(width=644, height=399))
+    log = base / f"e-motion-{height}.json"
+    if "resume" in sys.argv and log.exists():
+        records.update(json.loads(log.read_text("utf8")))
     for mode in [
+        "pot",
+        "cup",
+        "lower",
         "settle",
         "extend",
         "cycle",
@@ -321,6 +301,8 @@ def sweep():
                 [False, True]
                 if mode
                 in [
+                    "rodWatch",
+                    "lower",
                     "standWatch",
                     "seatWatch",
                     "standPhone",
@@ -341,13 +323,15 @@ def sweep():
                     )
                     + ("" if motion else "-base")
                 )
+                if key in records:
+                    continue
                 row = p.evaluate(
                     "async a=>(await import('./measure.ts')).sweep(study,...a)",
-                    [mode, side, motion],
+                    [mode, side, motion, height],
                 )
                 records[key] = row
                 print(key, row["frames"], row["rows"]["D"]["maxRollStep"], flush=True)
-                write("motion", records)
+                write("motion-" + str(height), records)
 
 
 def films():
@@ -355,6 +339,10 @@ def films():
         content="aside,footer,.panels{display:none}.stage{inset:0}main{flex-direction:row}"
     )
     for args in [
+        ("rodWatch", "rodLow", "torso", "clay", "L", "matrix"),
+        ("rodWatch", "axilla", "torso", "clay", "L", "normal"),
+        ("pot", "angle", "torso", "cloth", "R", "normal"),
+        ("cup", "right", "torso", "clay", "R", "normal"),
         ("standPhone", "angle", "torso", "clay", "R", "matrix"),
         ("seatWatch", "angle", "torso", "clay", "L", "matrix"),
         ("standWatch", "front", "torso", "cloth", "L", "matrix"),
@@ -369,7 +357,8 @@ def films():
         ("arc", "front", "Upper", "clay", "R", "normal"),
         ("pole", "front", "Fore", "clay", "L", "normal"),
     ]:
-        sequence(*args)
+        if len(sys.argv) < 4 or args[0] in sys.argv[3:]:
+            sequence(*args)
 
 
 def tea(b):
@@ -412,11 +401,30 @@ with sync_playwright() as pw:
     p.on(
         "console", lambda m: errors.append(m.text[:500]) if m.type == "error" else None
     )
-    p.goto(url)
+    p.goto(url + ("?withH" if "withH" in sys.argv else ""))
     p.wait_for_function(
         'window.study?.run && !document.querySelector("strong")', timeout=50000
     )
     task = sys.argv[2] if len(sys.argv) > 2 else "all"
+    if task == "paired":
+        from evidence import paired
+
+        paired(p, write, high)
+    if task == "stitch":
+        from evidence import tailoring
+
+        tailoring(p, shots, write)
+    if task == "hfilms":
+        from evidence import native_motion
+
+        native_motion(p, write)
+    if task in ("native", "fixtures"):
+        from evidence import native_checks, fixtures
+
+        if task == "native":
+            native_checks(p, base, write)
+        else:
+            fixtures(p, base)
     if task in ("metrics", "all"):
         p.add_style_tag(
             content="aside,footer,.panels{display:none}.stage{inset:0}main{flex-direction:row}"
@@ -431,18 +439,12 @@ with sync_playwright() as pw:
         target = "metrics-high" if high else "metrics"
         if "repeat" in sys.argv:
             # 同一块 GPU 的独立复测只追加各配置的计时，保留首轮长帧。
-            first = json.loads((base / (target + ".json")).read_text("utf8"))
+            first = json.loads((base / ("e-" + target + ".json")).read_text("utf8"))
             assert first["gpu"] == record["gpu"] and first["size"] == record["size"]
-            times = {}
-            for label in "ACD":
-                row = record["models"]["185"][label]
-                assert first["models"]["185"][label]["bytes"] == row["bytes"]
-                times[label] = {
-                    k: row[k]
-                    for k in ("clay", "cloth", "zero", "plain", "dense")
-                    if k in row
-                }
-            first["repeat"] = times
+            for h, models in record["models"].items():
+                for label, row in models.items():
+                    assert first["models"][h][label]["bytes"] == row["bytes"]
+            first["repeat"] = record
             write(target, first)
         else:
             write(target, record)
@@ -463,7 +465,7 @@ with sync_playwright() as pw:
                 "fit-" + str(stature),
                 1500,
                 694,
-                scheme="D",
+                scheme="E",
                 height=stature,
                 mode="seatPhone",
                 focus="legs",

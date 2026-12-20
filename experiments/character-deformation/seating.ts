@@ -111,7 +111,7 @@ export async function seating(lab: Studio, fast = false) {
           ]) as State["mode"][]) {
         await lab.update({
           ...defaults,
-          scheme: fast ? "D" : "CD",
+          scheme: fast ? "E" : "DE",
           mode,
           height,
           side: "L",

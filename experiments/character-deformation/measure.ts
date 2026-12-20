@@ -42,6 +42,34 @@ function modelInfo(a: Character) {
     max,
     maxNormError,
     morphBytes,
+    channels: a.meshes.flatMap((m) => {
+      const g = m.geometry,
+        n = m.morphTargetInfluences?.length || 0;
+      if (!n) return [];
+      const count = g.attributes.position.count,
+        stride = g.morphAttributes.normal ? 2 : 1;
+      const w = Math.min(16384, count * stride),
+        h = Math.ceil((count * stride) / w);
+      let active = 0;
+      for (const [i, attr] of g.morphAttributes.position!.entries()) {
+        const nor = g.morphAttributes.normal?.[i];
+        for (let j = 0; j < attr.count; j++) {
+          if (
+            [attr, nor].some(
+              (a) =>
+                a &&
+                Math.max(
+                  Math.abs(a.getX(j)),
+                  Math.abs(a.getY(j)),
+                  Math.abs(a.getZ(j)),
+                ) > 1e-7,
+            )
+          )
+            active++;
+        }
+      }
+      return [{ mesh: m.name, n, count, active, textureBytes: w * h * n * 16 }];
+    }),
     keys: keys.size,
   };
 }
@@ -189,6 +217,7 @@ export async function measure(lab: Studio) {
   const gl = lab.r.getContext() as WebGL2RenderingContext;
   const dbg = gl.getExtension("WEBGL_debug_renderer_info");
   const ext = gl.getExtension("EXT_disjoint_timer_query_webgl2");
+  const candidate = await (await fetch("./e-build.json")).json();
   const refs = await (await fetch("./blender.json")).json();
   const out: any = {
     gpu: dbg && gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL),
@@ -213,14 +242,18 @@ export async function measure(lab: Studio) {
     const base = {
       height,
       mode: "joint" as const,
-      scheme: "ACD",
+      scheme: "DE",
       focus: "Fore",
     };
     await run(base);
     for (const [id, a] of lab.models)
       records[id] = {
         ...modelInfo(a),
-        agreement: agreement(a, id, refs[height][id]),
+        agreement: agreement(
+          a,
+          id,
+          id === "E" ? candidate[height].compare : refs[height][id],
+        ),
         angles: {},
         support: {},
       };
@@ -237,7 +270,7 @@ export async function measure(lab: Studio) {
     }
     for (const mode of ["idle", "relax", "next"] as const)
       for (const style of ["clay", "cloth"]) {
-        await run({ height, mode, style, scheme: "ACD" });
+        await run({ height, mode, style, scheme: "DE" });
         for (const [id, a] of lab.models)
           records[id].support[mode + style] = support(a, mode !== "idle");
       }
@@ -245,162 +278,211 @@ export async function measure(lab: Studio) {
   out.ablation = {};
   for (const helper of [true, false])
     for (const shape of [true, false]) {
-      await run({ mode: "joint", scheme: "ACD", helper, shape, t: 0 });
+      await run({ mode: "joint", scheme: "DE", helper, shape, t: 0 });
       out.ablation["helper=" + helper + " shape=" + shape] = Object.fromEntries(
         [...lab.models].map(([id, a]) => [id, section(a, false)]),
       );
     }
-  for (const id of "ACD") {
-    const row = out.models[185][id];
-    for (const style of ["clay", "cloth"]) {
-      await run({ scheme: id, mode: "relax", style, t: 0 });
-      const a = lab.models.get(id)!;
-      let masked: Uint8Array | undefined;
-      const bench = async (test: string) => {
-        const data = (row[test] = {
-          calls: lab.r.info.render.calls,
-          triangles: lab.r.info.render.triangles,
-          memory: { ...lab.r.info.memory },
-          cpu: null as any,
-          gpu: null as any,
-          submitWait: null as any,
-        });
-        const cpu: number[] = [],
-          gpu: number[] = [],
-          wait: number[] = [];
-        if (test === style) {
-          for (let i = 0; i < 12; i++) {
-            const begin = performance.now();
-            for (let j = 0; j < 10; j++) {
-              a.sample({ clip: "relax" }, (i * 10 + j) / 60);
-              pose(a, id, lab.state, style === "clay", true);
-            }
-            if (i > 1) cpu.push((performance.now() - begin) / 10);
-          }
-          data.cpu = quant(cpu);
-          lab.draw();
-        }
-        const pixel = new Uint8Array(4);
-        for (let i = 0; i < 22; i++) {
-          await raf();
-          lab.r.info.reset();
-          const query = ext ? gl.createQuery() : null;
-          if (query) gl.beginQuery(ext.TIME_ELAPSED_EXT, query);
-          const begin = performance.now();
-          lab.r.render(lab.scene, lab.cam);
-          if (query) gl.endQuery(ext.TIME_ELAPSED_EXT);
-          gl.readPixels(1, 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
-          if (i > 3) wait.push(performance.now() - begin);
-          if (query) {
-            for (
-              let j = 0;
-              j < 6 && !gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE);
-              j++
-            )
-              await raf();
-            if (
-              i > 3 &&
-              gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE) &&
-              !gl.getParameter(ext.GPU_DISJOINT_EXT)
-            )
-              gpu.push(gl.getQueryParameter(query, gl.QUERY_RESULT) / 1e6);
-            gl.deleteQuery(query);
-          }
-        }
-        data.calls = lab.r.info.render.calls;
-        data.triangles = lab.r.info.render.triangles;
-        if (id === "D" && (test === "clay" || test === "dense")) {
-          const bytes = new Uint8Array(
-            gl.drawingBufferWidth * gl.drawingBufferHeight * 4,
-          );
-          gl.readPixels(
-            0,
-            0,
-            gl.drawingBufferWidth,
-            gl.drawingBufferHeight,
-            gl.RGBA,
-            gl.UNSIGNED_BYTE,
-            bytes,
-          );
-          if (masked) {
-            let peak = 0,
-              changed = 0,
-              sum = 0;
-            for (let i = 0; i < bytes.length; i++) {
-              const d = Math.abs(bytes[i] - masked[i]);
-              if (d > 0) changed++;
-              peak = Math.max(peak, d);
-              sum += d;
-            }
-            row.maskDiff = { peak, changed, mean: sum / bytes.length };
-          } else masked = bytes;
-        }
-        data.gpu = quant(gpu);
-        data.submitWait = quant(wait);
-      };
-      await bench(style);
-      if (id === "D" && style === "clay") {
-        // 只替换白模材质，保留同一网格、激活键、形态纹理及相机，测量跳过空通道的收益。
-        const simple = new T.MeshStandardMaterial({ color: 0xe5daca });
-        const saved = a.meshes.map((m) => m.material);
-        for (const m of a.meshes)
-          if (m.visible && m.name !== "TrainingShorts") m.material = simple;
-        await bench("dense");
-        a.meshes.forEach((m, i) => {
-          m.material = saved[i];
-        });
-        simple.dispose();
+  for (const height of [185, 180])
+    for (const id of height === 185 && location.search.includes("withH")
+      ? "DEH"
+      : "DE") {
+      if (id === "H") {
+        await run({ height, scheme: id, mode: "relax", style: "clay", t: 0 });
+        const h = lab.native!;
+        out.models[height].H = {
+          faces: h.model.geometry.index!.count / 3,
+          vertices: h.model.geometry.attributes.position.count,
+          bones: h.bones,
+          influences: h.weights,
+          histogram: h.histogram,
+          distribution: h.distribution,
+          bytes: h.bytes,
+          keys: 0,
+          morphBytes: 0,
+        };
       }
-      if (style === "clay") {
-        // 零权重保留形态纹理和着色器分支。移除输入时更换几何体，保证程序重新编译。
-        const active = a.meshes.filter(
-          (m) => m.visible && m.morphTargetInfluences?.length,
-        );
-        for (const m of active) m.morphTargetInfluences!.fill(0);
-        await bench("zero");
-        const originals = active.map((m) => m.geometry);
-        for (const m of active) {
-          const bare = new T.BufferGeometry();
-          bare.index = m.geometry.index;
-          bare.attributes = m.geometry.attributes;
-          bare.boundingSphere = m.geometry.boundingSphere;
-          m.geometry = bare;
+      const row = out.models[height][id];
+      for (const style of id === "H" ? ["clay"] : ["clay", "cloth"]) {
+        await run({ height, scheme: id, mode: "relax", style, t: 0 });
+        const a = lab.models.get(id)!;
+        let masked: Uint8Array | undefined;
+        const bench = async (test: string) => {
+          const data = (row[test] = {
+            calls: lab.r.info.render.calls,
+            triangles: lab.r.info.render.triangles,
+            memory: { ...lab.r.info.memory },
+            cpu: null as any,
+            gpu: null as any,
+            active: a.meshes
+              .filter((m) => m.visible)
+              .map((m) => [
+                m.name,
+                m.morphTargetInfluences?.filter((w) => Math.abs(w) > 1e-6)
+                  .length || 0,
+              ]),
+            long: null as unknown,
+            submitWait: null as any,
+          });
+          const cpu: number[] = [],
+            gpu: number[] = [],
+            wait: number[] = [];
+          if (test === style) {
+            for (let i = 0; i < 12; i++) {
+              const begin = performance.now();
+              for (let j = 0; j < 10; j++) {
+                a.sample({ clip: "relax" }, (i * 10 + j) / 60);
+                pose(
+                  a,
+                  id === "H" ? "D" : id,
+                  lab.state,
+                  style === "clay",
+                  true,
+                );
+                if (id === "H")
+                  lab.native!.solve(a, lab.state, lab.native!.model.material);
+              }
+              if (i > 1) cpu.push((performance.now() - begin) / 10);
+            }
+            data.cpu = quant(cpu);
+            lab.draw();
+          }
+          const pixel = new Uint8Array(4);
+          for (let i = 0; i < 22; i++) {
+            await raf();
+            lab.r.info.reset();
+            const query = ext ? gl.createQuery() : null;
+            if (query) gl.beginQuery(ext.TIME_ELAPSED_EXT, query);
+            const begin = performance.now();
+            lab.r.render(lab.scene, lab.cam);
+            if (query) gl.endQuery(ext.TIME_ELAPSED_EXT);
+            gl.readPixels(1, 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+            if (i > 3) wait.push(performance.now() - begin);
+            if (query) {
+              for (
+                let j = 0;
+                j < 6 &&
+                !gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE);
+                j++
+              )
+                await raf();
+              if (
+                i > 3 &&
+                gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE) &&
+                !gl.getParameter(ext.GPU_DISJOINT_EXT)
+              )
+                gpu.push(gl.getQueryParameter(query, gl.QUERY_RESULT) / 1e6);
+              gl.deleteQuery(query);
+            }
+          }
+          data.calls = lab.r.info.render.calls;
+          data.triangles = lab.r.info.render.triangles;
+          if (id !== "H" && (test === "clay" || test === "dense")) {
+            const bytes = new Uint8Array(
+              gl.drawingBufferWidth * gl.drawingBufferHeight * 4,
+            );
+            gl.readPixels(
+              0,
+              0,
+              gl.drawingBufferWidth,
+              gl.drawingBufferHeight,
+              gl.RGBA,
+              gl.UNSIGNED_BYTE,
+              bytes,
+            );
+            if (masked) {
+              let peak = 0,
+                changed = 0,
+                sum = 0;
+              for (let i = 0; i < bytes.length; i++) {
+                const d = Math.abs(bytes[i] - masked[i]);
+                if (d > 0) changed++;
+                peak = Math.max(peak, d);
+                sum += d;
+              }
+              row.maskDiff = { peak, changed, mean: sum / bytes.length };
+            } else masked = bytes;
+          }
+          data.long = {
+            gpu16: gpu.filter((x) => x > 16.67).length,
+            gpu33: gpu.filter((x) => x > 33.33).length,
+            max: gpu.length ? Math.max(...gpu) : null,
+            wait33: wait.filter((x) => x > 33.33).length,
+          };
+          data.gpu = quant(gpu);
+          data.submitWait = quant(wait);
+        };
+        await bench(style);
+        if (id === "H") continue;
+        if (style === "clay") {
+          // 只替换白模材质，保留同一网格、激活键、形态纹理及相机，测量跳过空通道的收益。
+          const simple = new T.MeshStandardMaterial({ color: 0xe5daca });
+          const saved = a.meshes.map((m) => m.material);
+          for (const m of a.meshes)
+            if (m.visible && m.name !== "TrainingShorts") m.material = simple;
+          await bench("dense");
+          a.meshes.forEach((m, i) => {
+            m.material = saved[i];
+          });
+          simple.dispose();
         }
-        await bench("plain");
-        active.forEach((m, i) => {
-          m.geometry.dispose();
-          m.geometry = originals[i];
-        });
+        if (style === "clay") {
+          // 零权重保留形态纹理和着色器分支。移除输入时更换几何体，保证程序重新编译。
+          const active = a.meshes.filter(
+            (m) => m.visible && m.morphTargetInfluences?.length,
+          );
+          for (const m of active) m.morphTargetInfluences!.fill(0);
+          await bench("zero");
+          const originals = active.map((m) => m.geometry);
+          for (const m of active) {
+            const bare = new T.BufferGeometry();
+            bare.index = m.geometry.index;
+            bare.attributes = m.geometry.attributes;
+            bare.boundingSphere = m.geometry.boundingSphere;
+            m.geometry = bare;
+          }
+          await bench("plain");
+          active.forEach((m, i) => {
+            m.geometry.dispose();
+            m.geometry = originals[i];
+          });
+        }
       }
     }
-  }
   // 动作实验计入原采样、同步和二次解算，不含绘制与资产装配。
   out.coordination = {};
-  for (const mode of ["seatWatch", "standPhone", "next"] as const) {
-    await run({ mode, scheme: "D", style: "cloth", motion: true });
-    const result: Record<string, number[]> = {};
-    for (const motion of [false, true]) {
-      const times = [];
-      for (let i = 0; i < 14; i++) {
-        const start = performance.now();
-        for (let j = 0; j < 6; j++) {
-          const t = ((i * 6 + j) * lab.run.duration) / 84;
-          lab.state.t = t;
-          lab.sample(motion);
-          pose(
-            lab.models.get("D")!,
-            "D",
-            { ...lab.state, motion },
-            false,
-            lab.run.walk.seated,
-          );
+  for (const id of ["D", "E"])
+    for (const mode of [
+      "seatWatch",
+      "standPhone",
+      "next",
+      "seatPhone",
+      "rodWatch",
+    ] as const) {
+      await run({ mode, scheme: id, style: "cloth", motion: true });
+      const result: Record<string, number[]> = {};
+      for (const motion of [false, true]) {
+        const times = [];
+        for (let i = 0; i < 14; i++) {
+          const start = performance.now();
+          for (let j = 0; j < 6; j++) {
+            const t = ((i * 6 + j) * lab.run.duration) / 84;
+            lab.state.t = t;
+            lab.sample(motion);
+            pose(
+              lab.models.get(id)!,
+              id,
+              { ...lab.state, motion },
+              false,
+              lab.run.walk.seated,
+            );
+          }
+          if (i >= 2) times.push((performance.now() - start) / 6);
         }
-        if (i >= 2) times.push((performance.now() - start) / 6);
+        result[motion ? "improved" : "original"] = quant(times);
       }
-      result[motion ? "improved" : "original"] = quant(times);
+      out.coordination[id + "-" + mode] = result;
     }
-    out.coordination[mode] = result;
-  }
   for (const mode of [
     "idle",
     "seatWatch",
@@ -413,7 +495,7 @@ export async function measure(lab: Studio) {
     "idle",
   ] as const) {
     const start = performance.now();
-    await run({ mode, scheme: "D", t: 1 });
+    await run({ mode, scheme: "E", t: 1 });
     out.switches.push({
       mode,
       ms: performance.now() - start,
@@ -431,23 +513,26 @@ export async function sweep(
   mode: State["mode"],
   side: State["side"] = "R",
   motion = true,
+  height = 185,
 ) {
   const L = { ...neutral, elbow: 145, knee: 120, roll: 80, wrist: 33 },
     R = { ...L, roll: -80, wrist: -33 };
   await lab.update({
     ...defaults,
     mode,
+    height,
     side,
     motion,
     t: 0,
     view: "angle",
     L: mode === "cycle" ? L : { ...neutral },
     R: mode === "cycle" ? R : { ...neutral },
-    scheme: "ACD",
+    scheme: "DE",
   });
   const n = Math.ceil(lab.run.duration * 30),
     rows: any = {},
     prev = new Map<string, V[]>();
+  let teaMM = 0;
   const returnPath: number[][] = [];
   const spots = new Map<Character, [T.SkinnedMesh, number][]>();
   for (const [id, a] of lab.models) {
@@ -467,7 +552,7 @@ export async function sweep(
       for (let i = 0; i < q.count; i += 19) {
         const p = new V().fromBufferAttribute(q, i);
         if (
-          ["ShinL", "ShinR", "ForeL", "ForeR"].some(
+          ["ShinL", "ShinR", "ForeL", "ForeR", "UpperL", "UpperR"].some(
             (k) => a.rig.rest[k].distanceTo(p) < 0.102,
           )
         )
@@ -481,6 +566,8 @@ export async function sweep(
   for (let i = 0; i <= n; i++) {
     lab.state.t = (i * lab.run.duration) / n;
     lab.draw();
+    if (lab.tea && lab.state.t >= 1 && lab.state.t <= 5)
+      teaMM = Math.max(teaMM, lab.tea.error());
     for (const [id, a] of lab.models) {
       if (mode === "standPhone" && id === "D" && lab.state.t > 1.8)
         returnPath.push([lab.state.t, ...a.rig.pos("HandR").toArray()]);
@@ -569,11 +656,11 @@ export async function sweep(
     )
       throw Error(mode + " 关节跳变或接触偏移 " + JSON.stringify(row));
   }
-  return { frames: n + 1, rows, returnPath };
+  return { frames: n + 1, rows, returnPath, teaMM };
 }
 
-// 在导出的 D 上按绑定坐标查找原食指接触点，不能沿用重布线前的顶点序号。
-// 只绘制 D，A 保留控制器的原始解，供托书、握竿、腕表及手机的接触姿态比对。
+// 在导出的 E 上按绑定坐标查找原食指接触点，不能沿用重布线前的顶点序号。
+// 只绘制 E，A 保留控制器的原始解，供托书、握竿、腕表及手机的接触姿态比对。
 export async function contacts(lab: Studio) {
   const results: Record<string, Record<string, number>> = {};
   for (const height of [185, 180]) {
@@ -585,6 +672,7 @@ export async function contacts(lab: Studio) {
       "next",
       "prev",
       "rod",
+      "rodWatch",
     ] as const) {
       const touch = mode.endsWith("Tap"),
         watch = mode.endsWith("Watch");
@@ -594,13 +682,13 @@ export async function contacts(lab: Studio) {
         mode,
         height,
         side,
-        scheme: "D",
+        scheme: "E",
         motion: true,
         style: "cloth",
         t: 0,
       });
       const { a, A, device } = lab.run;
-      const d = lab.models.get("D")!;
+      const d = lab.models.get("E")!;
       const arms = (m: Character) => m.meshes.find((q) => q.name === "Arms")!;
       const source = arms(a),
         skin = arms(d);

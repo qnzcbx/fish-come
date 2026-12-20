@@ -1,0 +1,6658 @@
+{
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce MX330 (0x00001D16) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "timer": true,
+  "size": [
+    960,
+    540
+  ],
+  "models": {
+    "180": {
+      "A": {
+        "bytes": 20206320,
+        "vertices": 149689,
+        "faces": 293292,
+        "bones": 74,
+        "influences": 355383,
+        "max": 4,
+        "maxNormError": 5.21540641784668e-08,
+        "morphBytes": 27046296,
+        "channels": [
+          {
+            "mesh": "Pants",
+            "n": 1,
+            "count": 6111,
+            "active": 2915,
+            "textureBytes": 195552
+          },
+          {
+            "mesh": "PantsSeams",
+            "n": 1,
+            "count": 1584,
+            "active": 525,
+            "textureBytes": 50688
+          },
+          {
+            "mesh": "Shirt",
+            "n": 8,
+            "count": 39573,
+            "active": 171033,
+            "textureBytes": 10485760
+          },
+          {
+            "mesh": "ShirtButtons",
+            "n": 3,
+            "count": 1892,
+            "active": 1146,
+            "textureBytes": 181632
+          },
+          {
+            "mesh": "ShirtSeams",
+            "n": 5,
+            "count": 9852,
+            "active": 8959,
+            "textureBytes": 2621440
+          },
+          {
+            "mesh": "Neckline",
+            "n": 11,
+            "count": 4469,
+            "active": 15011,
+            "textureBytes": 1573088
+          },
+          {
+            "mesh": "Body",
+            "n": 11,
+            "count": 13279,
+            "active": 50921,
+            "textureBytes": 5767168
+          },
+          {
+            "mesh": "Biceps",
+            "n": 11,
+            "count": 11604,
+            "active": 51636,
+            "textureBytes": 5767168
+          },
+          {
+            "mesh": "Arms",
+            "n": 11,
+            "count": 19900,
+            "active": 12033,
+            "textureBytes": 8650752
+          },
+          {
+            "mesh": "Shorts",
+            "n": 11,
+            "count": 247,
+            "active": 319,
+            "textureBytes": 86944
+          },
+          {
+            "mesh": "Legs",
+            "n": 11,
+            "count": 2776,
+            "active": 2152,
+            "textureBytes": 977152
+          },
+          {
+            "mesh": "Feet",
+            "n": 11,
+            "count": 8815,
+            "active": 2816,
+            "textureBytes": 5767168
+          },
+          {
+            "mesh": "Crown",
+            "n": 11,
+            "count": 3330,
+            "active": 2560,
+            "textureBytes": 1172160
+          },
+          {
+            "mesh": "TrainingShorts",
+            "n": 11,
+            "count": 3554,
+            "active": 3260,
+            "textureBytes": 1251008
+          }
+        ],
+        "keys": 13,
+        "agreement": {
+          "found": 174,
+          "total": 174,
+          "p95": 0.00037279764055475856,
+          "max": 0.023208844909995013
+        },
+        "angles": {
+          "0": {
+            "elbow": 14.523809426219985,
+            "knee": 11.875970727937633,
+            "arm": null,
+            "leg": null
+          },
+          "30": {
+            "elbow": 14.523809426219985,
+            "knee": 11.875970727937633,
+            "arm": null,
+            "leg": null
+          },
+          "45": {
+            "elbow": 14.523809426219985,
+            "knee": 11.875970727937633,
+            "arm": null,
+            "leg": null
+          },
+          "60": {
+            "elbow": 14.523809426219985,
+            "knee": 11.875970727937633,
+            "arm": null,
+            "leg": null
+          },
+          "90": {
+            "elbow": 14.523809426219985,
+            "knee": 11.875970727937633,
+            "arm": [
+              51.36,
+              49.61,
+              49.98,
+              1.05,
+              42.54
+            ],
+            "leg": [
+              56.27,
+              60.28,
+              69.37,
+              2.54,
+              57.05
+            ]
+          },
+          "120": {
+            "elbow": 14.523809426219985,
+            "knee": 11.875970727937633,
+            "arm": null,
+            "leg": null
+          },
+          "135": {
+            "elbow": 14.523809426219985,
+            "knee": 11.875970727937633,
+            "arm": null,
+            "leg": null
+          },
+          "145": {
+            "elbow": 14.523809426219985,
+            "knee": 11.875970727937633,
+            "arm": null,
+            "leg": null
+          }
+        },
+        "support": {
+          "idleclay": [
+            -0.0,
+            -0.0
+          ],
+          "idlecloth": [
+            -0.0,
+            -0.0
+          ],
+          "relaxclay": [
+            -0.0,
+            -0.0,
+            -3.2
+          ],
+          "relaxcloth": [
+            -0.0,
+            -0.0,
+            -3.2
+          ],
+          "nextclay": [
+            -0.0,
+            -0.0,
+            1.9
+          ],
+          "nextcloth": [
+            -0.0,
+            -0.0,
+            1.9
+          ]
+        }
+      },
+      "D": {
+        "bytes": 22488820,
+        "vertices": 148530,
+        "faces": 290974,
+        "bones": 74,
+        "influences": 359655,
+        "max": 4,
+        "maxNormError": 5.21540641784668e-08,
+        "morphBytes": 28963152,
+        "channels": [
+          {
+            "mesh": "Pants",
+            "n": 1,
+            "count": 6111,
+            "active": 3665,
+            "textureBytes": 195552
+          },
+          {
+            "mesh": "PantsSeams",
+            "n": 1,
+            "count": 1584,
+            "active": 854,
+            "textureBytes": 50688
+          },
+          {
+            "mesh": "Shirt",
+            "n": 13,
+            "count": 39573,
+            "active": 202992,
+            "textureBytes": 17039360
+          },
+          {
+            "mesh": "ShirtButtons",
+            "n": 1,
+            "count": 1892,
+            "active": 1074,
+            "textureBytes": 60544
+          },
+          {
+            "mesh": "ShirtSeams",
+            "n": 7,
+            "count": 9852,
+            "active": 10626,
+            "textureBytes": 3670016
+          },
+          {
+            "mesh": "Neckline",
+            "n": 8,
+            "count": 4469,
+            "active": 17621,
+            "textureBytes": 1144064
+          },
+          {
+            "mesh": "Body",
+            "n": 13,
+            "count": 12789,
+            "active": 53772,
+            "textureBytes": 6815744
+          },
+          {
+            "mesh": "Biceps",
+            "n": 14,
+            "count": 10964,
+            "active": 58367,
+            "textureBytes": 7340032
+          },
+          {
+            "mesh": "Arms",
+            "n": 10,
+            "count": 19900,
+            "active": 16190,
+            "textureBytes": 7864320
+          },
+          {
+            "mesh": "Shorts",
+            "n": 5,
+            "count": 247,
+            "active": 343,
+            "textureBytes": 39520
+          },
+          {
+            "mesh": "Legs",
+            "n": 5,
+            "count": 2776,
+            "active": 5009,
+            "textureBytes": 444160
+          },
+          {
+            "mesh": "Crown",
+            "n": 8,
+            "count": 3301,
+            "active": 1962,
+            "textureBytes": 845056
+          },
+          {
+            "mesh": "TrainingShorts",
+            "n": 5,
+            "count": 3554,
+            "active": 5216,
+            "textureBytes": 568640
+          }
+        ],
+        "keys": 24,
+        "agreement": {
+          "found": 174,
+          "total": 174,
+          "p95": 0.0003348550290483166,
+          "max": 0.00040416432859940077
+        },
+        "angles": {
+          "0": {
+            "elbow": 6.156649318399953e-06,
+            "knee": 0,
+            "arm": null,
+            "leg": null
+          },
+          "30": {
+            "elbow": 29.999993735100173,
+            "knee": 29.99999999999999,
+            "arm": null,
+            "leg": null
+          },
+          "45": {
+            "elbow": 44.99999390713892,
+            "knee": 44.99999999999998,
+            "arm": null,
+            "leg": null
+          },
+          "60": {
+            "elbow": 59.99999420155518,
+            "knee": 59.99999999999998,
+            "arm": null,
+            "leg": null
+          },
+          "90": {
+            "elbow": 89.9999948300182,
+            "knee": 90.00000000000001,
+            "arm": [
+              101.37,
+              65.48,
+              87.79,
+              29.1,
+              46.74
+            ],
+            "leg": [
+              88.99,
+              85.37,
+              145.95,
+              32.11,
+              47.62
+            ]
+          },
+          "120": {
+            "elbow": 119.99999499175564,
+            "knee": 119.99999999999996,
+            "arm": null,
+            "leg": null
+          },
+          "135": {
+            "elbow": 134.99999481958375,
+            "knee": 119.99999999999996,
+            "arm": null,
+            "leg": null
+          },
+          "145": {
+            "elbow": 144.99999463255608,
+            "knee": 119.99999999999996,
+            "arm": null,
+            "leg": null
+          }
+        },
+        "support": {
+          "idleclay": [
+            0,
+            0
+          ],
+          "idlecloth": [
+            -0.0,
+            -0.0
+          ],
+          "relaxclay": [
+            0.1,
+            0,
+            -0.2
+          ],
+          "relaxcloth": [
+            -0.0,
+            -0.0,
+            -0.3
+          ],
+          "nextclay": [
+            -0.0,
+            -0.0,
+            -0.2
+          ],
+          "nextcloth": [
+            -0.0,
+            -0.0,
+            -0.2
+          ]
+        },
+        "clay": {
+          "calls": 31,
+          "triangles": 151278,
+          "memory": {
+            "geometries": 31,
+            "textures": 13
+          },
+          "cpu": [
+            10,
+            3.0800000011920927,
+            3.9099999994039534
+          ],
+          "gpu": [
+            18,
+            6.265856,
+            6.330368
+          ],
+          "active": [
+            [
+              "Ear1",
+              0
+            ],
+            [
+              "Ear-1",
+              0
+            ],
+            [
+              "Neckline",
+              2
+            ],
+            [
+              "Body",
+              5
+            ],
+            [
+              "Biceps",
+              6
+            ],
+            [
+              "Arms",
+              7
+            ],
+            [
+              "Shorts",
+              5
+            ],
+            [
+              "Legs",
+              5
+            ],
+            [
+              "Feet",
+              0
+            ],
+            [
+              "Crown",
+              2
+            ],
+            [
+              "TrainingShorts",
+              5
+            ]
+          ],
+          "long": {
+            "gpu16": 0,
+            "gpu33": 0,
+            "max": 6.330368,
+            "wait33": 0
+          },
+          "submitWait": [
+            18,
+            9.900000005960464,
+            10.5
+          ]
+        },
+        "dense": {
+          "calls": 31,
+          "triangles": 151278,
+          "memory": {
+            "geometries": 31,
+            "textures": 13
+          },
+          "cpu": null,
+          "gpu": [
+            18,
+            13.478912,
+            13.585408
+          ],
+          "active": [
+            [
+              "Ear1",
+              0
+            ],
+            [
+              "Ear-1",
+              0
+            ],
+            [
+              "Neckline",
+              2
+            ],
+            [
+              "Body",
+              5
+            ],
+            [
+              "Biceps",
+              6
+            ],
+            [
+              "Arms",
+              7
+            ],
+            [
+              "Shorts",
+              5
+            ],
+            [
+              "Legs",
+              5
+            ],
+            [
+              "Feet",
+              0
+            ],
+            [
+              "Crown",
+              2
+            ],
+            [
+              "TrainingShorts",
+              5
+            ]
+          ],
+          "long": {
+            "gpu16": 0,
+            "gpu33": 0,
+            "max": 13.585408,
+            "wait33": 0
+          },
+          "submitWait": [
+            18,
+            17.099999994039536,
+            17.5
+          ]
+        },
+        "maskDiff": {
+          "peak": 0,
+          "changed": 0,
+          "mean": 0
+        },
+        "zero": {
+          "calls": 31,
+          "triangles": 151278,
+          "memory": {
+            "geometries": 31,
+            "textures": 13
+          },
+          "cpu": null,
+          "gpu": [
+            18,
+            2.894848,
+            2.92864
+          ],
+          "active": [
+            [
+              "Ear1",
+              0
+            ],
+            [
+              "Ear-1",
+              0
+            ],
+            [
+              "Neckline",
+              0
+            ],
+            [
+              "Body",
+              0
+            ],
+            [
+              "Biceps",
+              0
+            ],
+            [
+              "Arms",
+              0
+            ],
+            [
+              "Shorts",
+              0
+            ],
+            [
+              "Legs",
+              0
+            ],
+            [
+              "Feet",
+              0
+            ],
+            [
+              "Crown",
+              0
+            ],
+            [
+              "TrainingShorts",
+              0
+            ]
+          ],
+          "long": {
+            "gpu16": 0,
+            "gpu33": 0,
+            "max": 2.92864,
+            "wait33": 0
+          },
+          "submitWait": [
+            18,
+            6,
+            6.200000017881393
+          ]
+        },
+        "plain": {
+          "calls": 31,
+          "triangles": 151278,
+          "memory": {
+            "geometries": 31,
+            "textures": 13
+          },
+          "cpu": null,
+          "gpu": [
+            18,
+            2.57536,
+            2.627584
+          ],
+          "active": [
+            [
+              "Ear1",
+              0
+            ],
+            [
+              "Ear-1",
+              0
+            ],
+            [
+              "Neckline",
+              0
+            ],
+            [
+              "Body",
+              0
+            ],
+            [
+              "Biceps",
+              0
+            ],
+            [
+              "Arms",
+              0
+            ],
+            [
+              "Shorts",
+              0
+            ],
+            [
+              "Legs",
+              0
+            ],
+            [
+              "Feet",
+              0
+            ],
+            [
+              "Crown",
+              0
+            ],
+            [
+              "TrainingShorts",
+              0
+            ]
+          ],
+          "long": {
+            "gpu16": 0,
+            "gpu33": 0,
+            "max": 2.627584,
+            "wait33": 0
+          },
+          "submitWait": [
+            18,
+            5.699999988079071,
+            5.9000000059604645
+          ]
+        },
+        "cloth": {
+          "calls": 40,
+          "triangles": 222200,
+          "memory": {
+            "geometries": 47,
+            "textures": 18
+          },
+          "cpu": [
+            10,
+            2.9400000005960463,
+            3.2099999994039536
+          ],
+          "gpu": [
+            18,
+            5.330944,
+            5.374976
+          ],
+          "active": [
+            [
+              "Ear1",
+              0
+            ],
+            [
+              "Ear-1",
+              0
+            ],
+            [
+              "Pants",
+              1
+            ],
+            [
+              "PantsSeams",
+              1
+            ],
+            [
+              "Shirt",
+              5
+            ],
+            [
+              "ShirtButtons",
+              1
+            ],
+            [
+              "ShirtCollar",
+              0
+            ],
+            [
+              "ShirtNeck",
+              0
+            ],
+            [
+              "ShirtSeams",
+              5
+            ],
+            [
+              "ShirtStand",
+              0
+            ],
+            [
+              "ShoeLacesL",
+              0
+            ],
+            [
+              "ShoeLacesR",
+              0
+            ],
+            [
+              "ShoeLeatherL",
+              0
+            ],
+            [
+              "ShoeLeatherR",
+              0
+            ],
+            [
+              "ShoeSoleL",
+              0
+            ],
+            [
+              "ShoeSoleR",
+              0
+            ],
+            [
+              "ShoeWeltL",
+              0
+            ],
+            [
+              "ShoeWeltR",
+              0
+            ],
+            [
+              "Arms",
+              7
+            ],
+            [
+              "Crown",
+              2
+            ]
+          ],
+          "long": {
+            "gpu16": 0,
+            "gpu33": 0,
+            "max": 5.374976,
+            "wait33": 0
+          },
+          "submitWait": [
+            18,
+            8.699999988079071,
+            9.100000023841858
+          ]
+        }
+      },
+      "E": {
+        "bytes": 24086312,
+        "vertices": 148530,
+        "faces": 290974,
+        "bones": 76,
+        "influences": 365831,
+        "max": 4,
+        "maxNormError": 5.21540641784668e-08,
+        "morphBytes": 31616400,
+        "channels": [
+          {
+            "mesh": "Pants",
+            "n": 1,
+            "count": 6111,
+            "active": 3665,
+            "textureBytes": 195552
+          },
+          {
+            "mesh": "PantsSeams",
+            "n": 1,
+            "count": 1584,
+            "active": 1217,
+            "textureBytes": 50688
+          },
+          {
+            "mesh": "Shirt",
+            "n": 13,
+            "count": 39573,
+            "active": 202992,
+            "textureBytes": 17039360
+          },
+          {
+            "mesh": "ShirtButtons",
+            "n": 1,
+            "count": 1892,
+            "active": 1074,
+            "textureBytes": 60544
+          },
+          {
+            "mesh": "ShirtSeams",
+            "n": 7,
+            "count": 9852,
+            "active": 10626,
+            "textureBytes": 3670016
+          },
+          {
+            "mesh": "Neckline",
+            "n": 10,
+            "count": 4469,
+            "active": 19589,
+            "textureBytes": 1430080
+          },
+          {
+            "mesh": "Body",
+            "n": 17,
+            "count": 12789,
+            "active": 64805,
+            "textureBytes": 8912896
+          },
+          {
+            "mesh": "Biceps",
+            "n": 18,
+            "count": 10964,
+            "active": 79231,
+            "textureBytes": 9437184
+          },
+          {
+            "mesh": "Arms",
+            "n": 10,
+            "count": 19900,
+            "active": 16320,
+            "textureBytes": 7864320
+          },
+          {
+            "mesh": "Shorts",
+            "n": 5,
+            "count": 247,
+            "active": 343,
+            "textureBytes": 39520
+          },
+          {
+            "mesh": "Legs",
+            "n": 5,
+            "count": 2776,
+            "active": 5009,
+            "textureBytes": 444160
+          },
+          {
+            "mesh": "Crown",
+            "n": 10,
+            "count": 3301,
+            "active": 2318,
+            "textureBytes": 1056320
+          },
+          {
+            "mesh": "TrainingShorts",
+            "n": 5,
+            "count": 3554,
+            "active": 5216,
+            "textureBytes": 568640
+          }
+        ],
+        "keys": 28,
+        "agreement": {
+          "found": 174,
+          "total": 174,
+          "p95": 0.0003249668941436544,
+          "max": 0.00040416432859940077
+        },
+        "angles": {
+          "0": {
+            "elbow": 6.156649318399953e-06,
+            "knee": 0,
+            "arm": null,
+            "leg": null
+          },
+          "30": {
+            "elbow": 29.999993735100173,
+            "knee": 29.99999999999999,
+            "arm": null,
+            "leg": null
+          },
+          "45": {
+            "elbow": 44.99999390713892,
+            "knee": 44.99999999999998,
+            "arm": null,
+            "leg": null
+          },
+          "60": {
+            "elbow": 59.99999420155518,
+            "knee": 59.99999999999998,
+            "arm": null,
+            "leg": null
+          },
+          "90": {
+            "elbow": 89.9999948300182,
+            "knee": 90.00000000000001,
+            "arm": [
+              91.4,
+              63.54,
+              87.41,
+              25.86,
+              46.69
+            ],
+            "leg": [
+              88.99,
+              85.37,
+              145.95,
+              32.11,
+              47.62
+            ]
+          },
+          "120": {
+            "elbow": 119.99999499175564,
+            "knee": 119.99999999999996,
+            "arm": null,
+            "leg": null
+          },
+          "135": {
+            "elbow": 134.99999481958375,
+            "knee": 119.99999999999996,
+            "arm": null,
+            "leg": null
+          },
+          "145": {
+            "elbow": 144.99999463255608,
+            "knee": 119.99999999999996,
+            "arm": null,
+            "leg": null
+          }
+        },
+        "support": {
+          "idleclay": [
+            0,
+            0
+          ],
+          "idlecloth": [
+            -0.0,
+            -0.0
+          ],
+          "relaxclay": [
+            0.1,
+            0,
+            -0.2
+          ],
+          "relaxcloth": [
+            -0.0,
+            -0.0,
+            -0.3
+          ],
+          "nextclay": [
+            -0.0,
+            -0.0,
+            -0.2
+          ],
+          "nextcloth": [
+            -0.0,
+            -0.0,
+            -0.2
+          ]
+        },
+        "clay": {
+          "calls": 31,
+          "triangles": 151278,
+          "memory": {
+            "geometries": 31,
+            "textures": 13
+          },
+          "cpu": [
+            10,
+            2.5900000005960466,
+            3.030000001192093
+          ],
+          "gpu": [
+            18,
+            6.026272,
+            6.203392
+          ],
+          "active": [
+            [
+              "Ear1",
+              0
+            ],
+            [
+              "Ear-1",
+              0
+            ],
+            [
+              "Neckline",
+              4
+            ],
+            [
+              "Body",
+              9
+            ],
+            [
+              "Biceps",
+              10
+            ],
+            [
+              "Arms",
+              7
+            ],
+            [
+              "Shorts",
+              5
+            ],
+            [
+              "Legs",
+              5
+            ],
+            [
+              "Feet",
+              0
+            ],
+            [
+              "Crown",
+              4
+            ],
+            [
+              "TrainingShorts",
+              5
+            ]
+          ],
+          "long": {
+            "gpu16": 0,
+            "gpu33": 0,
+            "max": 6.203392,
+            "wait33": 0
+          },
+          "submitWait": [
+            18,
+            9.400000005960464,
+            10.299999982118607
+          ]
+        },
+        "dense": {
+          "calls": 31,
+          "triangles": 151278,
+          "memory": {
+            "geometries": 31,
+            "textures": 13
+          },
+          "cpu": null,
+          "gpu": [
+            18,
+            15.726592,
+            15.852544
+          ],
+          "active": [
+            [
+              "Ear1",
+              0
+            ],
+            [
+              "Ear-1",
+              0
+            ],
+            [
+              "Neckline",
+              4
+            ],
+            [
+              "Body",
+              9
+            ],
+            [
+              "Biceps",
+              10
+            ],
+            [
+              "Arms",
+              7
+            ],
+            [
+              "Shorts",
+              5
+            ],
+            [
+              "Legs",
+              5
+            ],
+            [
+              "Feet",
+              0
+            ],
+            [
+              "Crown",
+              4
+            ],
+            [
+              "TrainingShorts",
+              5
+            ]
+          ],
+          "long": {
+            "gpu16": 0,
+            "gpu33": 0,
+            "max": 15.852544,
+            "wait33": 0
+          },
+          "submitWait": [
+            18,
+            18.599999994039536,
+            18.900000005960464
+          ]
+        },
+        "maskDiff": {
+          "peak": 0,
+          "changed": 0,
+          "mean": 0
+        },
+        "zero": {
+          "calls": 31,
+          "triangles": 151278,
+          "memory": {
+            "geometries": 31,
+            "textures": 13
+          },
+          "cpu": null,
+          "gpu": [
+            18,
+            2.39616,
+            2.436096
+          ],
+          "active": [
+            [
+              "Ear1",
+              0
+            ],
+            [
+              "Ear-1",
+              0
+            ],
+            [
+              "Neckline",
+              0
+            ],
+            [
+              "Body",
+              0
+            ],
+            [
+              "Biceps",
+              0
+            ],
+            [
+              "Arms",
+              0
+            ],
+            [
+              "Shorts",
+              0
+            ],
+            [
+              "Legs",
+              0
+            ],
+            [
+              "Feet",
+              0
+            ],
+            [
+              "Crown",
+              0
+            ],
+            [
+              "TrainingShorts",
+              0
+            ]
+          ],
+          "long": {
+            "gpu16": 0,
+            "gpu33": 0,
+            "max": 2.436096,
+            "wait33": 0
+          },
+          "submitWait": [
+            18,
+            5.4000000059604645,
+            6.5999999940395355
+          ]
+        },
+        "plain": {
+          "calls": 31,
+          "triangles": 151278,
+          "memory": {
+            "geometries": 31,
+            "textures": 13
+          },
+          "cpu": null,
+          "gpu": [
+            18,
+            2.180096,
+            2.194432
+          ],
+          "active": [
+            [
+              "Ear1",
+              0
+            ],
+            [
+              "Ear-1",
+              0
+            ],
+            [
+              "Neckline",
+              0
+            ],
+            [
+              "Body",
+              0
+            ],
+            [
+              "Biceps",
+              0
+            ],
+            [
+              "Arms",
+              0
+            ],
+            [
+              "Shorts",
+              0
+            ],
+            [
+              "Legs",
+              0
+            ],
+            [
+              "Feet",
+              0
+            ],
+            [
+              "Crown",
+              0
+            ],
+            [
+              "TrainingShorts",
+              0
+            ]
+          ],
+          "long": {
+            "gpu16": 0,
+            "gpu33": 0,
+            "max": 2.194432,
+            "wait33": 0
+          },
+          "submitWait": [
+            18,
+            4.699999988079071,
+            4.9000000059604645
+          ]
+        },
+        "cloth": {
+          "calls": 40,
+          "triangles": 222200,
+          "memory": {
+            "geometries": 47,
+            "textures": 18
+          },
+          "cpu": [
+            10,
+            2.8599999994039536,
+            3.4299999982118607
+          ],
+          "gpu": [
+            18,
+            0.90624,
+            0.912384
+          ],
+          "active": [
+            [
+              "Ear1",
+              0
+            ],
+            [
+              "Ear-1",
+              0
+            ],
+            [
+              "Pants",
+              1
+            ],
+            [
+              "PantsSeams",
+              1
+            ],
+            [
+              "Shirt",
+              4
+            ],
+            [
+              "ShirtButtons",
+              1
+            ],
+            [
+              "ShirtCollar",
+              0
+            ],
+            [
+              "ShirtNeck",
+              0
+            ],
+            [
+              "ShirtSeams",
+              4
+            ],
+            [
+              "ShirtStand",
+              0
+            ],
+            [
+              "ShoeLacesL",
+              0
+            ],
+            [
+              "ShoeLacesR",
+              0
+            ],
+            [
+              "ShoeLeatherL",
+              0
+            ],
+            [
+              "ShoeLeatherR",
+              0
+            ],
+            [
+              "ShoeSoleL",
+              0
+            ],
+            [
+              "ShoeSoleR",
+              0
+            ],
+            [
+              "ShoeWeltL",
+              0
+            ],
+            [
+              "ShoeWeltR",
+              0
+            ],
+            [
+              "Arms",
+              6
+            ],
+            [
+              "Crown",
+              3
+            ]
+          ],
+          "long": {
+            "gpu16": 0,
+            "gpu33": 0,
+            "max": 0.912384,
+            "wait33": 0
+          },
+          "submitWait": [
+            18,
+            3,
+            5.299999982118607
+          ]
+        }
+      }
+    },
+    "185": {
+      "A": {
+        "bytes": 20209272,
+        "vertices": 149689,
+        "faces": 293292,
+        "bones": 74,
+        "influences": 355383,
+        "max": 4,
+        "maxNormError": 5.21540641784668e-08,
+        "morphBytes": 27046296,
+        "channels": [
+          {
+            "mesh": "Pants",
+            "n": 1,
+            "count": 6111,
+            "active": 2903,
+            "textureBytes": 195552
+          },
+          {
+            "mesh": "PantsSeams",
+            "n": 1,
+            "count": 1584,
+            "active": 531,
+            "textureBytes": 50688
+          },
+          {
+            "mesh": "Shirt",
+            "n": 8,
+            "count": 39573,
+            "active": 171131,
+            "textureBytes": 10485760
+          },
+          {
+            "mesh": "ShirtButtons",
+            "n": 3,
+            "count": 1892,
+            "active": 1204,
+            "textureBytes": 181632
+          },
+          {
+            "mesh": "ShirtSeams",
+            "n": 5,
+            "count": 9852,
+            "active": 9002,
+            "textureBytes": 2621440
+          },
+          {
+            "mesh": "Neckline",
+            "n": 11,
+            "count": 4469,
+            "active": 14854,
+            "textureBytes": 1573088
+          },
+          {
+            "mesh": "Body",
+            "n": 11,
+            "count": 13279,
+            "active": 51154,
+            "textureBytes": 5767168
+          },
+          {
+            "mesh": "Biceps",
+            "n": 11,
+            "count": 11604,
+            "active": 52316,
+            "textureBytes": 5767168
+          },
+          {
+            "mesh": "Arms",
+            "n": 11,
+            "count": 19900,
+            "active": 11704,
+            "textureBytes": 8650752
+          },
+          {
+            "mesh": "Shorts",
+            "n": 11,
+            "count": 247,
+            "active": 246,
+            "textureBytes": 86944
+          },
+          {
+            "mesh": "Legs",
+            "n": 11,
+            "count": 2776,
+            "active": 2010,
+            "textureBytes": 977152
+          },
+          {
+            "mesh": "Feet",
+            "n": 11,
+            "count": 8815,
+            "active": 2838,
+            "textureBytes": 5767168
+          },
+          {
+            "mesh": "Crown",
+            "n": 11,
+            "count": 3330,
+            "active": 2569,
+            "textureBytes": 1172160
+          },
+          {
+            "mesh": "TrainingShorts",
+            "n": 11,
+            "count": 3554,
+            "active": 3163,
+            "textureBytes": 1251008
+          }
+        ],
+        "keys": 13,
+        "agreement": {
+          "found": 176,
+          "total": 176,
+          "p95": 0.0005065021651145876,
+          "max": 0.11704256774442823
+        },
+        "angles": {
+          "0": {
+            "elbow": 14.52380942108985,
+            "knee": 11.610173485435284,
+            "arm": null,
+            "leg": null
+          },
+          "30": {
+            "elbow": 14.52380942108985,
+            "knee": 11.610173485435284,
+            "arm": null,
+            "leg": null
+          },
+          "45": {
+            "elbow": 14.52380942108985,
+            "knee": 11.610173485435284,
+            "arm": null,
+            "leg": null
+          },
+          "60": {
+            "elbow": 14.52380942108985,
+            "knee": 11.610173485435284,
+            "arm": null,
+            "leg": null
+          },
+          "90": {
+            "elbow": 14.52380942108985,
+            "knee": 11.610173485435284,
+            "arm": [
+              51.26,
+              49.62,
+              49.92,
+              0.97,
+              42.55
+            ],
+            "leg": [
+              56.36,
+              60.28,
+              68.93,
+              2.36,
+              57.05
+            ]
+          },
+          "120": {
+            "elbow": 14.52380942108985,
+            "knee": 11.610173485435284,
+            "arm": null,
+            "leg": null
+          },
+          "135": {
+            "elbow": 14.52380942108985,
+            "knee": 11.610173485435284,
+            "arm": null,
+            "leg": null
+          },
+          "145": {
+            "elbow": 14.52380942108985,
+            "knee": 11.610173485435284,
+            "arm": null,
+            "leg": null
+          }
+        },
+        "support": {
+          "idleclay": [
+            0,
+            0
+          ],
+          "idlecloth": [
+            0,
+            0
+          ],
+          "relaxclay": [
+            0,
+            0,
+            -3
+          ],
+          "relaxcloth": [
+            0,
+            0,
+            -3
+          ],
+          "nextclay": [
+            0,
+            0,
+            2
+          ],
+          "nextcloth": [
+            0,
+            0,
+            2
+          ]
+        }
+      },
+      "D": {
+        "bytes": 22536352,
+        "vertices": 148696,
+        "faces": 291306,
+        "bones": 74,
+        "influences": 359784,
+        "max": 4,
+        "maxNormError": 5.21540641784668e-08,
+        "morphBytes": 29498904,
+        "channels": [
+          {
+            "mesh": "Pants",
+            "n": 1,
+            "count": 6111,
+            "active": 3663,
+            "textureBytes": 195552
+          },
+          {
+            "mesh": "PantsSeams",
+            "n": 1,
+            "count": 1584,
+            "active": 877,
+            "textureBytes": 50688
+          },
+          {
+            "mesh": "Shirt",
+            "n": 13,
+            "count": 39573,
+            "active": 202861,
+            "textureBytes": 17039360
+          },
+          {
+            "mesh": "ShirtButtons",
+            "n": 1,
+            "count": 1892,
+            "active": 1078,
+            "textureBytes": 60544
+          },
+          {
+            "mesh": "ShirtSeams",
+            "n": 7,
+            "count": 9852,
+            "active": 10646,
+            "textureBytes": 3670016
+          },
+          {
+            "mesh": "Neckline",
+            "n": 8,
+            "count": 4469,
+            "active": 17610,
+            "textureBytes": 1144064
+          },
+          {
+            "mesh": "Body",
+            "n": 13,
+            "count": 13008,
+            "active": 54270,
+            "textureBytes": 6815744
+          },
+          {
+            "mesh": "Biceps",
+            "n": 14,
+            "count": 10964,
+            "active": 59010,
+            "textureBytes": 7340032
+          },
+          {
+            "mesh": "Arms",
+            "n": 11,
+            "count": 19900,
+            "active": 16158,
+            "textureBytes": 8650752
+          },
+          {
+            "mesh": "Shorts",
+            "n": 5,
+            "count": 247,
+            "active": 307,
+            "textureBytes": 39520
+          },
+          {
+            "mesh": "Legs",
+            "n": 5,
+            "count": 2776,
+            "active": 5101,
+            "textureBytes": 444160
+          },
+          {
+            "mesh": "Crown",
+            "n": 8,
+            "count": 3248,
+            "active": 1920,
+            "textureBytes": 831488
+          },
+          {
+            "mesh": "TrainingShorts",
+            "n": 5,
+            "count": 3554,
+            "active": 5214,
+            "textureBytes": 568640
+          }
+        ],
+        "keys": 24,
+        "agreement": {
+          "found": 174,
+          "total": 174,
+          "p95": 0.0004832064438758593,
+          "max": 0.0006026047379090791
+        },
+        "angles": {
+          "0": {
+            "elbow": 1.4002928947190923e-05,
+            "knee": 8.537736462515939e-07,
+            "arm": null,
+            "leg": null
+          },
+          "30": {
+            "elbow": 30.000013060024074,
+            "knee": 30.00000000006994,
+            "arm": null,
+            "leg": null
+          },
+          "45": {
+            "elbow": 45.000013084258214,
+            "knee": 45.00000000006992,
+            "arm": null,
+            "leg": null
+          },
+          "60": {
+            "elbow": 60.00001312855153,
+            "knee": 60.00000000006993,
+            "arm": null,
+            "leg": null
+          },
+          "90": {
+            "elbow": 90.00001322618459,
+            "knee": 90.00000000006992,
+            "arm": [
+              100.74,
+              65.44,
+              88.17,
+              29.01,
+              46.81
+            ],
+            "leg": [
+              88.59,
+              85.35,
+              142.32,
+              30.11,
+              47.59
+            ]
+          },
+          "120": {
+            "elbow": 120.00001325394501,
+            "knee": 120.00000000006999,
+            "arm": null,
+            "leg": null
+          },
+          "135": {
+            "elbow": 135.00001322904998,
+            "knee": 120.00000000006999,
+            "arm": null,
+            "leg": null
+          },
+          "145": {
+            "elbow": 145.00001320136056,
+            "knee": 120.00000000006999,
+            "arm": null,
+            "leg": null
+          }
+        },
+        "support": {
+          "idleclay": [
+            0,
+            0
+          ],
+          "idlecloth": [
+            0,
+            0
+          ],
+          "relaxclay": [
+            0,
+            -0.0,
+            -0.2
+          ],
+          "relaxcloth": [
+            0,
+            0,
+            -0.2
+          ],
+          "nextclay": [
+            -0.1,
+            -0.1,
+            -0.2
+          ],
+          "nextcloth": [
+            0,
+            0,
+            -0.2
+          ]
+        },
+        "clay": {
+          "calls": 31,
+          "triangles": 151610,
+          "memory": {
+            "geometries": 31,
+            "textures": 13
+          },
+          "cpu": [
+            10,
+            2.7099999994039536,
+            3.0099999994039535
+          ],
+          "gpu": [
+            18,
+            0.709632,
+            0.713728
+          ],
+          "active": [
+            [
+              "Ear1",
+              0
+            ],
+            [
+              "Ear-1",
+              0
+            ],
+            [
+              "Neckline",
+              2
+            ],
+            [
+              "Body",
+              5
+            ],
+            [
+              "Biceps",
+              6
+            ],
+            [
+              "Arms",
+              7
+            ],
+            [
+              "Shorts",
+              5
+            ],
+            [
+              "Legs",
+              5
+            ],
+            [
+              "Feet",
+              0
+            ],
+            [
+              "Crown",
+              2
+            ],
+            [
+              "TrainingShorts",
+              5
+            ]
+          ],
+          "long": {
+            "gpu16": 0,
+            "gpu33": 0,
+            "max": 0.713728,
+            "wait33": 0
+          },
+          "submitWait": [
+            18,
+            2.5999999940395355,
+            2.9000000059604645
+          ]
+        },
+        "dense": {
+          "calls": 31,
+          "triangles": 151610,
+          "memory": {
+            "geometries": 31,
+            "textures": 13
+          },
+          "cpu": null,
+          "gpu": [
+            18,
+            1.89952,
+            1.924096
+          ],
+          "active": [
+            [
+              "Ear1",
+              0
+            ],
+            [
+              "Ear-1",
+              0
+            ],
+            [
+              "Neckline",
+              2
+            ],
+            [
+              "Body",
+              5
+            ],
+            [
+              "Biceps",
+              6
+            ],
+            [
+              "Arms",
+              7
+            ],
+            [
+              "Shorts",
+              5
+            ],
+            [
+              "Legs",
+              5
+            ],
+            [
+              "Feet",
+              0
+            ],
+            [
+              "Crown",
+              2
+            ],
+            [
+              "TrainingShorts",
+              5
+            ]
+          ],
+          "long": {
+            "gpu16": 0,
+            "gpu33": 0,
+            "max": 1.924096,
+            "wait33": 0
+          },
+          "submitWait": [
+            18,
+            3.7000000178813934,
+            4.5
+          ]
+        },
+        "maskDiff": {
+          "peak": 1,
+          "changed": 1,
+          "mean": 4.822530864197531e-07
+        },
+        "zero": {
+          "calls": 31,
+          "triangles": 151610,
+          "memory": {
+            "geometries": 31,
+            "textures": 13
+          },
+          "cpu": null,
+          "gpu": [
+            18,
+            0.489472,
+            0.495616
+          ],
+          "active": [
+            [
+              "Ear1",
+              0
+            ],
+            [
+              "Ear-1",
+              0
+            ],
+            [
+              "Neckline",
+              0
+            ],
+            [
+              "Body",
+              0
+            ],
+            [
+              "Biceps",
+              0
+            ],
+            [
+              "Arms",
+              0
+            ],
+            [
+              "Shorts",
+              0
+            ],
+            [
+              "Legs",
+              0
+            ],
+            [
+              "Feet",
+              0
+            ],
+            [
+              "Crown",
+              0
+            ],
+            [
+              "TrainingShorts",
+              0
+            ]
+          ],
+          "long": {
+            "gpu16": 0,
+            "gpu33": 0,
+            "max": 0.495616,
+            "wait33": 0
+          },
+          "submitWait": [
+            18,
+            2.199999988079071,
+            2.5999999940395355
+          ]
+        },
+        "plain": {
+          "calls": 31,
+          "triangles": 151610,
+          "memory": {
+            "geometries": 31,
+            "textures": 13
+          },
+          "cpu": null,
+          "gpu": [
+            18,
+            0.410624,
+            0.41472
+          ],
+          "active": [
+            [
+              "Ear1",
+              0
+            ],
+            [
+              "Ear-1",
+              0
+            ],
+            [
+              "Neckline",
+              0
+            ],
+            [
+              "Body",
+              0
+            ],
+            [
+              "Biceps",
+              0
+            ],
+            [
+              "Arms",
+              0
+            ],
+            [
+              "Shorts",
+              0
+            ],
+            [
+              "Legs",
+              0
+            ],
+            [
+              "Feet",
+              0
+            ],
+            [
+              "Crown",
+              0
+            ],
+            [
+              "TrainingShorts",
+              0
+            ]
+          ],
+          "long": {
+            "gpu16": 0,
+            "gpu33": 0,
+            "max": 0.41472,
+            "wait33": 0
+          },
+          "submitWait": [
+            18,
+            2,
+            2.5
+          ]
+        },
+        "cloth": {
+          "calls": 40,
+          "triangles": 222094,
+          "memory": {
+            "geometries": 47,
+            "textures": 18
+          },
+          "cpu": [
+            10,
+            2.3400000005960466,
+            2.7
+          ],
+          "gpu": [
+            18,
+            0.889856,
+            0.896
+          ],
+          "active": [
+            [
+              "Ear1",
+              0
+            ],
+            [
+              "Ear-1",
+              0
+            ],
+            [
+              "Pants",
+              1
+            ],
+            [
+              "PantsSeams",
+              1
+            ],
+            [
+              "Shirt",
+              5
+            ],
+            [
+              "ShirtButtons",
+              1
+            ],
+            [
+              "ShirtCollar",
+              0
+            ],
+            [
+              "ShirtNeck",
+              0
+            ],
+            [
+              "ShirtSeams",
+              5
+            ],
+            [
+              "ShirtStand",
+              0
+            ],
+            [
+              "ShoeLacesL",
+              0
+            ],
+            [
+              "ShoeLacesR",
+              0
+            ],
+            [
+              "ShoeLeatherL",
+              0
+            ],
+            [
+              "ShoeLeatherR",
+              0
+            ],
+            [
+              "ShoeSoleL",
+              0
+            ],
+            [
+              "ShoeSoleR",
+              0
+            ],
+            [
+              "ShoeWeltL",
+              0
+            ],
+            [
+              "ShoeWeltR",
+              0
+            ],
+            [
+              "Arms",
+              7
+            ],
+            [
+              "Crown",
+              2
+            ]
+          ],
+          "long": {
+            "gpu16": 0,
+            "gpu33": 0,
+            "max": 0.896,
+            "wait33": 0
+          },
+          "submitWait": [
+            18,
+            2.7000000178813934,
+            3.199999988079071
+          ]
+        }
+      },
+      "E": {
+        "bytes": 24122632,
+        "vertices": 148696,
+        "faces": 291306,
+        "bones": 76,
+        "influences": 365966,
+        "max": 4,
+        "maxNormError": 5.21540641784668e-08,
+        "morphBytes": 32170632,
+        "channels": [
+          {
+            "mesh": "Pants",
+            "n": 1,
+            "count": 6111,
+            "active": 3663,
+            "textureBytes": 195552
+          },
+          {
+            "mesh": "PantsSeams",
+            "n": 1,
+            "count": 1584,
+            "active": 1218,
+            "textureBytes": 50688
+          },
+          {
+            "mesh": "Shirt",
+            "n": 13,
+            "count": 39573,
+            "active": 203161,
+            "textureBytes": 17039360
+          },
+          {
+            "mesh": "ShirtButtons",
+            "n": 1,
+            "count": 1892,
+            "active": 1078,
+            "textureBytes": 60544
+          },
+          {
+            "mesh": "ShirtSeams",
+            "n": 7,
+            "count": 9852,
+            "active": 10646,
+            "textureBytes": 3670016
+          },
+          {
+            "mesh": "Neckline",
+            "n": 10,
+            "count": 4469,
+            "active": 19582,
+            "textureBytes": 1430080
+          },
+          {
+            "mesh": "Body",
+            "n": 17,
+            "count": 13008,
+            "active": 65434,
+            "textureBytes": 8912896
+          },
+          {
+            "mesh": "Biceps",
+            "n": 18,
+            "count": 10964,
+            "active": 80067,
+            "textureBytes": 9437184
+          },
+          {
+            "mesh": "Arms",
+            "n": 11,
+            "count": 19900,
+            "active": 16299,
+            "textureBytes": 8650752
+          },
+          {
+            "mesh": "Shorts",
+            "n": 5,
+            "count": 247,
+            "active": 307,
+            "textureBytes": 39520
+          },
+          {
+            "mesh": "Legs",
+            "n": 5,
+            "count": 2776,
+            "active": 5101,
+            "textureBytes": 444160
+          },
+          {
+            "mesh": "Crown",
+            "n": 10,
+            "count": 3248,
+            "active": 2296,
+            "textureBytes": 1039360
+          },
+          {
+            "mesh": "TrainingShorts",
+            "n": 5,
+            "count": 3554,
+            "active": 5214,
+            "textureBytes": 568640
+          }
+        ],
+        "keys": 28,
+        "agreement": {
+          "found": 174,
+          "total": 174,
+          "p95": 0.0004898919360552434,
+          "max": 0.0006162020818732481
+        },
+        "angles": {
+          "0": {
+            "elbow": 1.4002928947190923e-05,
+            "knee": 8.537736462515939e-07,
+            "arm": null,
+            "leg": null
+          },
+          "30": {
+            "elbow": 30.000013060024074,
+            "knee": 30.00000000006994,
+            "arm": null,
+            "leg": null
+          },
+          "45": {
+            "elbow": 45.000013084258214,
+            "knee": 45.00000000006992,
+            "arm": null,
+            "leg": null
+          },
+          "60": {
+            "elbow": 60.00001312855153,
+            "knee": 60.00000000006993,
+            "arm": null,
+            "leg": null
+          },
+          "90": {
+            "elbow": 90.00001322618459,
+            "knee": 90.00000000006992,
+            "arm": [
+              91.31,
+              63.44,
+              87.59,
+              26.01,
+              46.77
+            ],
+            "leg": [
+              88.59,
+              85.35,
+              142.32,
+              30.11,
+              47.59
+            ]
+          },
+          "120": {
+            "elbow": 120.00001325394501,
+            "knee": 120.00000000006999,
+            "arm": null,
+            "leg": null
+          },
+          "135": {
+            "elbow": 135.00001322904998,
+            "knee": 120.00000000006999,
+            "arm": null,
+            "leg": null
+          },
+          "145": {
+            "elbow": 145.00001320136056,
+            "knee": 120.00000000006999,
+            "arm": null,
+            "leg": null
+          }
+        },
+        "support": {
+          "idleclay": [
+            0,
+            0
+          ],
+          "idlecloth": [
+            0,
+            0
+          ],
+          "relaxclay": [
+            0,
+            -0.0,
+            -0.2
+          ],
+          "relaxcloth": [
+            0,
+            0,
+            -0.2
+          ],
+          "nextclay": [
+            -0.1,
+            -0.1,
+            -0.2
+          ],
+          "nextcloth": [
+            0,
+            0,
+            -0.2
+          ]
+        },
+        "clay": {
+          "calls": 31,
+          "triangles": 151610,
+          "memory": {
+            "geometries": 31,
+            "textures": 13
+          },
+          "cpu": [
+            10,
+            2.7900000005960464,
+            3.1599999994039534
+          ],
+          "gpu": [
+            18,
+            1.391616,
+            1.40592
+          ],
+          "active": [
+            [
+              "Ear1",
+              0
+            ],
+            [
+              "Ear-1",
+              0
+            ],
+            [
+              "Neckline",
+              4
+            ],
+            [
+              "Body",
+              9
+            ],
+            [
+              "Biceps",
+              10
+            ],
+            [
+              "Arms",
+              7
+            ],
+            [
+              "Shorts",
+              5
+            ],
+            [
+              "Legs",
+              5
+            ],
+            [
+              "Feet",
+              0
+            ],
+            [
+              "Crown",
+              4
+            ],
+            [
+              "TrainingShorts",
+              5
+            ]
+          ],
+          "long": {
+            "gpu16": 0,
+            "gpu33": 0,
+            "max": 1.40592,
+            "wait33": 0
+          },
+          "submitWait": [
+            18,
+            3.4000000059604645,
+            4.0999999940395355
+          ]
+        },
+        "dense": {
+          "calls": 31,
+          "triangles": 151610,
+          "memory": {
+            "geometries": 31,
+            "textures": 13
+          },
+          "cpu": null,
+          "gpu": [
+            18,
+            3.523584,
+            3.551232
+          ],
+          "active": [
+            [
+              "Ear1",
+              0
+            ],
+            [
+              "Ear-1",
+              0
+            ],
+            [
+              "Neckline",
+              4
+            ],
+            [
+              "Body",
+              9
+            ],
+            [
+              "Biceps",
+              10
+            ],
+            [
+              "Arms",
+              7
+            ],
+            [
+              "Shorts",
+              5
+            ],
+            [
+              "Legs",
+              5
+            ],
+            [
+              "Feet",
+              0
+            ],
+            [
+              "Crown",
+              4
+            ],
+            [
+              "TrainingShorts",
+              5
+            ]
+          ],
+          "long": {
+            "gpu16": 0,
+            "gpu33": 0,
+            "max": 3.551232,
+            "wait33": 0
+          },
+          "submitWait": [
+            18,
+            5.5,
+            6.5
+          ]
+        },
+        "maskDiff": {
+          "peak": 0,
+          "changed": 0,
+          "mean": 0
+        },
+        "zero": {
+          "calls": 31,
+          "triangles": 151610,
+          "memory": {
+            "geometries": 31,
+            "textures": 13
+          },
+          "cpu": null,
+          "gpu": [
+            18,
+            1.033216,
+            1.475584
+          ],
+          "active": [
+            [
+              "Ear1",
+              0
+            ],
+            [
+              "Ear-1",
+              0
+            ],
+            [
+              "Neckline",
+              0
+            ],
+            [
+              "Body",
+              0
+            ],
+            [
+              "Biceps",
+              0
+            ],
+            [
+              "Arms",
+              0
+            ],
+            [
+              "Shorts",
+              0
+            ],
+            [
+              "Legs",
+              0
+            ],
+            [
+              "Feet",
+              0
+            ],
+            [
+              "Crown",
+              0
+            ],
+            [
+              "TrainingShorts",
+              0
+            ]
+          ],
+          "long": {
+            "gpu16": 0,
+            "gpu33": 0,
+            "max": 1.475584,
+            "wait33": 0
+          },
+          "submitWait": [
+            18,
+            3.0999999940395355,
+            4.199999988079071
+          ]
+        },
+        "plain": {
+          "calls": 31,
+          "triangles": 151610,
+          "memory": {
+            "geometries": 31,
+            "textures": 13
+          },
+          "cpu": null,
+          "gpu": [
+            18,
+            1.316896,
+            1.327104
+          ],
+          "active": [
+            [
+              "Ear1",
+              0
+            ],
+            [
+              "Ear-1",
+              0
+            ],
+            [
+              "Neckline",
+              0
+            ],
+            [
+              "Body",
+              0
+            ],
+            [
+              "Biceps",
+              0
+            ],
+            [
+              "Arms",
+              0
+            ],
+            [
+              "Shorts",
+              0
+            ],
+            [
+              "Legs",
+              0
+            ],
+            [
+              "Feet",
+              0
+            ],
+            [
+              "Crown",
+              0
+            ],
+            [
+              "TrainingShorts",
+              0
+            ]
+          ],
+          "long": {
+            "gpu16": 0,
+            "gpu33": 0,
+            "max": 1.327104,
+            "wait33": 0
+          },
+          "submitWait": [
+            18,
+            3.5,
+            4.299999982118607
+          ]
+        },
+        "cloth": {
+          "calls": 40,
+          "triangles": 222094,
+          "memory": {
+            "geometries": 47,
+            "textures": 18
+          },
+          "cpu": [
+            10,
+            2.6100000023841856,
+            2.739999997615814
+          ],
+          "gpu": [
+            18,
+            2.779104,
+            2.804704
+          ],
+          "active": [
+            [
+              "Ear1",
+              0
+            ],
+            [
+              "Ear-1",
+              0
+            ],
+            [
+              "Pants",
+              1
+            ],
+            [
+              "PantsSeams",
+              1
+            ],
+            [
+              "Shirt",
+              5
+            ],
+            [
+              "ShirtButtons",
+              1
+            ],
+            [
+              "ShirtCollar",
+              0
+            ],
+            [
+              "ShirtNeck",
+              0
+            ],
+            [
+              "ShirtSeams",
+              5
+            ],
+            [
+              "ShirtStand",
+              0
+            ],
+            [
+              "ShoeLacesL",
+              0
+            ],
+            [
+              "ShoeLacesR",
+              0
+            ],
+            [
+              "ShoeLeatherL",
+              0
+            ],
+            [
+              "ShoeLeatherR",
+              0
+            ],
+            [
+              "ShoeSoleL",
+              0
+            ],
+            [
+              "ShoeSoleR",
+              0
+            ],
+            [
+              "ShoeWeltL",
+              0
+            ],
+            [
+              "ShoeWeltR",
+              0
+            ],
+            [
+              "Arms",
+              7
+            ],
+            [
+              "Crown",
+              4
+            ]
+          ],
+          "long": {
+            "gpu16": 0,
+            "gpu33": 0,
+            "max": 2.804704,
+            "wait33": 0
+          },
+          "submitWait": [
+            18,
+            5.199999988079071,
+            5.700000017881393
+          ]
+        }
+      },
+      "H": {
+        "faces": 108820,
+        "vertices": 54412,
+        "bones": 342,
+        "influences": 161043,
+        "histogram": {
+          "1": 25363,
+          "2": 4926,
+          "3": 4368,
+          "4": 5609,
+          "5": 4787,
+          "6": 3745,
+          "7": 2731,
+          "8": 1703,
+          "9": 774,
+          "10": 320,
+          "11": 56,
+          "12": 30
+        },
+        "distribution": [
+          {
+            "bone": "upperarm_correctiveRoot_l",
+            "count": 0,
+            "peak": 0
+          },
+          {
+            "bone": "upperarm_bck_l",
+            "count": 370,
+            "peak": 0.3071
+          },
+          {
+            "bone": "upperarm_fwd_l",
+            "count": 561,
+            "peak": 0.2744
+          },
+          {
+            "bone": "upperarm_in_l",
+            "count": 396,
+            "peak": 0.2885
+          },
+          {
+            "bone": "upperarm_out_l",
+            "count": 555,
+            "peak": 0.5296
+          },
+          {
+            "bone": "lowerarm_twist_02_l",
+            "count": 1424,
+            "peak": 0.8582
+          },
+          {
+            "bone": "lowerarm_twist_01_l",
+            "count": 1235,
+            "peak": 0.7847
+          },
+          {
+            "bone": "lowerarm_correctiveRoot_l",
+            "count": 0,
+            "peak": 0
+          },
+          {
+            "bone": "lowerarm_in_l",
+            "count": 205,
+            "peak": 0.4537
+          },
+          {
+            "bone": "lowerarm_out_l",
+            "count": 231,
+            "peak": 0.4538
+          },
+          {
+            "bone": "lowerarm_fwd_l",
+            "count": 450,
+            "peak": 0.3544
+          },
+          {
+            "bone": "lowerarm_bck_l",
+            "count": 158,
+            "peak": 0.4322
+          },
+          {
+            "bone": "upperarm_twist_01_l",
+            "count": 0,
+            "peak": 0
+          },
+          {
+            "bone": "upperarm_twistCor_01_l",
+            "count": 901,
+            "peak": 0.6813
+          },
+          {
+            "bone": "upperarm_twist_02_l",
+            "count": 0,
+            "peak": 0
+          },
+          {
+            "bone": "upperarm_tricep_l",
+            "count": 229,
+            "peak": 0.5796
+          },
+          {
+            "bone": "upperarm_bicep_l",
+            "count": 366,
+            "peak": 0.6207
+          },
+          {
+            "bone": "upperarm_twistCor_02_l",
+            "count": 1066,
+            "peak": 0.8842
+          },
+          {
+            "bone": "clavicle_out_l",
+            "count": 279,
+            "peak": 0.2194
+          },
+          {
+            "bone": "clavicle_scap_l",
+            "count": 445,
+            "peak": 0.3407
+          },
+          {
+            "bone": "clavicle_pec_l",
+            "count": 542,
+            "peak": 0.6125
+          }
+        ],
+        "bytes": 3805976,
+        "keys": 0,
+        "morphBytes": 0,
+        "clay": {
+          "calls": 21,
+          "triangles": 125156,
+          "memory": {
+            "geometries": 21,
+            "textures": 3
+          },
+          "cpu": [
+            10,
+            23.990000000596048,
+            27.130000001192094
+          ],
+          "gpu": [
+            18,
+            2.505728,
+            2.53952
+          ],
+          "active": [],
+          "long": {
+            "gpu16": 0,
+            "gpu33": 0,
+            "max": 2.53952,
+            "wait33": 0
+          },
+          "submitWait": [
+            18,
+            5.5,
+            5.699999988079071
+          ]
+        }
+      }
+    }
+  },
+  "switches": [
+    {
+      "mode": "idle",
+      "ms": 190.90000000596046,
+      "users": [
+        1,
+        1
+      ],
+      "geometries": 42,
+      "textures": 18
+    },
+    {
+      "mode": "seatWatch",
+      "ms": 35.69999998807907,
+      "users": [
+        1,
+        1
+      ],
+      "geometries": 47,
+      "textures": 18
+    },
+    {
+      "mode": "seatPhone",
+      "ms": 146.40000000596046,
+      "users": [
+        1,
+        1
+      ],
+      "geometries": 64,
+      "textures": 19
+    },
+    {
+      "mode": "next",
+      "ms": 673,
+      "users": [
+        1,
+        1
+      ],
+      "geometries": 69,
+      "textures": 25
+    },
+    {
+      "mode": "rod",
+      "ms": 129.09999999403954,
+      "users": [
+        1,
+        1
+      ],
+      "geometries": 54,
+      "textures": 20
+    },
+    {
+      "mode": "idle",
+      "ms": 35.599999994039536,
+      "users": [
+        1,
+        1
+      ],
+      "geometries": 42,
+      "textures": 18
+    },
+    {
+      "mode": "seatPhone",
+      "ms": 178.30000001192093,
+      "users": [
+        1,
+        1
+      ],
+      "geometries": 64,
+      "textures": 19
+    },
+    {
+      "mode": "next",
+      "ms": 580.4000000059605,
+      "users": [
+        1,
+        1
+      ],
+      "geometries": 69,
+      "textures": 25
+    },
+    {
+      "mode": "idle",
+      "ms": 41.900000005960464,
+      "users": [
+        1,
+        1
+      ],
+      "geometries": 42,
+      "textures": 18
+    }
+  ],
+  "ablation": {
+    "helper=true shape=true": {
+      "A": [
+        51.26,
+        49.62,
+        49.92,
+        0.97,
+        42.55
+      ],
+      "D": [
+        100.74,
+        65.44,
+        88.17,
+        29.01,
+        46.81
+      ],
+      "E": [
+        91.31,
+        63.44,
+        87.59,
+        26.01,
+        46.77
+      ]
+    },
+    "helper=true shape=false": {
+      "A": [
+        51.26,
+        49.62,
+        49.92,
+        0.97,
+        42.55
+      ],
+      "D": [
+        89.17,
+        44.6,
+        54.54,
+        27.25,
+        41.26
+      ],
+      "E": [
+        58.43,
+        44.49,
+        54.54,
+        11.99,
+        41.22
+      ]
+    },
+    "helper=false shape=true": {
+      "A": [
+        51.26,
+        49.62,
+        49.92,
+        0.97,
+        42.55
+      ],
+      "D": [
+        93.28,
+        87.07,
+        93.11,
+        6.13,
+        41.6
+      ],
+      "E": [
+        68.13,
+        86.55,
+        93.47,
+        -5.75,
+        41.4
+      ]
+    },
+    "helper=false shape=false": {
+      "A": [
+        51.26,
+        49.62,
+        49.92,
+        0.97,
+        42.55
+      ],
+      "D": [
+        36.63,
+        55.7,
+        85.26,
+        5.24,
+        38.38
+      ],
+      "E": [
+        36.52,
+        55.7,
+        85.26,
+        5.19,
+        38.13
+      ]
+    }
+  },
+  "coordination": {
+    "D-seatWatch": {
+      "original": [
+        12,
+        1.7166666636864345,
+        2.3333333333333335
+      ],
+      "improved": [
+        12,
+        1.3333333333333333,
+        2.016666665673256
+      ]
+    },
+    "D-standPhone": {
+      "original": [
+        12,
+        0.5,
+        0.5833333333333334
+      ],
+      "improved": [
+        12,
+        0.46666666865348816,
+        0.7166666686534882
+      ]
+    },
+    "D-next": {
+      "original": [
+        12,
+        1.0500000019868214,
+        2.1333333353201547
+      ],
+      "improved": [
+        12,
+        1.0500000019868214,
+        1.866666669646899
+      ]
+    },
+    "D-seatPhone": {
+      "original": [
+        12,
+        0.9833333343267441,
+        1.6833333323399227
+      ],
+      "improved": [
+        12,
+        1,
+        2.0666666676600776
+      ]
+    },
+    "D-rodWatch": {
+      "original": [
+        12,
+        1.016666665673256,
+        1.116666669646899
+      ],
+      "improved": [
+        12,
+        0.5999999990065893,
+        1.3333333333333333
+      ]
+    },
+    "E-seatWatch": {
+      "original": [
+        12,
+        2.016666665673256,
+        3.7166666636864343
+      ],
+      "improved": [
+        12,
+        2,
+        3.5500000019868216
+      ]
+    },
+    "E-standPhone": {
+      "original": [
+        12,
+        0.34999999900658924,
+        0.45000000298023224
+      ],
+      "improved": [
+        12,
+        0.5,
+        0.600000003973643
+      ]
+    },
+    "E-next": {
+      "original": [
+        12,
+        1.0499999970197678,
+        2.3833333303531012
+      ],
+      "improved": [
+        12,
+        1.0833333333333333,
+        2.0500000019868216
+      ]
+    },
+    "E-seatPhone": {
+      "original": [
+        12,
+        1.9166666666666667,
+        2.3833333353201547
+      ],
+      "improved": [
+        12,
+        1.5333333313465118,
+        2.75
+      ]
+    },
+    "E-rodWatch": {
+      "original": [
+        12,
+        0.9333333323399226,
+        2.5666666676600776
+      ],
+      "improved": [
+        12,
+        1.0333333363135655,
+        2.6833333323399224
+      ]
+    }
+  },
+  "release": {
+    "cache": [],
+    "geometries": 1,
+    "textures": 1
+  },
+  "repeat": {
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce MX330 (0x00001D16) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "timer": true,
+    "size": [
+      960,
+      540
+    ],
+    "models": {
+      "180": {
+        "A": {
+          "bytes": 20206320,
+          "vertices": 149689,
+          "faces": 293292,
+          "bones": 74,
+          "influences": 355383,
+          "max": 4,
+          "maxNormError": 5.21540641784668e-08,
+          "morphBytes": 27046296,
+          "channels": [
+            {
+              "mesh": "Pants",
+              "n": 1,
+              "count": 6111,
+              "active": 2915,
+              "textureBytes": 195552
+            },
+            {
+              "mesh": "PantsSeams",
+              "n": 1,
+              "count": 1584,
+              "active": 525,
+              "textureBytes": 50688
+            },
+            {
+              "mesh": "Shirt",
+              "n": 8,
+              "count": 39573,
+              "active": 171033,
+              "textureBytes": 10485760
+            },
+            {
+              "mesh": "ShirtButtons",
+              "n": 3,
+              "count": 1892,
+              "active": 1146,
+              "textureBytes": 181632
+            },
+            {
+              "mesh": "ShirtSeams",
+              "n": 5,
+              "count": 9852,
+              "active": 8959,
+              "textureBytes": 2621440
+            },
+            {
+              "mesh": "Neckline",
+              "n": 11,
+              "count": 4469,
+              "active": 15011,
+              "textureBytes": 1573088
+            },
+            {
+              "mesh": "Body",
+              "n": 11,
+              "count": 13279,
+              "active": 50921,
+              "textureBytes": 5767168
+            },
+            {
+              "mesh": "Biceps",
+              "n": 11,
+              "count": 11604,
+              "active": 51636,
+              "textureBytes": 5767168
+            },
+            {
+              "mesh": "Arms",
+              "n": 11,
+              "count": 19900,
+              "active": 12033,
+              "textureBytes": 8650752
+            },
+            {
+              "mesh": "Shorts",
+              "n": 11,
+              "count": 247,
+              "active": 319,
+              "textureBytes": 86944
+            },
+            {
+              "mesh": "Legs",
+              "n": 11,
+              "count": 2776,
+              "active": 2152,
+              "textureBytes": 977152
+            },
+            {
+              "mesh": "Feet",
+              "n": 11,
+              "count": 8815,
+              "active": 2816,
+              "textureBytes": 5767168
+            },
+            {
+              "mesh": "Crown",
+              "n": 11,
+              "count": 3330,
+              "active": 2560,
+              "textureBytes": 1172160
+            },
+            {
+              "mesh": "TrainingShorts",
+              "n": 11,
+              "count": 3554,
+              "active": 3260,
+              "textureBytes": 1251008
+            }
+          ],
+          "keys": 13,
+          "agreement": {
+            "found": 174,
+            "total": 174,
+            "p95": 0.00037279764055475856,
+            "max": 0.023208844909995013
+          },
+          "angles": {
+            "0": {
+              "elbow": 14.523809426219985,
+              "knee": 11.875970727937633,
+              "arm": null,
+              "leg": null
+            },
+            "30": {
+              "elbow": 14.523809426219985,
+              "knee": 11.875970727937633,
+              "arm": null,
+              "leg": null
+            },
+            "45": {
+              "elbow": 14.523809426219985,
+              "knee": 11.875970727937633,
+              "arm": null,
+              "leg": null
+            },
+            "60": {
+              "elbow": 14.523809426219985,
+              "knee": 11.875970727937633,
+              "arm": null,
+              "leg": null
+            },
+            "90": {
+              "elbow": 14.523809426219985,
+              "knee": 11.875970727937633,
+              "arm": [
+                51.36,
+                49.61,
+                49.98,
+                1.05,
+                42.54
+              ],
+              "leg": [
+                56.27,
+                60.28,
+                69.37,
+                2.54,
+                57.05
+              ]
+            },
+            "120": {
+              "elbow": 14.523809426219985,
+              "knee": 11.875970727937633,
+              "arm": null,
+              "leg": null
+            },
+            "135": {
+              "elbow": 14.523809426219985,
+              "knee": 11.875970727937633,
+              "arm": null,
+              "leg": null
+            },
+            "145": {
+              "elbow": 14.523809426219985,
+              "knee": 11.875970727937633,
+              "arm": null,
+              "leg": null
+            }
+          },
+          "support": {
+            "idleclay": [
+              -0.0,
+              -0.0
+            ],
+            "idlecloth": [
+              -0.0,
+              -0.0
+            ],
+            "relaxclay": [
+              -0.0,
+              -0.0,
+              -3.2
+            ],
+            "relaxcloth": [
+              -0.0,
+              -0.0,
+              -3.2
+            ],
+            "nextclay": [
+              -0.0,
+              -0.0,
+              1.9
+            ],
+            "nextcloth": [
+              -0.0,
+              -0.0,
+              1.9
+            ]
+          }
+        },
+        "D": {
+          "bytes": 22488820,
+          "vertices": 148530,
+          "faces": 290974,
+          "bones": 74,
+          "influences": 359655,
+          "max": 4,
+          "maxNormError": 5.21540641784668e-08,
+          "morphBytes": 28963152,
+          "channels": [
+            {
+              "mesh": "Pants",
+              "n": 1,
+              "count": 6111,
+              "active": 3665,
+              "textureBytes": 195552
+            },
+            {
+              "mesh": "PantsSeams",
+              "n": 1,
+              "count": 1584,
+              "active": 854,
+              "textureBytes": 50688
+            },
+            {
+              "mesh": "Shirt",
+              "n": 13,
+              "count": 39573,
+              "active": 202992,
+              "textureBytes": 17039360
+            },
+            {
+              "mesh": "ShirtButtons",
+              "n": 1,
+              "count": 1892,
+              "active": 1074,
+              "textureBytes": 60544
+            },
+            {
+              "mesh": "ShirtSeams",
+              "n": 7,
+              "count": 9852,
+              "active": 10626,
+              "textureBytes": 3670016
+            },
+            {
+              "mesh": "Neckline",
+              "n": 8,
+              "count": 4469,
+              "active": 17621,
+              "textureBytes": 1144064
+            },
+            {
+              "mesh": "Body",
+              "n": 13,
+              "count": 12789,
+              "active": 53772,
+              "textureBytes": 6815744
+            },
+            {
+              "mesh": "Biceps",
+              "n": 14,
+              "count": 10964,
+              "active": 58367,
+              "textureBytes": 7340032
+            },
+            {
+              "mesh": "Arms",
+              "n": 10,
+              "count": 19900,
+              "active": 16190,
+              "textureBytes": 7864320
+            },
+            {
+              "mesh": "Shorts",
+              "n": 5,
+              "count": 247,
+              "active": 343,
+              "textureBytes": 39520
+            },
+            {
+              "mesh": "Legs",
+              "n": 5,
+              "count": 2776,
+              "active": 5009,
+              "textureBytes": 444160
+            },
+            {
+              "mesh": "Crown",
+              "n": 8,
+              "count": 3301,
+              "active": 1962,
+              "textureBytes": 845056
+            },
+            {
+              "mesh": "TrainingShorts",
+              "n": 5,
+              "count": 3554,
+              "active": 5216,
+              "textureBytes": 568640
+            }
+          ],
+          "keys": 24,
+          "agreement": {
+            "found": 174,
+            "total": 174,
+            "p95": 0.0003348550290483166,
+            "max": 0.00040416432859940077
+          },
+          "angles": {
+            "0": {
+              "elbow": 6.156649318399953e-06,
+              "knee": 0,
+              "arm": null,
+              "leg": null
+            },
+            "30": {
+              "elbow": 29.999993735100173,
+              "knee": 29.99999999999999,
+              "arm": null,
+              "leg": null
+            },
+            "45": {
+              "elbow": 44.99999390713892,
+              "knee": 44.99999999999998,
+              "arm": null,
+              "leg": null
+            },
+            "60": {
+              "elbow": 59.99999420155518,
+              "knee": 59.99999999999998,
+              "arm": null,
+              "leg": null
+            },
+            "90": {
+              "elbow": 89.9999948300182,
+              "knee": 90.00000000000001,
+              "arm": [
+                101.37,
+                65.48,
+                87.79,
+                29.1,
+                46.74
+              ],
+              "leg": [
+                88.99,
+                85.37,
+                145.95,
+                32.11,
+                47.62
+              ]
+            },
+            "120": {
+              "elbow": 119.99999499175564,
+              "knee": 119.99999999999996,
+              "arm": null,
+              "leg": null
+            },
+            "135": {
+              "elbow": 134.99999481958375,
+              "knee": 119.99999999999996,
+              "arm": null,
+              "leg": null
+            },
+            "145": {
+              "elbow": 144.99999463255608,
+              "knee": 119.99999999999996,
+              "arm": null,
+              "leg": null
+            }
+          },
+          "support": {
+            "idleclay": [
+              0,
+              0
+            ],
+            "idlecloth": [
+              -0.0,
+              -0.0
+            ],
+            "relaxclay": [
+              0.1,
+              0,
+              -0.2
+            ],
+            "relaxcloth": [
+              -0.0,
+              -0.0,
+              -0.3
+            ],
+            "nextclay": [
+              -0.0,
+              -0.0,
+              -0.2
+            ],
+            "nextcloth": [
+              -0.0,
+              -0.0,
+              -0.2
+            ]
+          },
+          "clay": {
+            "calls": 31,
+            "triangles": 151278,
+            "memory": {
+              "geometries": 31,
+              "textures": 13
+            },
+            "cpu": [
+              10,
+              2.880000001192093,
+              3.25
+            ],
+            "gpu": [
+              18,
+              0.749568,
+              0.759808
+            ],
+            "active": [
+              [
+                "Ear1",
+                0
+              ],
+              [
+                "Ear-1",
+                0
+              ],
+              [
+                "Neckline",
+                2
+              ],
+              [
+                "Body",
+                5
+              ],
+              [
+                "Biceps",
+                6
+              ],
+              [
+                "Arms",
+                7
+              ],
+              [
+                "Shorts",
+                5
+              ],
+              [
+                "Legs",
+                5
+              ],
+              [
+                "Feet",
+                0
+              ],
+              [
+                "Crown",
+                2
+              ],
+              [
+                "TrainingShorts",
+                5
+              ]
+            ],
+            "long": {
+              "gpu16": 0,
+              "gpu33": 0,
+              "max": 0.759808,
+              "wait33": 0
+            },
+            "submitWait": [
+              18,
+              3.199999988079071,
+              4.100000023841858
+            ]
+          },
+          "dense": {
+            "calls": 31,
+            "triangles": 151278,
+            "memory": {
+              "geometries": 31,
+              "textures": 13
+            },
+            "cpu": null,
+            "gpu": [
+              18,
+              1.903648,
+              1.92
+            ],
+            "active": [
+              [
+                "Ear1",
+                0
+              ],
+              [
+                "Ear-1",
+                0
+              ],
+              [
+                "Neckline",
+                2
+              ],
+              [
+                "Body",
+                5
+              ],
+              [
+                "Biceps",
+                6
+              ],
+              [
+                "Arms",
+                7
+              ],
+              [
+                "Shorts",
+                5
+              ],
+              [
+                "Legs",
+                5
+              ],
+              [
+                "Feet",
+                0
+              ],
+              [
+                "Crown",
+                2
+              ],
+              [
+                "TrainingShorts",
+                5
+              ]
+            ],
+            "long": {
+              "gpu16": 0,
+              "gpu33": 0,
+              "max": 1.92,
+              "wait33": 0
+            },
+            "submitWait": [
+              18,
+              4,
+              4.399999976158142
+            ]
+          },
+          "maskDiff": {
+            "peak": 0,
+            "changed": 0,
+            "mean": 0
+          },
+          "zero": {
+            "calls": 31,
+            "triangles": 151278,
+            "memory": {
+              "geometries": 31,
+              "textures": 13
+            },
+            "cpu": null,
+            "gpu": [
+              18,
+              0.534528,
+              0.538624
+            ],
+            "active": [
+              [
+                "Ear1",
+                0
+              ],
+              [
+                "Ear-1",
+                0
+              ],
+              [
+                "Neckline",
+                0
+              ],
+              [
+                "Body",
+                0
+              ],
+              [
+                "Biceps",
+                0
+              ],
+              [
+                "Arms",
+                0
+              ],
+              [
+                "Shorts",
+                0
+              ],
+              [
+                "Legs",
+                0
+              ],
+              [
+                "Feet",
+                0
+              ],
+              [
+                "Crown",
+                0
+              ],
+              [
+                "TrainingShorts",
+                0
+              ]
+            ],
+            "long": {
+              "gpu16": 0,
+              "gpu33": 0,
+              "max": 0.538624,
+              "wait33": 0
+            },
+            "submitWait": [
+              18,
+              3,
+              3.699999988079071
+            ]
+          },
+          "plain": {
+            "calls": 31,
+            "triangles": 151278,
+            "memory": {
+              "geometries": 31,
+              "textures": 13
+            },
+            "cpu": null,
+            "gpu": [
+              18,
+              0.451584,
+              0.464896
+            ],
+            "active": [
+              [
+                "Ear1",
+                0
+              ],
+              [
+                "Ear-1",
+                0
+              ],
+              [
+                "Neckline",
+                0
+              ],
+              [
+                "Body",
+                0
+              ],
+              [
+                "Biceps",
+                0
+              ],
+              [
+                "Arms",
+                0
+              ],
+              [
+                "Shorts",
+                0
+              ],
+              [
+                "Legs",
+                0
+              ],
+              [
+                "Feet",
+                0
+              ],
+              [
+                "Crown",
+                0
+              ],
+              [
+                "TrainingShorts",
+                0
+              ]
+            ],
+            "long": {
+              "gpu16": 0,
+              "gpu33": 0,
+              "max": 0.464896,
+              "wait33": 0
+            },
+            "submitWait": [
+              18,
+              2.2000000178813934,
+              3.199999988079071
+            ]
+          },
+          "cloth": {
+            "calls": 40,
+            "triangles": 222200,
+            "memory": {
+              "geometries": 47,
+              "textures": 18
+            },
+            "cpu": [
+              10,
+              2.2099999994039536,
+              2.55
+            ],
+            "gpu": [
+              18,
+              0.961536,
+              0.969728
+            ],
+            "active": [
+              [
+                "Ear1",
+                0
+              ],
+              [
+                "Ear-1",
+                0
+              ],
+              [
+                "Pants",
+                1
+              ],
+              [
+                "PantsSeams",
+                1
+              ],
+              [
+                "Shirt",
+                5
+              ],
+              [
+                "ShirtButtons",
+                1
+              ],
+              [
+                "ShirtCollar",
+                0
+              ],
+              [
+                "ShirtNeck",
+                0
+              ],
+              [
+                "ShirtSeams",
+                5
+              ],
+              [
+                "ShirtStand",
+                0
+              ],
+              [
+                "ShoeLacesL",
+                0
+              ],
+              [
+                "ShoeLacesR",
+                0
+              ],
+              [
+                "ShoeLeatherL",
+                0
+              ],
+              [
+                "ShoeLeatherR",
+                0
+              ],
+              [
+                "ShoeSoleL",
+                0
+              ],
+              [
+                "ShoeSoleR",
+                0
+              ],
+              [
+                "ShoeWeltL",
+                0
+              ],
+              [
+                "ShoeWeltR",
+                0
+              ],
+              [
+                "Arms",
+                7
+              ],
+              [
+                "Crown",
+                2
+              ]
+            ],
+            "long": {
+              "gpu16": 0,
+              "gpu33": 0,
+              "max": 0.969728,
+              "wait33": 0
+            },
+            "submitWait": [
+              18,
+              3.0999999940395355,
+              3.4000000059604645
+            ]
+          }
+        },
+        "E": {
+          "bytes": 24086312,
+          "vertices": 148530,
+          "faces": 290974,
+          "bones": 76,
+          "influences": 365831,
+          "max": 4,
+          "maxNormError": 5.21540641784668e-08,
+          "morphBytes": 31616400,
+          "channels": [
+            {
+              "mesh": "Pants",
+              "n": 1,
+              "count": 6111,
+              "active": 3665,
+              "textureBytes": 195552
+            },
+            {
+              "mesh": "PantsSeams",
+              "n": 1,
+              "count": 1584,
+              "active": 1217,
+              "textureBytes": 50688
+            },
+            {
+              "mesh": "Shirt",
+              "n": 13,
+              "count": 39573,
+              "active": 202992,
+              "textureBytes": 17039360
+            },
+            {
+              "mesh": "ShirtButtons",
+              "n": 1,
+              "count": 1892,
+              "active": 1074,
+              "textureBytes": 60544
+            },
+            {
+              "mesh": "ShirtSeams",
+              "n": 7,
+              "count": 9852,
+              "active": 10626,
+              "textureBytes": 3670016
+            },
+            {
+              "mesh": "Neckline",
+              "n": 10,
+              "count": 4469,
+              "active": 19589,
+              "textureBytes": 1430080
+            },
+            {
+              "mesh": "Body",
+              "n": 17,
+              "count": 12789,
+              "active": 64805,
+              "textureBytes": 8912896
+            },
+            {
+              "mesh": "Biceps",
+              "n": 18,
+              "count": 10964,
+              "active": 79231,
+              "textureBytes": 9437184
+            },
+            {
+              "mesh": "Arms",
+              "n": 10,
+              "count": 19900,
+              "active": 16320,
+              "textureBytes": 7864320
+            },
+            {
+              "mesh": "Shorts",
+              "n": 5,
+              "count": 247,
+              "active": 343,
+              "textureBytes": 39520
+            },
+            {
+              "mesh": "Legs",
+              "n": 5,
+              "count": 2776,
+              "active": 5009,
+              "textureBytes": 444160
+            },
+            {
+              "mesh": "Crown",
+              "n": 10,
+              "count": 3301,
+              "active": 2318,
+              "textureBytes": 1056320
+            },
+            {
+              "mesh": "TrainingShorts",
+              "n": 5,
+              "count": 3554,
+              "active": 5216,
+              "textureBytes": 568640
+            }
+          ],
+          "keys": 28,
+          "agreement": {
+            "found": 174,
+            "total": 174,
+            "p95": 0.0003249668941436544,
+            "max": 0.00040416432859940077
+          },
+          "angles": {
+            "0": {
+              "elbow": 6.156649318399953e-06,
+              "knee": 0,
+              "arm": null,
+              "leg": null
+            },
+            "30": {
+              "elbow": 29.999993735100173,
+              "knee": 29.99999999999999,
+              "arm": null,
+              "leg": null
+            },
+            "45": {
+              "elbow": 44.99999390713892,
+              "knee": 44.99999999999998,
+              "arm": null,
+              "leg": null
+            },
+            "60": {
+              "elbow": 59.99999420155518,
+              "knee": 59.99999999999998,
+              "arm": null,
+              "leg": null
+            },
+            "90": {
+              "elbow": 89.9999948300182,
+              "knee": 90.00000000000001,
+              "arm": [
+                91.4,
+                63.54,
+                87.41,
+                25.86,
+                46.69
+              ],
+              "leg": [
+                88.99,
+                85.37,
+                145.95,
+                32.11,
+                47.62
+              ]
+            },
+            "120": {
+              "elbow": 119.99999499175564,
+              "knee": 119.99999999999996,
+              "arm": null,
+              "leg": null
+            },
+            "135": {
+              "elbow": 134.99999481958375,
+              "knee": 119.99999999999996,
+              "arm": null,
+              "leg": null
+            },
+            "145": {
+              "elbow": 144.99999463255608,
+              "knee": 119.99999999999996,
+              "arm": null,
+              "leg": null
+            }
+          },
+          "support": {
+            "idleclay": [
+              0,
+              0
+            ],
+            "idlecloth": [
+              -0.0,
+              -0.0
+            ],
+            "relaxclay": [
+              0.1,
+              0,
+              -0.2
+            ],
+            "relaxcloth": [
+              -0.0,
+              -0.0,
+              -0.3
+            ],
+            "nextclay": [
+              -0.0,
+              -0.0,
+              -0.2
+            ],
+            "nextcloth": [
+              -0.0,
+              -0.0,
+              -0.2
+            ]
+          },
+          "clay": {
+            "calls": 31,
+            "triangles": 151278,
+            "memory": {
+              "geometries": 31,
+              "textures": 13
+            },
+            "cpu": [
+              10,
+              2.6599999994039534,
+              4.729999998211861
+            ],
+            "gpu": [
+              18,
+              0.833536,
+              0.850944
+            ],
+            "active": [
+              [
+                "Ear1",
+                0
+              ],
+              [
+                "Ear-1",
+                0
+              ],
+              [
+                "Neckline",
+                4
+              ],
+              [
+                "Body",
+                9
+              ],
+              [
+                "Biceps",
+                10
+              ],
+              [
+                "Arms",
+                7
+              ],
+              [
+                "Shorts",
+                5
+              ],
+              [
+                "Legs",
+                5
+              ],
+              [
+                "Feet",
+                0
+              ],
+              [
+                "Crown",
+                4
+              ],
+              [
+                "TrainingShorts",
+                5
+              ]
+            ],
+            "long": {
+              "gpu16": 0,
+              "gpu33": 0,
+              "max": 0.850944,
+              "wait33": 0
+            },
+            "submitWait": [
+              18,
+              3.2000000178813934,
+              5
+            ]
+          },
+          "dense": {
+            "calls": 31,
+            "triangles": 151278,
+            "memory": {
+              "geometries": 31,
+              "textures": 13
+            },
+            "cpu": null,
+            "gpu": [
+              18,
+              2.591744,
+              2.615296
+            ],
+            "active": [
+              [
+                "Ear1",
+                0
+              ],
+              [
+                "Ear-1",
+                0
+              ],
+              [
+                "Neckline",
+                4
+              ],
+              [
+                "Body",
+                9
+              ],
+              [
+                "Biceps",
+                10
+              ],
+              [
+                "Arms",
+                7
+              ],
+              [
+                "Shorts",
+                5
+              ],
+              [
+                "Legs",
+                5
+              ],
+              [
+                "Feet",
+                0
+              ],
+              [
+                "Crown",
+                4
+              ],
+              [
+                "TrainingShorts",
+                5
+              ]
+            ],
+            "long": {
+              "gpu16": 0,
+              "gpu33": 0,
+              "max": 2.615296,
+              "wait33": 0
+            },
+            "submitWait": [
+              18,
+              4.5,
+              5
+            ]
+          },
+          "maskDiff": {
+            "peak": 0,
+            "changed": 0,
+            "mean": 0
+          },
+          "zero": {
+            "calls": 31,
+            "triangles": 151278,
+            "memory": {
+              "geometries": 31,
+              "textures": 13
+            },
+            "cpu": null,
+            "gpu": [
+              18,
+              0.535552,
+              0.541696
+            ],
+            "active": [
+              [
+                "Ear1",
+                0
+              ],
+              [
+                "Ear-1",
+                0
+              ],
+              [
+                "Neckline",
+                0
+              ],
+              [
+                "Body",
+                0
+              ],
+              [
+                "Biceps",
+                0
+              ],
+              [
+                "Arms",
+                0
+              ],
+              [
+                "Shorts",
+                0
+              ],
+              [
+                "Legs",
+                0
+              ],
+              [
+                "Feet",
+                0
+              ],
+              [
+                "Crown",
+                0
+              ],
+              [
+                "TrainingShorts",
+                0
+              ]
+            ],
+            "long": {
+              "gpu16": 0,
+              "gpu33": 0,
+              "max": 0.541696,
+              "wait33": 0
+            },
+            "submitWait": [
+              18,
+              2.5999999940395355,
+              3.0999999940395355
+            ]
+          },
+          "plain": {
+            "calls": 31,
+            "triangles": 151278,
+            "memory": {
+              "geometries": 31,
+              "textures": 13
+            },
+            "cpu": null,
+            "gpu": [
+              18,
+              0.449536,
+              0.45568
+            ],
+            "active": [
+              [
+                "Ear1",
+                0
+              ],
+              [
+                "Ear-1",
+                0
+              ],
+              [
+                "Neckline",
+                0
+              ],
+              [
+                "Body",
+                0
+              ],
+              [
+                "Biceps",
+                0
+              ],
+              [
+                "Arms",
+                0
+              ],
+              [
+                "Shorts",
+                0
+              ],
+              [
+                "Legs",
+                0
+              ],
+              [
+                "Feet",
+                0
+              ],
+              [
+                "Crown",
+                0
+              ],
+              [
+                "TrainingShorts",
+                0
+              ]
+            ],
+            "long": {
+              "gpu16": 0,
+              "gpu33": 0,
+              "max": 0.45568,
+              "wait33": 0
+            },
+            "submitWait": [
+              18,
+              2.399999976158142,
+              2.7999999821186066
+            ]
+          },
+          "cloth": {
+            "calls": 40,
+            "triangles": 222200,
+            "memory": {
+              "geometries": 47,
+              "textures": 18
+            },
+            "cpu": [
+              10,
+              2.8900000005960464,
+              3.030000001192093
+            ],
+            "gpu": [
+              18,
+              0.951296,
+              0.956416
+            ],
+            "active": [
+              [
+                "Ear1",
+                0
+              ],
+              [
+                "Ear-1",
+                0
+              ],
+              [
+                "Pants",
+                1
+              ],
+              [
+                "PantsSeams",
+                1
+              ],
+              [
+                "Shirt",
+                4
+              ],
+              [
+                "ShirtButtons",
+                1
+              ],
+              [
+                "ShirtCollar",
+                0
+              ],
+              [
+                "ShirtNeck",
+                0
+              ],
+              [
+                "ShirtSeams",
+                4
+              ],
+              [
+                "ShirtStand",
+                0
+              ],
+              [
+                "ShoeLacesL",
+                0
+              ],
+              [
+                "ShoeLacesR",
+                0
+              ],
+              [
+                "ShoeLeatherL",
+                0
+              ],
+              [
+                "ShoeLeatherR",
+                0
+              ],
+              [
+                "ShoeSoleL",
+                0
+              ],
+              [
+                "ShoeSoleR",
+                0
+              ],
+              [
+                "ShoeWeltL",
+                0
+              ],
+              [
+                "ShoeWeltR",
+                0
+              ],
+              [
+                "Arms",
+                6
+              ],
+              [
+                "Crown",
+                3
+              ]
+            ],
+            "long": {
+              "gpu16": 0,
+              "gpu33": 0,
+              "max": 0.956416,
+              "wait33": 0
+            },
+            "submitWait": [
+              18,
+              3.199999988079071,
+              3.5999999940395355
+            ]
+          }
+        }
+      },
+      "185": {
+        "A": {
+          "bytes": 20209272,
+          "vertices": 149689,
+          "faces": 293292,
+          "bones": 74,
+          "influences": 355383,
+          "max": 4,
+          "maxNormError": 5.21540641784668e-08,
+          "morphBytes": 27046296,
+          "channels": [
+            {
+              "mesh": "Pants",
+              "n": 1,
+              "count": 6111,
+              "active": 2903,
+              "textureBytes": 195552
+            },
+            {
+              "mesh": "PantsSeams",
+              "n": 1,
+              "count": 1584,
+              "active": 531,
+              "textureBytes": 50688
+            },
+            {
+              "mesh": "Shirt",
+              "n": 8,
+              "count": 39573,
+              "active": 171131,
+              "textureBytes": 10485760
+            },
+            {
+              "mesh": "ShirtButtons",
+              "n": 3,
+              "count": 1892,
+              "active": 1204,
+              "textureBytes": 181632
+            },
+            {
+              "mesh": "ShirtSeams",
+              "n": 5,
+              "count": 9852,
+              "active": 9002,
+              "textureBytes": 2621440
+            },
+            {
+              "mesh": "Neckline",
+              "n": 11,
+              "count": 4469,
+              "active": 14854,
+              "textureBytes": 1573088
+            },
+            {
+              "mesh": "Body",
+              "n": 11,
+              "count": 13279,
+              "active": 51154,
+              "textureBytes": 5767168
+            },
+            {
+              "mesh": "Biceps",
+              "n": 11,
+              "count": 11604,
+              "active": 52316,
+              "textureBytes": 5767168
+            },
+            {
+              "mesh": "Arms",
+              "n": 11,
+              "count": 19900,
+              "active": 11704,
+              "textureBytes": 8650752
+            },
+            {
+              "mesh": "Shorts",
+              "n": 11,
+              "count": 247,
+              "active": 246,
+              "textureBytes": 86944
+            },
+            {
+              "mesh": "Legs",
+              "n": 11,
+              "count": 2776,
+              "active": 2010,
+              "textureBytes": 977152
+            },
+            {
+              "mesh": "Feet",
+              "n": 11,
+              "count": 8815,
+              "active": 2838,
+              "textureBytes": 5767168
+            },
+            {
+              "mesh": "Crown",
+              "n": 11,
+              "count": 3330,
+              "active": 2569,
+              "textureBytes": 1172160
+            },
+            {
+              "mesh": "TrainingShorts",
+              "n": 11,
+              "count": 3554,
+              "active": 3163,
+              "textureBytes": 1251008
+            }
+          ],
+          "keys": 13,
+          "agreement": {
+            "found": 176,
+            "total": 176,
+            "p95": 0.0005065021651145876,
+            "max": 0.11704256774442823
+          },
+          "angles": {
+            "0": {
+              "elbow": 14.52380942108985,
+              "knee": 11.610173485435284,
+              "arm": null,
+              "leg": null
+            },
+            "30": {
+              "elbow": 14.52380942108985,
+              "knee": 11.610173485435284,
+              "arm": null,
+              "leg": null
+            },
+            "45": {
+              "elbow": 14.52380942108985,
+              "knee": 11.610173485435284,
+              "arm": null,
+              "leg": null
+            },
+            "60": {
+              "elbow": 14.52380942108985,
+              "knee": 11.610173485435284,
+              "arm": null,
+              "leg": null
+            },
+            "90": {
+              "elbow": 14.52380942108985,
+              "knee": 11.610173485435284,
+              "arm": [
+                51.26,
+                49.62,
+                49.92,
+                0.97,
+                42.55
+              ],
+              "leg": [
+                56.36,
+                60.28,
+                68.93,
+                2.36,
+                57.05
+              ]
+            },
+            "120": {
+              "elbow": 14.52380942108985,
+              "knee": 11.610173485435284,
+              "arm": null,
+              "leg": null
+            },
+            "135": {
+              "elbow": 14.52380942108985,
+              "knee": 11.610173485435284,
+              "arm": null,
+              "leg": null
+            },
+            "145": {
+              "elbow": 14.52380942108985,
+              "knee": 11.610173485435284,
+              "arm": null,
+              "leg": null
+            }
+          },
+          "support": {
+            "idleclay": [
+              0,
+              0
+            ],
+            "idlecloth": [
+              0,
+              0
+            ],
+            "relaxclay": [
+              0,
+              0,
+              -3
+            ],
+            "relaxcloth": [
+              0,
+              0,
+              -3
+            ],
+            "nextclay": [
+              0,
+              0,
+              2
+            ],
+            "nextcloth": [
+              0,
+              0,
+              2
+            ]
+          }
+        },
+        "D": {
+          "bytes": 22536352,
+          "vertices": 148696,
+          "faces": 291306,
+          "bones": 74,
+          "influences": 359784,
+          "max": 4,
+          "maxNormError": 5.21540641784668e-08,
+          "morphBytes": 29498904,
+          "channels": [
+            {
+              "mesh": "Pants",
+              "n": 1,
+              "count": 6111,
+              "active": 3663,
+              "textureBytes": 195552
+            },
+            {
+              "mesh": "PantsSeams",
+              "n": 1,
+              "count": 1584,
+              "active": 877,
+              "textureBytes": 50688
+            },
+            {
+              "mesh": "Shirt",
+              "n": 13,
+              "count": 39573,
+              "active": 202861,
+              "textureBytes": 17039360
+            },
+            {
+              "mesh": "ShirtButtons",
+              "n": 1,
+              "count": 1892,
+              "active": 1078,
+              "textureBytes": 60544
+            },
+            {
+              "mesh": "ShirtSeams",
+              "n": 7,
+              "count": 9852,
+              "active": 10646,
+              "textureBytes": 3670016
+            },
+            {
+              "mesh": "Neckline",
+              "n": 8,
+              "count": 4469,
+              "active": 17610,
+              "textureBytes": 1144064
+            },
+            {
+              "mesh": "Body",
+              "n": 13,
+              "count": 13008,
+              "active": 54270,
+              "textureBytes": 6815744
+            },
+            {
+              "mesh": "Biceps",
+              "n": 14,
+              "count": 10964,
+              "active": 59010,
+              "textureBytes": 7340032
+            },
+            {
+              "mesh": "Arms",
+              "n": 11,
+              "count": 19900,
+              "active": 16158,
+              "textureBytes": 8650752
+            },
+            {
+              "mesh": "Shorts",
+              "n": 5,
+              "count": 247,
+              "active": 307,
+              "textureBytes": 39520
+            },
+            {
+              "mesh": "Legs",
+              "n": 5,
+              "count": 2776,
+              "active": 5101,
+              "textureBytes": 444160
+            },
+            {
+              "mesh": "Crown",
+              "n": 8,
+              "count": 3248,
+              "active": 1920,
+              "textureBytes": 831488
+            },
+            {
+              "mesh": "TrainingShorts",
+              "n": 5,
+              "count": 3554,
+              "active": 5214,
+              "textureBytes": 568640
+            }
+          ],
+          "keys": 24,
+          "agreement": {
+            "found": 174,
+            "total": 174,
+            "p95": 0.0004832064438758593,
+            "max": 0.0006026047379090791
+          },
+          "angles": {
+            "0": {
+              "elbow": 1.4002928947190923e-05,
+              "knee": 8.537736462515939e-07,
+              "arm": null,
+              "leg": null
+            },
+            "30": {
+              "elbow": 30.000013060024074,
+              "knee": 30.00000000006994,
+              "arm": null,
+              "leg": null
+            },
+            "45": {
+              "elbow": 45.000013084258214,
+              "knee": 45.00000000006992,
+              "arm": null,
+              "leg": null
+            },
+            "60": {
+              "elbow": 60.00001312855153,
+              "knee": 60.00000000006993,
+              "arm": null,
+              "leg": null
+            },
+            "90": {
+              "elbow": 90.00001322618459,
+              "knee": 90.00000000006992,
+              "arm": [
+                100.74,
+                65.44,
+                88.17,
+                29.01,
+                46.81
+              ],
+              "leg": [
+                88.59,
+                85.35,
+                142.32,
+                30.11,
+                47.59
+              ]
+            },
+            "120": {
+              "elbow": 120.00001325394501,
+              "knee": 120.00000000006999,
+              "arm": null,
+              "leg": null
+            },
+            "135": {
+              "elbow": 135.00001322904998,
+              "knee": 120.00000000006999,
+              "arm": null,
+              "leg": null
+            },
+            "145": {
+              "elbow": 145.00001320136056,
+              "knee": 120.00000000006999,
+              "arm": null,
+              "leg": null
+            }
+          },
+          "support": {
+            "idleclay": [
+              0,
+              0
+            ],
+            "idlecloth": [
+              0,
+              0
+            ],
+            "relaxclay": [
+              0,
+              -0.0,
+              -0.2
+            ],
+            "relaxcloth": [
+              0,
+              0,
+              -0.2
+            ],
+            "nextclay": [
+              -0.1,
+              -0.1,
+              -0.2
+            ],
+            "nextcloth": [
+              0,
+              0,
+              -0.2
+            ]
+          },
+          "clay": {
+            "calls": 31,
+            "triangles": 151610,
+            "memory": {
+              "geometries": 31,
+              "textures": 13
+            },
+            "cpu": [
+              10,
+              2.8099999994039537,
+              3.35
+            ],
+            "gpu": [
+              18,
+              0.728064,
+              0.735232
+            ],
+            "active": [
+              [
+                "Ear1",
+                0
+              ],
+              [
+                "Ear-1",
+                0
+              ],
+              [
+                "Neckline",
+                2
+              ],
+              [
+                "Body",
+                5
+              ],
+              [
+                "Biceps",
+                6
+              ],
+              [
+                "Arms",
+                7
+              ],
+              [
+                "Shorts",
+                5
+              ],
+              [
+                "Legs",
+                5
+              ],
+              [
+                "Feet",
+                0
+              ],
+              [
+                "Crown",
+                2
+              ],
+              [
+                "TrainingShorts",
+                5
+              ]
+            ],
+            "long": {
+              "gpu16": 0,
+              "gpu33": 0,
+              "max": 0.735232,
+              "wait33": 0
+            },
+            "submitWait": [
+              18,
+              2.7000000178813934,
+              3.399999976158142
+            ]
+          },
+          "dense": {
+            "calls": 31,
+            "triangles": 151610,
+            "memory": {
+              "geometries": 31,
+              "textures": 13
+            },
+            "cpu": null,
+            "gpu": [
+              18,
+              1.918976,
+              1.948672
+            ],
+            "active": [
+              [
+                "Ear1",
+                0
+              ],
+              [
+                "Ear-1",
+                0
+              ],
+              [
+                "Neckline",
+                2
+              ],
+              [
+                "Body",
+                5
+              ],
+              [
+                "Biceps",
+                6
+              ],
+              [
+                "Arms",
+                7
+              ],
+              [
+                "Shorts",
+                5
+              ],
+              [
+                "Legs",
+                5
+              ],
+              [
+                "Feet",
+                0
+              ],
+              [
+                "Crown",
+                2
+              ],
+              [
+                "TrainingShorts",
+                5
+              ]
+            ],
+            "long": {
+              "gpu16": 0,
+              "gpu33": 0,
+              "max": 1.948672,
+              "wait33": 0
+            },
+            "submitWait": [
+              18,
+              3.800000011920929,
+              5
+            ]
+          },
+          "maskDiff": {
+            "peak": 1,
+            "changed": 1,
+            "mean": 4.822530864197531e-07
+          },
+          "zero": {
+            "calls": 31,
+            "triangles": 151610,
+            "memory": {
+              "geometries": 31,
+              "textures": 13
+            },
+            "cpu": null,
+            "gpu": [
+              18,
+              0.49152,
+              0.495616
+            ],
+            "active": [
+              [
+                "Ear1",
+                0
+              ],
+              [
+                "Ear-1",
+                0
+              ],
+              [
+                "Neckline",
+                0
+              ],
+              [
+                "Body",
+                0
+              ],
+              [
+                "Biceps",
+                0
+              ],
+              [
+                "Arms",
+                0
+              ],
+              [
+                "Shorts",
+                0
+              ],
+              [
+                "Legs",
+                0
+              ],
+              [
+                "Feet",
+                0
+              ],
+              [
+                "Crown",
+                0
+              ],
+              [
+                "TrainingShorts",
+                0
+              ]
+            ],
+            "long": {
+              "gpu16": 0,
+              "gpu33": 0,
+              "max": 0.495616,
+              "wait33": 0
+            },
+            "submitWait": [
+              18,
+              2.2999999821186066,
+              2.7000000178813934
+            ]
+          },
+          "plain": {
+            "calls": 31,
+            "triangles": 151610,
+            "memory": {
+              "geometries": 31,
+              "textures": 13
+            },
+            "cpu": null,
+            "gpu": [
+              18,
+              0.411648,
+              0.415744
+            ],
+            "active": [
+              [
+                "Ear1",
+                0
+              ],
+              [
+                "Ear-1",
+                0
+              ],
+              [
+                "Neckline",
+                0
+              ],
+              [
+                "Body",
+                0
+              ],
+              [
+                "Biceps",
+                0
+              ],
+              [
+                "Arms",
+                0
+              ],
+              [
+                "Shorts",
+                0
+              ],
+              [
+                "Legs",
+                0
+              ],
+              [
+                "Feet",
+                0
+              ],
+              [
+                "Crown",
+                0
+              ],
+              [
+                "TrainingShorts",
+                0
+              ]
+            ],
+            "long": {
+              "gpu16": 0,
+              "gpu33": 0,
+              "max": 0.415744,
+              "wait33": 0
+            },
+            "submitWait": [
+              18,
+              2,
+              2.2000000178813934
+            ]
+          },
+          "cloth": {
+            "calls": 40,
+            "triangles": 222094,
+            "memory": {
+              "geometries": 47,
+              "textures": 18
+            },
+            "cpu": [
+              10,
+              1.9099999994039536,
+              2.35
+            ],
+            "gpu": [
+              18,
+              0.886784,
+              0.892928
+            ],
+            "active": [
+              [
+                "Ear1",
+                0
+              ],
+              [
+                "Ear-1",
+                0
+              ],
+              [
+                "Pants",
+                1
+              ],
+              [
+                "PantsSeams",
+                1
+              ],
+              [
+                "Shirt",
+                5
+              ],
+              [
+                "ShirtButtons",
+                1
+              ],
+              [
+                "ShirtCollar",
+                0
+              ],
+              [
+                "ShirtNeck",
+                0
+              ],
+              [
+                "ShirtSeams",
+                5
+              ],
+              [
+                "ShirtStand",
+                0
+              ],
+              [
+                "ShoeLacesL",
+                0
+              ],
+              [
+                "ShoeLacesR",
+                0
+              ],
+              [
+                "ShoeLeatherL",
+                0
+              ],
+              [
+                "ShoeLeatherR",
+                0
+              ],
+              [
+                "ShoeSoleL",
+                0
+              ],
+              [
+                "ShoeSoleR",
+                0
+              ],
+              [
+                "ShoeWeltL",
+                0
+              ],
+              [
+                "ShoeWeltR",
+                0
+              ],
+              [
+                "Arms",
+                7
+              ],
+              [
+                "Crown",
+                2
+              ]
+            ],
+            "long": {
+              "gpu16": 0,
+              "gpu33": 0,
+              "max": 0.892928,
+              "wait33": 0
+            },
+            "submitWait": [
+              18,
+              2.600000023841858,
+              3.4000000059604645
+            ]
+          }
+        },
+        "E": {
+          "bytes": 24122632,
+          "vertices": 148696,
+          "faces": 291306,
+          "bones": 76,
+          "influences": 365966,
+          "max": 4,
+          "maxNormError": 5.21540641784668e-08,
+          "morphBytes": 32170632,
+          "channels": [
+            {
+              "mesh": "Pants",
+              "n": 1,
+              "count": 6111,
+              "active": 3663,
+              "textureBytes": 195552
+            },
+            {
+              "mesh": "PantsSeams",
+              "n": 1,
+              "count": 1584,
+              "active": 1218,
+              "textureBytes": 50688
+            },
+            {
+              "mesh": "Shirt",
+              "n": 13,
+              "count": 39573,
+              "active": 203161,
+              "textureBytes": 17039360
+            },
+            {
+              "mesh": "ShirtButtons",
+              "n": 1,
+              "count": 1892,
+              "active": 1078,
+              "textureBytes": 60544
+            },
+            {
+              "mesh": "ShirtSeams",
+              "n": 7,
+              "count": 9852,
+              "active": 10646,
+              "textureBytes": 3670016
+            },
+            {
+              "mesh": "Neckline",
+              "n": 10,
+              "count": 4469,
+              "active": 19582,
+              "textureBytes": 1430080
+            },
+            {
+              "mesh": "Body",
+              "n": 17,
+              "count": 13008,
+              "active": 65434,
+              "textureBytes": 8912896
+            },
+            {
+              "mesh": "Biceps",
+              "n": 18,
+              "count": 10964,
+              "active": 80067,
+              "textureBytes": 9437184
+            },
+            {
+              "mesh": "Arms",
+              "n": 11,
+              "count": 19900,
+              "active": 16299,
+              "textureBytes": 8650752
+            },
+            {
+              "mesh": "Shorts",
+              "n": 5,
+              "count": 247,
+              "active": 307,
+              "textureBytes": 39520
+            },
+            {
+              "mesh": "Legs",
+              "n": 5,
+              "count": 2776,
+              "active": 5101,
+              "textureBytes": 444160
+            },
+            {
+              "mesh": "Crown",
+              "n": 10,
+              "count": 3248,
+              "active": 2296,
+              "textureBytes": 1039360
+            },
+            {
+              "mesh": "TrainingShorts",
+              "n": 5,
+              "count": 3554,
+              "active": 5214,
+              "textureBytes": 568640
+            }
+          ],
+          "keys": 28,
+          "agreement": {
+            "found": 174,
+            "total": 174,
+            "p95": 0.0004898919360552434,
+            "max": 0.0006162020818732481
+          },
+          "angles": {
+            "0": {
+              "elbow": 1.4002928947190923e-05,
+              "knee": 8.537736462515939e-07,
+              "arm": null,
+              "leg": null
+            },
+            "30": {
+              "elbow": 30.000013060024074,
+              "knee": 30.00000000006994,
+              "arm": null,
+              "leg": null
+            },
+            "45": {
+              "elbow": 45.000013084258214,
+              "knee": 45.00000000006992,
+              "arm": null,
+              "leg": null
+            },
+            "60": {
+              "elbow": 60.00001312855153,
+              "knee": 60.00000000006993,
+              "arm": null,
+              "leg": null
+            },
+            "90": {
+              "elbow": 90.00001322618459,
+              "knee": 90.00000000006992,
+              "arm": [
+                91.31,
+                63.44,
+                87.59,
+                26.01,
+                46.77
+              ],
+              "leg": [
+                88.59,
+                85.35,
+                142.32,
+                30.11,
+                47.59
+              ]
+            },
+            "120": {
+              "elbow": 120.00001325394501,
+              "knee": 120.00000000006999,
+              "arm": null,
+              "leg": null
+            },
+            "135": {
+              "elbow": 135.00001322904998,
+              "knee": 120.00000000006999,
+              "arm": null,
+              "leg": null
+            },
+            "145": {
+              "elbow": 145.00001320136056,
+              "knee": 120.00000000006999,
+              "arm": null,
+              "leg": null
+            }
+          },
+          "support": {
+            "idleclay": [
+              0,
+              0
+            ],
+            "idlecloth": [
+              0,
+              0
+            ],
+            "relaxclay": [
+              0,
+              -0.0,
+              -0.2
+            ],
+            "relaxcloth": [
+              0,
+              0,
+              -0.2
+            ],
+            "nextclay": [
+              -0.1,
+              -0.1,
+              -0.2
+            ],
+            "nextcloth": [
+              0,
+              0,
+              -0.2
+            ]
+          },
+          "clay": {
+            "calls": 31,
+            "triangles": 151610,
+            "memory": {
+              "geometries": 31,
+              "textures": 13
+            },
+            "cpu": [
+              10,
+              2.9900000005960465,
+              3.3300000011920927
+            ],
+            "gpu": [
+              18,
+              1.287168,
+              1.293344
+            ],
+            "active": [
+              [
+                "Ear1",
+                0
+              ],
+              [
+                "Ear-1",
+                0
+              ],
+              [
+                "Neckline",
+                4
+              ],
+              [
+                "Body",
+                9
+              ],
+              [
+                "Biceps",
+                10
+              ],
+              [
+                "Arms",
+                7
+              ],
+              [
+                "Shorts",
+                5
+              ],
+              [
+                "Legs",
+                5
+              ],
+              [
+                "Feet",
+                0
+              ],
+              [
+                "Crown",
+                4
+              ],
+              [
+                "TrainingShorts",
+                5
+              ]
+            ],
+            "long": {
+              "gpu16": 0,
+              "gpu33": 0,
+              "max": 1.293344,
+              "wait33": 0
+            },
+            "submitWait": [
+              18,
+              3.7000000178813934,
+              4.5999999940395355
+            ]
+          },
+          "dense": {
+            "calls": 31,
+            "triangles": 151610,
+            "memory": {
+              "geometries": 31,
+              "textures": 13
+            },
+            "cpu": null,
+            "gpu": [
+              18,
+              3.34032,
+              3.36896
+            ],
+            "active": [
+              [
+                "Ear1",
+                0
+              ],
+              [
+                "Ear-1",
+                0
+              ],
+              [
+                "Neckline",
+                4
+              ],
+              [
+                "Body",
+                9
+              ],
+              [
+                "Biceps",
+                10
+              ],
+              [
+                "Arms",
+                7
+              ],
+              [
+                "Shorts",
+                5
+              ],
+              [
+                "Legs",
+                5
+              ],
+              [
+                "Feet",
+                0
+              ],
+              [
+                "Crown",
+                4
+              ],
+              [
+                "TrainingShorts",
+                5
+              ]
+            ],
+            "long": {
+              "gpu16": 0,
+              "gpu33": 0,
+              "max": 3.36896,
+              "wait33": 0
+            },
+            "submitWait": [
+              18,
+              5.5,
+              6.0999999940395355
+            ]
+          },
+          "maskDiff": {
+            "peak": 0,
+            "changed": 0,
+            "mean": 0
+          },
+          "zero": {
+            "calls": 31,
+            "triangles": 151610,
+            "memory": {
+              "geometries": 31,
+              "textures": 13
+            },
+            "cpu": null,
+            "gpu": [
+              18,
+              1.014752,
+              1.484832
+            ],
+            "active": [
+              [
+                "Ear1",
+                0
+              ],
+              [
+                "Ear-1",
+                0
+              ],
+              [
+                "Neckline",
+                0
+              ],
+              [
+                "Body",
+                0
+              ],
+              [
+                "Biceps",
+                0
+              ],
+              [
+                "Arms",
+                0
+              ],
+              [
+                "Shorts",
+                0
+              ],
+              [
+                "Legs",
+                0
+              ],
+              [
+                "Feet",
+                0
+              ],
+              [
+                "Crown",
+                0
+              ],
+              [
+                "TrainingShorts",
+                0
+              ]
+            ],
+            "long": {
+              "gpu16": 0,
+              "gpu33": 0,
+              "max": 1.484832,
+              "wait33": 0
+            },
+            "submitWait": [
+              18,
+              3.5999999940395355,
+              4.5999999940395355
+            ]
+          },
+          "plain": {
+            "calls": 31,
+            "triangles": 151610,
+            "memory": {
+              "geometries": 31,
+              "textures": 13
+            },
+            "cpu": null,
+            "gpu": [
+              18,
+              1.324,
+              1.333312
+            ],
+            "active": [
+              [
+                "Ear1",
+                0
+              ],
+              [
+                "Ear-1",
+                0
+              ],
+              [
+                "Neckline",
+                0
+              ],
+              [
+                "Body",
+                0
+              ],
+              [
+                "Biceps",
+                0
+              ],
+              [
+                "Arms",
+                0
+              ],
+              [
+                "Shorts",
+                0
+              ],
+              [
+                "Legs",
+                0
+              ],
+              [
+                "Feet",
+                0
+              ],
+              [
+                "Crown",
+                0
+              ],
+              [
+                "TrainingShorts",
+                0
+              ]
+            ],
+            "long": {
+              "gpu16": 0,
+              "gpu33": 0,
+              "max": 1.333312,
+              "wait33": 0
+            },
+            "submitWait": [
+              18,
+              3.5999999940395355,
+              4.0999999940395355
+            ]
+          },
+          "cloth": {
+            "calls": 40,
+            "triangles": 222094,
+            "memory": {
+              "geometries": 47,
+              "textures": 18
+            },
+            "cpu": [
+              10,
+              3.0400000005960464,
+              3.6399999976158144
+            ],
+            "gpu": [
+              18,
+              2.752512,
+              2.765824
+            ],
+            "active": [
+              [
+                "Ear1",
+                0
+              ],
+              [
+                "Ear-1",
+                0
+              ],
+              [
+                "Pants",
+                1
+              ],
+              [
+                "PantsSeams",
+                1
+              ],
+              [
+                "Shirt",
+                5
+              ],
+              [
+                "ShirtButtons",
+                1
+              ],
+              [
+                "ShirtCollar",
+                0
+              ],
+              [
+                "ShirtNeck",
+                0
+              ],
+              [
+                "ShirtSeams",
+                5
+              ],
+              [
+                "ShirtStand",
+                0
+              ],
+              [
+                "ShoeLacesL",
+                0
+              ],
+              [
+                "ShoeLacesR",
+                0
+              ],
+              [
+                "ShoeLeatherL",
+                0
+              ],
+              [
+                "ShoeLeatherR",
+                0
+              ],
+              [
+                "ShoeSoleL",
+                0
+              ],
+              [
+                "ShoeSoleR",
+                0
+              ],
+              [
+                "ShoeWeltL",
+                0
+              ],
+              [
+                "ShoeWeltR",
+                0
+              ],
+              [
+                "Arms",
+                7
+              ],
+              [
+                "Crown",
+                4
+              ]
+            ],
+            "long": {
+              "gpu16": 0,
+              "gpu33": 0,
+              "max": 2.765824,
+              "wait33": 0
+            },
+            "submitWait": [
+              18,
+              5.199999988079071,
+              5.699999988079071
+            ]
+          }
+        },
+        "H": {
+          "faces": 108820,
+          "vertices": 54412,
+          "bones": 342,
+          "influences": 161043,
+          "histogram": {
+            "1": 25363,
+            "2": 4926,
+            "3": 4368,
+            "4": 5609,
+            "5": 4787,
+            "6": 3745,
+            "7": 2731,
+            "8": 1703,
+            "9": 774,
+            "10": 320,
+            "11": 56,
+            "12": 30
+          },
+          "distribution": [
+            {
+              "bone": "upperarm_correctiveRoot_l",
+              "count": 0,
+              "peak": 0
+            },
+            {
+              "bone": "upperarm_bck_l",
+              "count": 370,
+              "peak": 0.3071
+            },
+            {
+              "bone": "upperarm_fwd_l",
+              "count": 561,
+              "peak": 0.2744
+            },
+            {
+              "bone": "upperarm_in_l",
+              "count": 396,
+              "peak": 0.2885
+            },
+            {
+              "bone": "upperarm_out_l",
+              "count": 555,
+              "peak": 0.5296
+            },
+            {
+              "bone": "lowerarm_twist_02_l",
+              "count": 1424,
+              "peak": 0.8582
+            },
+            {
+              "bone": "lowerarm_twist_01_l",
+              "count": 1235,
+              "peak": 0.7847
+            },
+            {
+              "bone": "lowerarm_correctiveRoot_l",
+              "count": 0,
+              "peak": 0
+            },
+            {
+              "bone": "lowerarm_in_l",
+              "count": 205,
+              "peak": 0.4537
+            },
+            {
+              "bone": "lowerarm_out_l",
+              "count": 231,
+              "peak": 0.4538
+            },
+            {
+              "bone": "lowerarm_fwd_l",
+              "count": 450,
+              "peak": 0.3544
+            },
+            {
+              "bone": "lowerarm_bck_l",
+              "count": 158,
+              "peak": 0.4322
+            },
+            {
+              "bone": "upperarm_twist_01_l",
+              "count": 0,
+              "peak": 0
+            },
+            {
+              "bone": "upperarm_twistCor_01_l",
+              "count": 901,
+              "peak": 0.6813
+            },
+            {
+              "bone": "upperarm_twist_02_l",
+              "count": 0,
+              "peak": 0
+            },
+            {
+              "bone": "upperarm_tricep_l",
+              "count": 229,
+              "peak": 0.5796
+            },
+            {
+              "bone": "upperarm_bicep_l",
+              "count": 366,
+              "peak": 0.6207
+            },
+            {
+              "bone": "upperarm_twistCor_02_l",
+              "count": 1066,
+              "peak": 0.8842
+            },
+            {
+              "bone": "clavicle_out_l",
+              "count": 279,
+              "peak": 0.2194
+            },
+            {
+              "bone": "clavicle_scap_l",
+              "count": 445,
+              "peak": 0.3407
+            },
+            {
+              "bone": "clavicle_pec_l",
+              "count": 542,
+              "peak": 0.6125
+            }
+          ],
+          "bytes": 3805976,
+          "keys": 0,
+          "morphBytes": 0,
+          "clay": {
+            "calls": 21,
+            "triangles": 125156,
+            "memory": {
+              "geometries": 21,
+              "textures": 3
+            },
+            "cpu": [
+              10,
+              23.75,
+              26.65
+            ],
+            "gpu": [
+              18,
+              2.499584,
+              2.51904
+            ],
+            "active": [],
+            "long": {
+              "gpu16": 0,
+              "gpu33": 0,
+              "max": 2.51904,
+              "wait33": 0
+            },
+            "submitWait": [
+              18,
+              5.4000000059604645,
+              5.700000017881393
+            ]
+          }
+        }
+      }
+    },
+    "switches": [
+      {
+        "mode": "idle",
+        "ms": 164.60000002384186,
+        "users": [
+          1,
+          1
+        ],
+        "geometries": 42,
+        "textures": 18
+      },
+      {
+        "mode": "seatWatch",
+        "ms": 38.400000005960464,
+        "users": [
+          1,
+          1
+        ],
+        "geometries": 47,
+        "textures": 18
+      },
+      {
+        "mode": "seatPhone",
+        "ms": 169.90000000596046,
+        "users": [
+          1,
+          1
+        ],
+        "geometries": 64,
+        "textures": 19
+      },
+      {
+        "mode": "next",
+        "ms": 914,
+        "users": [
+          1,
+          1
+        ],
+        "geometries": 69,
+        "textures": 25
+      },
+      {
+        "mode": "rod",
+        "ms": 114.69999998807907,
+        "users": [
+          1,
+          1
+        ],
+        "geometries": 54,
+        "textures": 20
+      },
+      {
+        "mode": "idle",
+        "ms": 27.5,
+        "users": [
+          1,
+          1
+        ],
+        "geometries": 42,
+        "textures": 18
+      },
+      {
+        "mode": "seatPhone",
+        "ms": 167.7000000178814,
+        "users": [
+          1,
+          1
+        ],
+        "geometries": 64,
+        "textures": 19
+      },
+      {
+        "mode": "next",
+        "ms": 959,
+        "users": [
+          1,
+          1
+        ],
+        "geometries": 69,
+        "textures": 25
+      },
+      {
+        "mode": "idle",
+        "ms": 31.899999976158142,
+        "users": [
+          1,
+          1
+        ],
+        "geometries": 42,
+        "textures": 18
+      }
+    ],
+    "ablation": {
+      "helper=true shape=true": {
+        "A": [
+          51.26,
+          49.62,
+          49.92,
+          0.97,
+          42.55
+        ],
+        "D": [
+          100.74,
+          65.44,
+          88.17,
+          29.01,
+          46.81
+        ],
+        "E": [
+          91.31,
+          63.44,
+          87.59,
+          26.01,
+          46.77
+        ]
+      },
+      "helper=true shape=false": {
+        "A": [
+          51.26,
+          49.62,
+          49.92,
+          0.97,
+          42.55
+        ],
+        "D": [
+          89.17,
+          44.6,
+          54.54,
+          27.25,
+          41.26
+        ],
+        "E": [
+          58.43,
+          44.49,
+          54.54,
+          11.99,
+          41.22
+        ]
+      },
+      "helper=false shape=true": {
+        "A": [
+          51.26,
+          49.62,
+          49.92,
+          0.97,
+          42.55
+        ],
+        "D": [
+          93.28,
+          87.07,
+          93.11,
+          6.13,
+          41.6
+        ],
+        "E": [
+          68.13,
+          86.55,
+          93.47,
+          -5.75,
+          41.4
+        ]
+      },
+      "helper=false shape=false": {
+        "A": [
+          51.26,
+          49.62,
+          49.92,
+          0.97,
+          42.55
+        ],
+        "D": [
+          36.63,
+          55.7,
+          85.26,
+          5.24,
+          38.38
+        ],
+        "E": [
+          36.52,
+          55.7,
+          85.26,
+          5.19,
+          38.13
+        ]
+      }
+    },
+    "coordination": {
+      "D-seatWatch": {
+        "original": [
+          12,
+          1.4666666686534882,
+          1.883333335320155
+        ],
+        "improved": [
+          12,
+          1.3166666676600773,
+          2.016666665673256
+        ]
+      },
+      "D-standPhone": {
+        "original": [
+          12,
+          0.6166666646798452,
+          0.6500000009934107
+        ],
+        "improved": [
+          12,
+          0.5999999990065893,
+          0.7166666686534882
+        ]
+      },
+      "D-next": {
+        "original": [
+          12,
+          1.4499999980131786,
+          2.8333333333333335
+        ],
+        "improved": [
+          12,
+          1.3499999990065892,
+          2.25
+        ]
+      },
+      "D-seatPhone": {
+        "original": [
+          12,
+          1.3166666676600773,
+          2.1166666646798453
+        ],
+        "improved": [
+          12,
+          1.616666664679845,
+          2.5500000019868216
+        ]
+      },
+      "D-rodWatch": {
+        "original": [
+          12,
+          1.116666664679845,
+          2.033333331346512
+        ],
+        "improved": [
+          12,
+          1.0666666676600773,
+          1.9833333293596904
+        ]
+      },
+      "E-seatWatch": {
+        "original": [
+          12,
+          2.2166666636864343,
+          3.9499999980131784
+        ],
+        "improved": [
+          12,
+          2.1666666666666665,
+          4.75
+        ]
+      },
+      "E-standPhone": {
+        "original": [
+          12,
+          0.38333333532015484,
+          0.6666666666666666
+        ],
+        "improved": [
+          12,
+          0.40000000099341076,
+          0.6500000009934107
+        ]
+      },
+      "E-next": {
+        "original": [
+          12,
+          1.133333335320155,
+          2.0666666676600776
+        ],
+        "improved": [
+          12,
+          1.133333335320155,
+          2.0999999990065894
+        ]
+      },
+      "E-seatPhone": {
+        "original": [
+          12,
+          2.4000000009934106,
+          2.7833333363135657
+        ],
+        "improved": [
+          12,
+          1.850000003973643,
+          2.9499999980131784
+        ]
+      },
+      "E-rodWatch": {
+        "original": [
+          12,
+          0.7166666636864344,
+          1.9500000029802322
+        ],
+        "improved": [
+          12,
+          0.7999999970197678,
+          2.3666666646798453
+        ]
+      }
+    },
+    "release": {
+      "cache": [],
+      "geometries": 1,
+      "textures": 1
+    }
+  }
+}

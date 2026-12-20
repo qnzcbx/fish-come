@@ -1,5 +1,73 @@
 # 鱼来人物研究交接
 
+## E.0–E.5　2026-12-20
+
+本轮起点 `797fda5cda6ab389cfe4cb26aed81f16d1dacbbb`。完整任务见 [05-research-E](../../tasks/05-research-E.md)。先看 [README](README.md)、[E 研究结论](E.md)、[资料与许可](sources.md)。D 是稳定基线，E 是隔离候选。未改正式游戏、未提交或推送。
+
+- 可编辑文件为 [E185.blend](models/E185.blend)、[E180.blend](models/E180.blend)，浏览器加载 [E185.glb](models/E185.glb)、[E180.glb](models/E180.glb)。源文件保留绑定和形态键，动作在运行时求解。[build_e.py](build_e.py) 使用 D 母版与 [build.py](build.py) 的通用函数。**不要单独运行 build.py 覆盖 D**。C 用于重放 D 四权重裁剪前的原始影响及复查历史膝关节。
+- 最新追查点为用户文件 `tasks/assets/腋间的缝.png`。点击「腋间 · 背侧」，默认 185 cm、1.200 s、原动作、柔光。[E 修改前后](views/e/axilla-fix.jpg)保留了当时版本的视觉基线，重跑 capture 不覆盖。两种高度共用局部过渡带，避免重新叠加旧前伸键和肌腹位移。
+- [verify.py](verify.py) 只生成 E 的验收结果。数据为 `e-*.json`，本机截图在 `views/e/`。原 C/D 的 JSON 和顶层图片保持原状。H 图片留在本机研究目录。原版 C/D 验收程序见起始提交。
+- 后续优先看上臂前举时的局部拉伸、深屈肘斜光、快速触屏的速度和成衣右掌支撑。下一轮建议只动拉伸最高的边环，在三张固定机位及两种高度下盲比。保持四权重，暂缓全身减面和正式迁移。
+
+### 启动
+
+在 fish-come 根目录运行。已有服务无需重复开。D/E 浏览不需要 H、Blender 或 MCP。
+
+```powershell
+pnpm exec vite --host 127.0.0.1 --port 5184 --strictPort
+```
+
+[实验室](http://127.0.0.1:5184/experiments/character-deformation/) 使用原控制器作为目标。可选的 H 对照服务在另一个终端运行 `node experiments/character-deformation/local-h185.mjs --serve`，仅接受本机实验室的源。换端口可另设 H185_ORIGIN。服务读取本机已安装的数据包和 `%LOCALAPPDATA%\Humanoit\research\H185-fit.humanoit`。页面按需加载，切出 H 时释放资源。无需额外导出。
+
+### 重建和验证
+
+使用 Blender 5.2.6、项目依赖、本机 Python 的 Playwright、Chromium 和 Pillow。只验收已生成模型时跳过 build_e.py。生成前请另存手工修改的 E 文件。fixtures 生成临时姿态供 Blender 比较，运行 weight_study.py 后可以清理。
+
+```powershell
+$lab = 'experiments/character-deformation'
+$blender = 'C:\Program Files\Blender Foundation\Blender 5.2\blender.exe'
+$site = 'http://127.0.0.1:5184'
+& $blender -b --factory-startup -t 2 --python-exit-code 1 -P "$lab/build_e.py"
+python -B "$lab/verify.py" $site fixtures
+& $blender -b --factory-startup -t 2 --python-exit-code 1 -P "$lab/weight_study.py"
+python -B "$lab/seams.py" --e
+python -B "$lab/verify.py" $site capture
+python -B "$lab/verify.py" $site stitch
+python -B "$lab/verify.py" $site contacts
+python -B "$lab/verify.py" $site seating
+python -B "$lab/verify.py" $site sweep
+python -B "$lab/verify.py" $site sweep 180
+python -B "$lab/verify.py" $site films
+pnpm exec tsc -p $lab
+pnpm typecheck
+```
+
+下一组前三条需要 H 本机安装。后四条可略去 withH 只测 D/E。计时串行运行，核对输出中的设备名。
+
+```powershell
+& $blender -b --factory-startup -t 2 --python-exit-code 1 -P "$lab/tapes.py"
+python -B "$lab/verify.py" $site native
+python -B "$lab/verify.py" $site hfilms
+python -B "$lab/verify.py" $site metrics withH
+python -B "$lab/verify.py" $site metrics high withH
+python -B "$lab/verify.py" $site metrics repeat withH
+python -B "$lab/verify.py" $site metrics high repeat withH
+python -B "$lab/verify.py" $site paired
+python -B "$lab/verify.py" $site paired high
+```
+
+### Humanoit 原生编辑器与 MCP
+
+上游独立安装于 `%LOCALAPPDATA%\Humanoit\source`，Node 22。工程名 H185。已在隔离浏览器里验证配对、命令调用、参数读写、工程保存和视口截图。原 Codex 设置备份留在本机 Humanoit 根目录，勿上传。新工具未出现时手动重启 Codex。仅使用实验室不需要重启。保留原 Blender MCP。
+
+若需要在重启后使用编辑器，进入安装的 source 目录，在独立终端分别运行 `node companion/main.mjs` 和 `node scripts/start-editor.mjs`。两个终端均使用 HUMANOIT_HOME 指向安装根目录内的 data，HUMANOIT_PACKAGES_ROOT 指向其下的 PrivateAssets/Companion/Packages。原生对照页本身不依赖这两个服务。
+
+待 [编辑器](http://127.0.0.1:5848/editor) 就绪，从项目根目录运行 `python -B experiments/character-deformation/open_h185.py` 打开配对过的浏览器配置。必要时选择已有 H185 工程。Companion、编辑器和只读对照服务分别使用本机 5868、5848、5869 端口。用户授权本机原生研究，选择跳过额外的 Unreal Engine 导出协议，**未导出受限 GLB**。
+
+---
+
+## 历史交接 C.1–C.3
+
 2026-12-20，C.1–C.3 已从暂停点恢复，当前推荐候选 D 仍隔离在 experiments/character-deformation/。基线为 a50f480。未经迁移，不改正式游戏，不自动提交、推送或打标签。查看[任务原文](../../tasks/05-research-C.md)、[实验报告和复现命令](README.md)、[参考记录](sources.md)与仓库 AGENTS.md。
 
 ## 从当前成果接手

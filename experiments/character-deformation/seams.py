@@ -92,11 +92,21 @@ def read(f):
 
 
 if __name__ == "__main__":
-    paths = [
-        here.parents[1] / "art/figure/angler.glb",
-        here.parents[1] / "art/figure/runtime/tall.glb",
-        *sorted((here / "models").glob("*.glb")),
-    ]
-    (here / "seams.json").write_text(
+    import sys
+
+    # 候选模型仅写入自己的报告，不回填历史基线。
+    candidate = "--e" in sys.argv
+    paths = (
+        sorted((here / "models").glob("E*.glb"))
+        if candidate
+        else [
+            here.parents[1] / "art/figure/angler.glb",
+            here.parents[1] / "art/figure/runtime/tall.glb",
+            *sorted(
+                p for p in (here / "models").glob("*.glb") if not p.name.startswith("E")
+            ),
+        ]
+    )
+    (here / ("e-seams.json" if candidate else "seams.json")).write_text(
         json.dumps({p.stem: read(p) for p in paths}, indent=2)
     )

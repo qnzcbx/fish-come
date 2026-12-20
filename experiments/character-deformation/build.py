@@ -524,7 +524,7 @@ def knee_arc(ids, x, y, h, surface):
     return delta
 
 
-def bake(deg):
+def bake(deg, soft=False):
     pose(deg)
     p = points(skin.data.vertices)
     lbs = evaluate()
@@ -547,6 +547,9 @@ def bake(deg):
         half = (lbs[idx] - c) @ rot / scale
         inner = smooth((0.021 - y) / 0.061)
         length = 0.091 + 0.014 * inner + (0.04 * inner if deg > 90 else 0)
+        if soft:
+            # 深屈肘时，在半角空间提前给肘窝压缩留出切向距离。
+            length += (0.022 if deg > 90 else 0.006) * inner * inner
         t = np.minimum(1, abs(h) / length)
 
         # 在半角局部空间构造曲面。两端按长骨切向接回，内襞压缩，外弧延展。
@@ -566,6 +569,9 @@ def bake(deg):
             (1.33 + 0.28 * sin) * (1 - inner) + (0.245 if deg == 90 else 0.078) * inner,
             cos,
         )
+        if soft:
+            slack = np.maximum(0.006 - (length * cos + y * sin), 0)
+            tangent += np.sign(h) * slack * smooth(t) * inner
         shift = np.zeros_like(half)
         fall = arm * smooth((1 - t) / 0.32)
         crease = bell((h - 0.16 * s * x) / 0.017, x / 0.026)
@@ -575,6 +581,9 @@ def bake(deg):
         ) * fall
         shift[:, 2] = (tangent - half[:, 2]) * fall
         shift[:, 0] = (0.041 * inner + 0.018) * x * fall * bell(h / 0.045)
+        if soft:
+            shift[:, 0] += 0.0027 * np.tanh(x / 0.015) * inner * fall * bell(h / 0.059)
+            shift[:, 1] += 0.0021 * inner * bell((h + 0.012) / 0.035, x / 0.034) * fall
         shift[:, 1] -= (
             arm
             * 0.0034
@@ -586,6 +595,8 @@ def bake(deg):
         q[idx] += local
         coord(key.data, q)
         out[side] = round(float(np.linalg.norm(local, axis=1).max() * 1000), 2)
+        if soft:
+            continue
         # 髌骨在前面承担伸展，膝窝沿半角面向两侧挤压。小腿后缘比大腿更厚，分开取样长度。
         c = head("Knee" + side)
         x, y, h = ((p - c) / scale).T
@@ -817,7 +828,7 @@ def posed_normals(file):
     Path(file).write_bytes(raw)
 
 
-def export(label):
+def export(label, shoulder_normals=raised_normals):
     path = dest / (label + str(height))
     bpy.context.preferences.filepaths.save_version = 0
     bpy.context.view_layer.objects.active = rig
@@ -831,42 +842,43 @@ def export(label):
         export_morph_normal=True,
         export_attributes=True,
     )
-    raised_normals(file)
+    shoulder_normals(file)
     posed_normals(file)
 
 
-stats = {}
-for height in [185, 180]:
-    bpy.ops.wm.open_mainfile(filepath=str(dest / f"C{height}.blend"), load_ui=False)
-    rig = bpy.data.objects["Angler"]
-    skin = bpy.data.objects["Skin"]
-    for sk in bpy.data.shape_keys:
-        for k in sk.key_blocks[1:]:
+if __name__ == "__main__":
+    stats = {}
+    for height in [185, 180]:
+        bpy.ops.wm.open_mainfile(filepath=str(dest / f"C{height}.blend"), load_ui=False)
+        rig = bpy.data.objects["Angler"]
+        skin = bpy.data.objects["Skin"]
+        for sk in bpy.data.shape_keys:
+            for k in sk.key_blocks[1:]:
+                k.value = 0
+        data = stats[height] = {}
+        scale = np.linalg.norm(head("ForeL") - head("HandL")) / 0.262
+        data["C"] = check("C")
+        data["mesh"] = topology()
+        print(height, data["mesh"]["vertices"], flush=True)
+        data["changed"] = {
+            o.name: bind(o)
+            for o in bpy.context.scene.objects
+            if o.name in ("Skin", "Shirt", "ShirtSeams", "Pants", "PantsSeams")
+        }
+        data["four_weights"] = normalize_groups()
+        carve()
+        pressure()
+        for name in ("Skin", "Pants", "PantsSeams"):
+            leg_profile(bpy.data.objects[name])
+        data["max_mm"] = {a: bake(a) for a in (90, 135)}
+        knee_contour()
+        sleeves()
+        data["D"] = check("D")
+        export("D")
+        bpy.ops.wm.open_mainfile(filepath=str(masters[height]), load_ui=False)
+        rig = bpy.data.objects["Angler"]
+        skin = bpy.data.objects["Skin"]
+        for k in skin.data.shape_keys.key_blocks[1:]:
             k.value = 0
-    data = stats[height] = {}
-    scale = np.linalg.norm(head("ForeL") - head("HandL")) / 0.262
-    data["C"] = check("C")
-    data["mesh"] = topology()
-    print(height, data["mesh"]["vertices"], flush=True)
-    data["changed"] = {
-        o.name: bind(o)
-        for o in bpy.context.scene.objects
-        if o.name in ("Skin", "Shirt", "ShirtSeams", "Pants", "PantsSeams")
-    }
-    data["four_weights"] = normalize_groups()
-    carve()
-    pressure()
-    for name in ("Skin", "Pants", "PantsSeams"):
-        leg_profile(bpy.data.objects[name])
-    data["max_mm"] = {a: bake(a) for a in (90, 135)}
-    knee_contour()
-    sleeves()
-    data["D"] = check("D")
-    export("D")
-    bpy.ops.wm.open_mainfile(filepath=str(masters[height]), load_ui=False)
-    rig = bpy.data.objects["Angler"]
-    skin = bpy.data.objects["Skin"]
-    for k in skin.data.shape_keys.key_blocks[1:]:
-        k.value = 0
-    data["A"] = check("A")
-    (here / "blender.json").write_text(json.dumps(stats), encoding="utf8")
+        data["A"] = check("A")
+        (here / "blender.json").write_text(json.dumps(stats), encoding="utf8")

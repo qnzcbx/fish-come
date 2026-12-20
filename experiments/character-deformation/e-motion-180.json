@@ -1,0 +1,1700 @@
+{
+  "pot": {
+    "frames": 181,
+    "rows": {
+      "A": {
+        "maxStep": 48.20937,
+        "skinStep": 49.49732,
+        "at": 5.66667,
+        "maxRollStep": 7.17603,
+        "lengthError": 3e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 86.99424,
+        "skinStep": 53.63631,
+        "at": 5.66667,
+        "maxRollStep": 17.42617,
+        "lengthError": 3e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 86.99424,
+        "skinStep": 53.63015,
+        "at": 5.66667,
+        "maxRollStep": 17.42617,
+        "lengthError": 3e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 5.657804953574436e-05
+  },
+  "cup": {
+    "frames": 181,
+    "rows": {
+      "A": {
+        "maxStep": 40.64218,
+        "skinStep": 38.53481,
+        "at": 5.66667,
+        "maxRollStep": 6.22444,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 75.90294,
+        "skinStep": 41.959,
+        "at": 5.66667,
+        "maxRollStep": 14.98822,
+        "lengthError": 3e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 75.90294,
+        "skinStep": 41.95586,
+        "at": 5.66667,
+        "maxRollStep": 14.98822,
+        "lengthError": 3e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 7.81399898795829e-05
+  },
+  "lower-base": {
+    "frames": 83,
+    "rows": {
+      "A": {
+        "maxStep": 30.25567,
+        "skinStep": 32.12238,
+        "at": 2.13073,
+        "maxRollStep": 19.10327,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 67.24402,
+        "skinStep": 36.36739,
+        "at": 2.33049,
+        "maxRollStep": 19.10327,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 67.24402,
+        "skinStep": 36.36006,
+        "at": 2.33049,
+        "maxRollStep": 19.10327,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "lower": {
+    "frames": 83,
+    "rows": {
+      "A": {
+        "maxStep": 29.57406,
+        "skinStep": 32.2347,
+        "at": 2.09744,
+        "maxRollStep": 17.73929,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 44.40239,
+        "skinStep": 37.12032,
+        "at": 1.99756,
+        "maxRollStep": 17.69602,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 44.40239,
+        "skinStep": 37.15246,
+        "at": 1.99756,
+        "maxRollStep": 17.69602,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "settle": {
+    "frames": 181,
+    "rows": {
+      "A": {
+        "maxStep": 36.29071,
+        "skinStep": 39.28187,
+        "at": 1.23333,
+        "maxRollStep": 11.29062,
+        "lengthError": 3e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 35.99827,
+        "skinStep": 38.96653,
+        "at": 1.23333,
+        "maxRollStep": 11.29062,
+        "lengthError": 2e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 35.99827,
+        "skinStep": 38.96653,
+        "at": 1.23333,
+        "maxRollStep": 11.29062,
+        "lengthError": 2e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "extend-L": {
+    "frames": 181,
+    "rows": {
+      "A": {
+        "maxStep": 0.09603,
+        "skinStep": 0.10905,
+        "at": 6,
+        "maxRollStep": 0.01907,
+        "lengthError": 3e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 15.77181,
+        "skinStep": 3.76656,
+        "at": 1.36667,
+        "maxRollStep": 0.42737,
+        "lengthError": 2e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 15.77181,
+        "skinStep": 3.76656,
+        "at": 1.36667,
+        "maxRollStep": 0.42737,
+        "lengthError": 2e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "extend-R": {
+    "frames": 181,
+    "rows": {
+      "A": {
+        "maxStep": 0.09603,
+        "skinStep": 0.10905,
+        "at": 6,
+        "maxRollStep": 0.01907,
+        "lengthError": 3e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 16.43808,
+        "skinStep": 3.49264,
+        "at": 1.36667,
+        "maxRollStep": 0.43068,
+        "lengthError": 2e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 16.43808,
+        "skinStep": 3.49264,
+        "at": 1.36667,
+        "maxRollStep": 0.43068,
+        "lengthError": 2e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "cycle": {
+    "frames": 181,
+    "rows": {
+      "A": {
+        "maxStep": 0,
+        "skinStep": 0,
+        "at": 0,
+        "maxRollStep": 0,
+        "lengthError": 1e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 11.29127,
+        "skinStep": 8.78796,
+        "at": 4.36667,
+        "maxRollStep": 2.96582,
+        "lengthError": 2e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 11.29127,
+        "skinStep": 8.78796,
+        "at": 4.36667,
+        "maxRollStep": 2.96582,
+        "lengthError": 2e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "twist-L": {
+    "frames": 181,
+    "rows": {
+      "A": {
+        "maxStep": 0,
+        "skinStep": 0,
+        "at": 0,
+        "maxRollStep": 0,
+        "lengthError": 1e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 0,
+        "skinStep": 0.74342,
+        "at": 1.5,
+        "maxRollStep": 2.82686,
+        "lengthError": 2e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 0,
+        "skinStep": 0.74389,
+        "at": 1.5,
+        "maxRollStep": 2.82686,
+        "lengthError": 2e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "twist-R": {
+    "frames": 181,
+    "rows": {
+      "A": {
+        "maxStep": 0,
+        "skinStep": 0,
+        "at": 0,
+        "maxRollStep": 0,
+        "lengthError": 1e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 0,
+        "skinStep": 0.76426,
+        "at": 1.5,
+        "maxRollStep": 2.82686,
+        "lengthError": 2e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 0,
+        "skinStep": 0.76426,
+        "at": 1.5,
+        "maxRollStep": 2.82686,
+        "lengthError": 2e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "pole-L": {
+    "frames": 181,
+    "rows": {
+      "A": {
+        "maxStep": 0,
+        "skinStep": 0,
+        "at": 0,
+        "maxRollStep": 0,
+        "lengthError": 1e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 3.87452,
+        "skinStep": 4.92559,
+        "at": 6,
+        "maxRollStep": 1.15168,
+        "lengthError": 3e-05,
+        "stillArm": 0,
+        "holdError": 1e-05
+      },
+      "E": {
+        "maxStep": 3.87452,
+        "skinStep": 4.92769,
+        "at": 6,
+        "maxRollStep": 1.15168,
+        "lengthError": 3e-05,
+        "stillArm": 0,
+        "holdError": 1e-05
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "pole-R": {
+    "frames": 181,
+    "rows": {
+      "A": {
+        "maxStep": 0,
+        "skinStep": 0,
+        "at": 0,
+        "maxRollStep": 0,
+        "lengthError": 1e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 3.87452,
+        "skinStep": 4.90766,
+        "at": 0.03333,
+        "maxRollStep": 1.15168,
+        "lengthError": 3e-05,
+        "stillArm": 0,
+        "holdError": 1e-05
+      },
+      "E": {
+        "maxStep": 3.87452,
+        "skinStep": 4.91121,
+        "at": 0.03333,
+        "maxRollStep": 1.15168,
+        "lengthError": 3e-05,
+        "stillArm": 0,
+        "holdError": 1e-05
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "sweep-L": {
+    "frames": 181,
+    "rows": {
+      "A": {
+        "maxStep": 0,
+        "skinStep": 0,
+        "at": 0,
+        "maxRollStep": 0,
+        "lengthError": 1e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 11.21587,
+        "skinStep": 4.21888,
+        "at": 1.56667,
+        "maxRollStep": 2.54805,
+        "lengthError": 2e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 11.21587,
+        "skinStep": 4.23002,
+        "at": 1.56667,
+        "maxRollStep": 2.54805,
+        "lengthError": 2e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "sweep-R": {
+    "frames": 181,
+    "rows": {
+      "A": {
+        "maxStep": 0,
+        "skinStep": 0,
+        "at": 0,
+        "maxRollStep": 0,
+        "lengthError": 1e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 11.21587,
+        "skinStep": 4.43183,
+        "at": 1.53333,
+        "maxRollStep": 2.54805,
+        "lengthError": 2e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 11.21587,
+        "skinStep": 4.43183,
+        "at": 1.53333,
+        "maxRollStep": 2.54805,
+        "lengthError": 2e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "arc-L": {
+    "frames": 181,
+    "rows": {
+      "A": {
+        "maxStep": 0,
+        "skinStep": 0,
+        "at": 0,
+        "maxRollStep": 0,
+        "lengthError": 1e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 32.12165,
+        "skinStep": 26.16448,
+        "at": 2.6,
+        "maxRollStep": 4.94722,
+        "lengthError": 3e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 32.12165,
+        "skinStep": 26.16448,
+        "at": 2.6,
+        "maxRollStep": 4.94722,
+        "lengthError": 3e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "arc-R": {
+    "frames": 181,
+    "rows": {
+      "A": {
+        "maxStep": 0,
+        "skinStep": 0,
+        "at": 0,
+        "maxRollStep": 0,
+        "lengthError": 1e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 32.12165,
+        "skinStep": 26.12343,
+        "at": 2.5,
+        "maxRollStep": 4.94722,
+        "lengthError": 3e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 32.12165,
+        "skinStep": 26.1239,
+        "at": 2.5,
+        "maxRollStep": 4.94722,
+        "lengthError": 3e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "reach": {
+    "frames": 181,
+    "rows": {
+      "A": {
+        "maxStep": 21.17588,
+        "skinStep": 14.28994,
+        "at": 4.46667,
+        "maxRollStep": 2.80632,
+        "lengthError": 3e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 21.17588,
+        "skinStep": 14.25486,
+        "at": 4.43333,
+        "maxRollStep": 3.18859,
+        "lengthError": 2e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 21.17588,
+        "skinStep": 14.25486,
+        "at": 4.43333,
+        "maxRollStep": 3.18859,
+        "lengthError": 2e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "abduct": {
+    "frames": 181,
+    "rows": {
+      "A": {
+        "maxStep": 18.1651,
+        "skinStep": 13.4878,
+        "at": 3.63333,
+        "maxRollStep": 2.10382,
+        "lengthError": 3e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 18.1651,
+        "skinStep": 13.95047,
+        "at": 3.6,
+        "maxRollStep": 2.29797,
+        "lengthError": 3e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 18.1651,
+        "skinStep": 13.95047,
+        "at": 3.6,
+        "maxRollStep": 2.29797,
+        "lengthError": 3e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "idle": {
+    "frames": 181,
+    "rows": {
+      "A": {
+        "maxStep": 0.13665,
+        "skinStep": 0.14218,
+        "at": 6,
+        "maxRollStep": 0.01735,
+        "lengthError": 1e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 0.13665,
+        "skinStep": 0.15214,
+        "at": 6,
+        "maxRollStep": 0.02348,
+        "lengthError": 1e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 0.13665,
+        "skinStep": 0.15214,
+        "at": 6,
+        "maxRollStep": 0.02348,
+        "lengthError": 1e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "lap": {
+    "frames": 181,
+    "rows": {
+      "A": {
+        "maxStep": 0.09603,
+        "skinStep": 0.10905,
+        "at": 6,
+        "maxRollStep": 0.01907,
+        "lengthError": 3e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 0.09603,
+        "skinStep": 0.10698,
+        "at": 6,
+        "maxRollStep": 0.02166,
+        "lengthError": 2e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 0.09603,
+        "skinStep": 0.10698,
+        "at": 6,
+        "maxRollStep": 0.02166,
+        "lengthError": 2e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "relax": {
+    "frames": 181,
+    "rows": {
+      "A": {
+        "maxStep": 0.09696,
+        "skinStep": 0.10989,
+        "at": 6,
+        "maxRollStep": 0.0194,
+        "lengthError": 3e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 0.09696,
+        "skinStep": 0.10721,
+        "at": 6,
+        "maxRollStep": 0.02093,
+        "lengthError": 2e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 0.09696,
+        "skinStep": 0.10721,
+        "at": 6,
+        "maxRollStep": 0.02093,
+        "lengthError": 2e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "standWatch-base": {
+    "frames": 81,
+    "rows": {
+      "A": {
+        "maxStep": 60.71588,
+        "skinStep": 42.9983,
+        "at": 2.12,
+        "maxRollStep": 14.11154,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 60.71588,
+        "skinStep": 43.33403,
+        "at": 2.12,
+        "maxRollStep": 14.11154,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 60.71588,
+        "skinStep": 43.33403,
+        "at": 2.12,
+        "maxRollStep": 14.11154,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "standWatch": {
+    "frames": 81,
+    "rows": {
+      "A": {
+        "maxStep": 60.71588,
+        "skinStep": 42.9983,
+        "at": 2.12,
+        "maxRollStep": 14.11154,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 58.60436,
+        "skinStep": 37.19395,
+        "at": 2.02062,
+        "maxRollStep": 14.48042,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 58.60436,
+        "skinStep": 37.19395,
+        "at": 2.02062,
+        "maxRollStep": 14.48042,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "seatWatch-base": {
+    "frames": 81,
+    "rows": {
+      "A": {
+        "maxStep": 42.24723,
+        "skinStep": 43.78972,
+        "at": 2.02062,
+        "maxRollStep": 7.03677,
+        "lengthError": 5e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 61.40474,
+        "skinStep": 43.95291,
+        "at": 2.02062,
+        "maxRollStep": 13.97532,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 61.40474,
+        "skinStep": 43.97457,
+        "at": 2.02062,
+        "maxRollStep": 13.97532,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "seatWatch": {
+    "frames": 81,
+    "rows": {
+      "A": {
+        "maxStep": 42.24723,
+        "skinStep": 43.78972,
+        "at": 2.02062,
+        "maxRollStep": 7.03677,
+        "lengthError": 5e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 63.70016,
+        "skinStep": 44.84111,
+        "at": 1.9875,
+        "maxRollStep": 14.91331,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 63.70016,
+        "skinStep": 44.86322,
+        "at": 1.9875,
+        "maxRollStep": 14.91331,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "standPhone-base": {
+    "frames": 83,
+    "rows": {
+      "A": {
+        "maxStep": 77.31719,
+        "skinStep": 50.69234,
+        "at": 2.36378,
+        "maxRollStep": 15.54684,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 77.31719,
+        "skinStep": 50.74122,
+        "at": 2.36378,
+        "maxRollStep": 15.54684,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 77.31719,
+        "skinStep": 50.74122,
+        "at": 2.36378,
+        "maxRollStep": 15.54684,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [
+      [
+        1.8310975609756097,
+        -0.10833173603833313,
+        1.502668980983507,
+        0.42872930827794153
+      ],
+      [
+        1.864390243902439,
+        -0.11361881280045916,
+        1.4946477884506757,
+        0.4261162762277544
+      ],
+      [
+        1.897682926829268,
+        -0.12229980842409782,
+        1.4814915593082174,
+        0.42177562688881576
+      ],
+      [
+        1.9309756097560975,
+        -0.13389347174693622,
+        1.4639657840574656,
+        0.41579339219887945
+      ],
+      [
+        1.9642682926829267,
+        -0.1479119048236499,
+        1.4428782352089111,
+        0.40809771574152487
+      ],
+      [
+        1.9975609756097563,
+        -0.1638640916216958,
+        1.4190746006113337,
+        0.398442028546254
+      ],
+      [
+        2.0308536585365853,
+        -0.1812598134817267,
+        1.3934197375381752,
+        0.38645326291556437
+      ],
+      [
+        2.0641463414634145,
+        -0.19986034957426657,
+        1.3667846173578473,
+        0.3734967704651848
+      ],
+      [
+        2.097439024390244,
+        -0.21976411660183892,
+        1.3392106664913388,
+        0.3674324407005063
+      ],
+      [
+        2.1307317073170733,
+        -0.23907455994163795,
+        1.3085764389066707,
+        0.3683261977782566
+      ],
+      [
+        2.1640243902439025,
+        -0.25579753377609116,
+        1.2718645933653372,
+        0.37339302164918786
+      ],
+      [
+        2.1973170731707317,
+        -0.26836002552998606,
+        1.2268268074815887,
+        0.3768581703332128
+      ],
+      [
+        2.230609756097561,
+        -0.2757685322586192,
+        1.1738347774755173,
+        0.37075924710071817
+      ],
+      [
+        2.26390243902439,
+        -0.27897635777036056,
+        1.1165833961948037,
+        0.3481302976750267
+      ],
+      [
+        2.2971951219512197,
+        -0.2825049166607032,
+        1.0609885067075964,
+        0.3063908602364265
+      ],
+      [
+        2.330487804878049,
+        -0.28520019368166016,
+        1.0127993994952786,
+        0.2481650980541117
+      ],
+      [
+        2.363780487804878,
+        -0.2793662781417905,
+        0.9744712486557394,
+        0.18127065591910974
+      ],
+      [
+        2.3970731707317072,
+        -0.266332168594952,
+        0.9460308659879049,
+        0.11562561315305286
+      ],
+      [
+        2.4303658536585364,
+        -0.2538547768984398,
+        0.9267774689177026,
+        0.0600929657521192
+      ],
+      [
+        2.463658536585366,
+        -0.24584823853799032,
+        0.9155133802806761,
+        0.021931376043918593
+      ],
+      [
+        2.4969512195121952,
+        -0.2430389844925931,
+        0.9116827918900863,
+        0.007309902341184671
+      ],
+      [
+        2.5302439024390244,
+        -0.2429704948800948,
+        0.9116314119406396,
+        0.007305940850420356
+      ],
+      [
+        2.5635365853658536,
+        -0.24290634999395122,
+        0.9115832475212755,
+        0.007349705680300911
+      ],
+      [
+        2.596829268292683,
+        -0.24284230240347027,
+        0.9115351571425534,
+        0.007393379370006059
+      ],
+      [
+        2.630121951219512,
+        -0.24277858979501143,
+        0.9114873192690272,
+        0.007436800103223007
+      ],
+      [
+        2.6634146341463416,
+        -0.24271545238141146,
+        0.9114399142473799,
+        0.007479804706670645
+      ],
+      [
+        2.696707317073171,
+        -0.24265313073803796,
+        0.9113931226815556,
+        0.007522230120651674
+      ],
+      [
+        2.73,
+        -0.2425918635757216,
+        0.9113471237608596,
+        0.00756391490413888
+      ]
+    ],
+    "teaMM": 0
+  },
+  "standPhone": {
+    "frames": 83,
+    "rows": {
+      "A": {
+        "maxStep": 59.38301,
+        "skinStep": 39.75892,
+        "at": 2.03085,
+        "maxRollStep": 13.9556,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 56.62753,
+        "skinStep": 44.99521,
+        "at": 1.99756,
+        "maxRollStep": 14.15161,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 56.62753,
+        "skinStep": 45.02761,
+        "at": 1.99756,
+        "maxRollStep": 14.15161,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [
+      [
+        1.8310975609756097,
+        -0.10977248982202514,
+        1.4995145813934938,
+        0.4277051758752126
+      ],
+      [
+        1.864390243902439,
+        -0.11840204670728616,
+        1.4844970246087383,
+        0.4228083323234175
+      ],
+      [
+        1.897682926829268,
+        -0.13169945340353006,
+        1.4617700624156578,
+        0.41526274712413347
+      ],
+      [
+        1.9309756097560975,
+        -0.14852709884514992,
+        1.4334630836175148,
+        0.40540767898415275
+      ],
+      [
+        1.9642682926829267,
+        -0.16775993929516364,
+        1.4017154593508947,
+        0.39331762008918103
+      ],
+      [
+        1.9975609756097563,
+        -0.18833177450774796,
+        1.3685706890533142,
+        0.3788797572329461
+      ],
+      [
+        2.0308536585365853,
+        -0.20949198124121704,
+        1.3358808634706008,
+        0.36351985133559017
+      ],
+      [
+        2.0641463414634145,
+        -0.2310624929809424,
+        1.3044094691777701,
+        0.35614619121468616
+      ],
+      [
+        2.097439024390244,
+        -0.25082460522118355,
+        1.2724578172653067,
+        0.35666813262647334
+      ],
+      [
+        2.1307317073170733,
+        -0.26687067614082416,
+        1.237579224087729,
+        0.36173487552683614
+      ],
+      [
+        2.1640243902439025,
+        -0.27824451474100265,
+        1.1980555797609997,
+        0.3658891176836727
+      ],
+      [
+        2.1973170731707317,
+        -0.28471688194411726,
+        1.154508262009358,
+        0.36318173709030477
+      ],
+      [
+        2.230609756097561,
+        -0.2870241725089673,
+        1.1095969359335076,
+        0.3494517980737055
+      ],
+      [
+        2.26390243902439,
+        -0.2880850400455248,
+        1.0667482766641607,
+        0.32380829951762147
+      ],
+      [
+        2.2971951219512197,
+        -0.290162427249546,
+        1.0289276081694594,
+        0.2880536190178735
+      ],
+      [
+        2.330487804878049,
+        -0.2907769676604177,
+        0.9977006119966729,
+        0.24557082791891016
+      ],
+      [
+        2.363780487804878,
+        -0.2870106321233168,
+        0.9729292536699397,
+        0.200539671195608
+      ],
+      [
+        2.3970731707317072,
+        -0.27923210147891586,
+        0.9537492770939529,
+        0.15663560789878606
+      ],
+      [
+        2.4303658536585364,
+        -0.26972786808912996,
+        0.9392748518462286,
+        0.11643290124789996
+      ],
+      [
+        2.463658536585366,
+        -0.26089296919756144,
+        0.9286713153157393,
+        0.08152762782076506
+      ],
+      [
+        2.4969512195121952,
+        -0.25376559905429463,
+        0.9211047990169418,
+        0.052809567806492375
+      ],
+      [
+        2.5302439024390244,
+        -0.248508801063692,
+        0.9159743444225668,
+        0.030787601022455036
+      ],
+      [
+        2.5635365853658536,
+        -0.24505561242909346,
+        0.912885402433814,
+        0.015829273202708105
+      ],
+      [
+        2.596829268292683,
+        -0.2433131436297673,
+        0.9115893152809498,
+        0.008216555295580186
+      ],
+      [
+        2.630121951219512,
+        -0.24301804094481527,
+        0.9116578947705727,
+        0.007273420840413269
+      ],
+      [
+        2.6634146341463416,
+        -0.24295668422995664,
+        0.9116210273600415,
+        0.007315366848302141
+      ],
+      [
+        2.696707317073171,
+        -0.24289254041631914,
+        0.9115728639492742,
+        0.00735912560257157
+      ],
+      [
+        2.73,
+        -0.24282854477291416,
+        0.9115248127790976,
+        0.0074027585508598115
+      ]
+    ],
+    "teaMM": 0
+  },
+  "seatPhone-base": {
+    "frames": 83,
+    "rows": {
+      "A": {
+        "maxStep": 30.25567,
+        "skinStep": 32.12238,
+        "at": 2.13073,
+        "maxRollStep": 19.10327,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 67.24402,
+        "skinStep": 36.36739,
+        "at": 2.33049,
+        "maxRollStep": 19.10327,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 67.24402,
+        "skinStep": 36.36006,
+        "at": 2.33049,
+        "maxRollStep": 19.10327,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "seatPhone": {
+    "frames": 83,
+    "rows": {
+      "A": {
+        "maxStep": 29.57406,
+        "skinStep": 32.2347,
+        "at": 2.09744,
+        "maxRollStep": 17.73929,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 44.40239,
+        "skinStep": 37.12032,
+        "at": 1.99756,
+        "maxRollStep": 17.69602,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 44.40239,
+        "skinStep": 37.15246,
+        "at": 1.99756,
+        "maxRollStep": 17.69602,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "standTap-base": {
+    "frames": 101,
+    "rows": {
+      "A": {
+        "maxStep": 77.32435,
+        "skinStep": 59.66214,
+        "at": 1.7316,
+        "maxRollStep": 18.41732,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 77.32435,
+        "skinStep": 60.58564,
+        "at": 1.7316,
+        "maxRollStep": 18.41732,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 77.32435,
+        "skinStep": 60.58756,
+        "at": 1.7316,
+        "maxRollStep": 18.41732,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "standTap": {
+    "frames": 101,
+    "rows": {
+      "A": {
+        "maxStep": 59.3964,
+        "skinStep": 43.24439,
+        "at": 1.7982,
+        "maxRollStep": 13.96137,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 56.63948,
+        "skinStep": 47.59694,
+        "at": 1.7982,
+        "maxRollStep": 14.2105,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 56.63948,
+        "skinStep": 47.59992,
+        "at": 1.7982,
+        "maxRollStep": 14.2105,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "seatTap-base": {
+    "frames": 101,
+    "rows": {
+      "A": {
+        "maxStep": 82.54621,
+        "skinStep": 93.78874,
+        "at": 1.6983,
+        "maxRollStep": 23.66105,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 91.2569,
+        "skinStep": 95.37856,
+        "at": 1.6983,
+        "maxRollStep": 23.66105,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 91.2569,
+        "skinStep": 95.34599,
+        "at": 1.6983,
+        "maxRollStep": 23.66105,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "seatTap": {
+    "frames": 101,
+    "rows": {
+      "A": {
+        "maxStep": 45.31847,
+        "skinStep": 52.71918,
+        "at": 1.7982,
+        "maxRollStep": 17.78829,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 69.60174,
+        "skinStep": 82.40609,
+        "at": 1.7982,
+        "maxRollStep": 19.76608,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 69.60174,
+        "skinStep": 82.52664,
+        "at": 1.7982,
+        "maxRollStep": 19.76608,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "next-base": {
+    "frames": 121,
+    "rows": {
+      "A": {
+        "maxStep": 37.56294,
+        "skinStep": 34.87157,
+        "at": 2.08425,
+        "maxRollStep": 8.09614,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 37.56294,
+        "skinStep": 34.54014,
+        "at": 2.08425,
+        "maxRollStep": 7.7973,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 37.56294,
+        "skinStep": 34.52248,
+        "at": 2.08425,
+        "maxRollStep": 7.7973,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "next": {
+    "frames": 121,
+    "rows": {
+      "A": {
+        "maxStep": 37.56294,
+        "skinStep": 34.87157,
+        "at": 2.08425,
+        "maxRollStep": 8.09614,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 37.56294,
+        "skinStep": 35.56257,
+        "at": 2.08425,
+        "maxRollStep": 7.95245,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 37.56294,
+        "skinStep": 35.5449,
+        "at": 2.08425,
+        "maxRollStep": 7.95245,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "prev-base": {
+    "frames": 121,
+    "rows": {
+      "A": {
+        "maxStep": 37.56294,
+        "skinStep": 35.77035,
+        "at": 0.9925,
+        "maxRollStep": 8.7378,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 37.56294,
+        "skinStep": 37.15212,
+        "at": 0.9925,
+        "maxRollStep": 8.7378,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 37.56294,
+        "skinStep": 37.18511,
+        "at": 0.9925,
+        "maxRollStep": 8.7378,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "prev": {
+    "frames": 121,
+    "rows": {
+      "A": {
+        "maxStep": 37.56294,
+        "skinStep": 35.77035,
+        "at": 0.9925,
+        "maxRollStep": 8.7378,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 37.56294,
+        "skinStep": 37.28589,
+        "at": 0.9925,
+        "maxRollStep": 8.7378,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 37.56294,
+        "skinStep": 37.28094,
+        "at": 0.9925,
+        "maxRollStep": 8.7378,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "rodWatch-base": {
+    "frames": 81,
+    "rows": {
+      "A": {
+        "maxStep": 42.24723,
+        "skinStep": 43.78972,
+        "at": 2.02062,
+        "maxRollStep": 7.03677,
+        "lengthError": 5e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 61.40474,
+        "skinStep": 43.95291,
+        "at": 2.02062,
+        "maxRollStep": 13.97532,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 61.40474,
+        "skinStep": 43.97457,
+        "at": 2.02062,
+        "maxRollStep": 13.97532,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "rodWatch": {
+    "frames": 81,
+    "rows": {
+      "A": {
+        "maxStep": 42.24723,
+        "skinStep": 43.78972,
+        "at": 2.02062,
+        "maxRollStep": 7.03677,
+        "lengthError": 5e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 63.70016,
+        "skinStep": 44.84111,
+        "at": 1.9875,
+        "maxRollStep": 14.91331,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 63.70016,
+        "skinStep": 44.86322,
+        "at": 1.9875,
+        "maxRollStep": 14.91331,
+        "lengthError": 4e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  },
+  "rod": {
+    "frames": 81,
+    "rows": {
+      "A": {
+        "maxStep": 0,
+        "skinStep": 0,
+        "at": 0,
+        "maxRollStep": 0,
+        "lengthError": 3e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "D": {
+        "maxStep": 0,
+        "skinStep": 0,
+        "at": 0,
+        "maxRollStep": 0,
+        "lengthError": 3e-05,
+        "stillArm": 0,
+        "holdError": 0
+      },
+      "E": {
+        "maxStep": 0,
+        "skinStep": 0,
+        "at": 0,
+        "maxRollStep": 0,
+        "lengthError": 3e-05,
+        "stillArm": 0,
+        "holdError": 0
+      }
+    },
+    "returnPath": [],
+    "teaMM": 0
+  }
+}

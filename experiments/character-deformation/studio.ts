@@ -1,3 +1,5 @@
+import { teaTrial } from "./tea";
+import { comparison } from "./native";
 import { sitClock } from "./support";
 import { sampleTime, panelClearance } from "./motion";
 import { palm } from "../../src/character-core/rig";
@@ -122,6 +124,8 @@ function skipEmpty(m: T.SkinnedMesh) {
   };
   material.needsUpdate = true;
 }
+const splitPrepare = prepare(true),
+  plainPrepare = prepare(false);
 export function studio(host: HTMLElement) {
   const r = new T.WebGLRenderer({
     antialias: true,
@@ -191,7 +195,13 @@ export function studio(host: HTMLElement) {
     active = false,
     orbiting = false,
     dead = false;
+  let tea: Awaited<ReturnType<typeof teaTrial>> | undefined;
+  let native: Awaited<ReturnType<typeof comparison>> | undefined;
   function clear() {
+    tea?.dispose();
+    tea = undefined;
+    native?.dispose();
+    native = undefined;
     if (run?.A.phone) run.a.bones.HandR.add(run.A.phone.socket);
     for (const [id, a] of models) if (id !== "A") a.dispose();
     models.clear();
@@ -213,6 +223,7 @@ export function studio(host: HTMLElement) {
         ? 0
         : sampleTime(o, coordinated),
     );
+    if (tea) tea.sample(o.t);
     if (o.mode === "settle") a.sample({ clip: "transition" }, sitClock(o.t));
     if (o.mode === "lap" || o.mode === "extend")
       a.sample({ clip: "seated" }, o.t);
@@ -300,7 +311,23 @@ export function studio(host: HTMLElement) {
       target.y = 1.029;
       span = Math.max(1.29, (0.978 * h) / w);
     }
+    if ((o.mode === "pot" || o.mode === "cup") && focus === "torso") {
+      target.x += 0.224;
+      target.z -= 0.074;
+      span = Math.max(1.12, (1.22 * h) / w);
+    }
+    const red = view === "rodFront" || view === "rodLow";
+    if (red && focus === "torso")
+      span =
+        Math.max(1.06, (0.89 * h) / w) /
+        (view === "rodFront" ? 1.43243 : 1.43363);
+    // 自由视角的截图用同一个背部投影中心，固定相机方向和每米像素数。
+    if (view === "axilla" && focus === "torso")
+      span = Math.max(1.06, (0.89 * h) / w) / 2.53316;
     const dirs: Record<string, number[]> = {
+      axilla: [-0.171949, -0.371696, 1],
+      rodFront: [0.82703, 1.11893, -1],
+      rodLow: [0.084906, -0.727549, 1],
       kneeSide: [1, 0.165, 0.49],
       incident: [0, 1, sit ? 0.61 : 0.29],
       left: [-1, 0, 0],
@@ -328,6 +355,16 @@ export function studio(host: HTMLElement) {
   }
   function draw() {
     if (!run || !active) return;
+    const soft = o.light === "soft",
+      edge = o.light === "edge";
+    key.position.set(
+      soft ? -4 : edge ? 2 : 5,
+      soft ? 5 : edge ? 1 : 0.35,
+      soft ? -3 : edge ? 4 : -1,
+    );
+    key.intensity = soft ? 2.08 : edge ? 3 : 2.45;
+    rim.position.set(edge ? -3 : 1, edge ? 0 : 3, edge ? -2 : 4);
+    rim.intensity = soft ? 1.65 : edge ? 1.4 : 0.48;
     const W = host.clientWidth,
       H = host.clientHeight;
     if (!W || !H) return;
@@ -340,7 +377,7 @@ export function studio(host: HTMLElement) {
       matrix = layout === "matrix",
       pair = layout === "pair";
     const ids = matrix
-      ? ["C", "D"]
+      ? ["D", "E"]
       : pair
         ? [o.scheme.at(-1)!]
         : normal
@@ -380,7 +417,7 @@ export function studio(host: HTMLElement) {
       a.setOutfit(clay ? "clay" : "clothed");
       pose(
         a,
-        id,
+        id === "H" ? "D" : id,
         matrix ? { ...o, motion: j >= 2 } : o,
         clay,
         run.walk.seated,
@@ -401,7 +438,7 @@ export function studio(host: HTMLElement) {
         run.eye.updateProjectionMatrix();
       } else frame(a, w, h, view, layout);
       let sk: T.SkeletonHelper | undefined;
-      if (style === "bones") {
+      if (style === "bones" && id !== "H") {
         sk = new T.SkeletonHelper(a.root);
         sk.renderOrder = 100;
         const mat = sk.material as T.LineBasicMaterial;
@@ -415,7 +452,11 @@ export function studio(host: HTMLElement) {
           (b) => b.name === o.bone + o.side,
         );
       for (const m of a.meshes) {
-        if (id === "D" && m.visible && (style === "clay" || style === "cloth"))
+        if (
+          (id === "D" || id === "E") &&
+          m.visible &&
+          (style === "clay" || style === "cloth")
+        )
           skipEmpty(m);
         if (style === "uniform") m.material = uniform;
         if (style === "normals") m.material = normals;
@@ -423,6 +464,26 @@ export function studio(host: HTMLElement) {
         if (style === "wire") m.material = wire;
         if (style === "heat") m.material = heat;
         if (style === "bones") m.material = ghost;
+      }
+      if (native) {
+        native.model.visible = id === "H";
+        if (id === "H") {
+          for (const mesh of a.meshes) mesh.visible = false;
+          run.A.group.add(native.model);
+          native.solve(
+            a,
+            o,
+            style === "normals"
+              ? normals
+              : style === "solid"
+                ? solid
+                : style === "wire"
+                  ? wire
+                  : style === "bones"
+                    ? ghost
+                    : uniform,
+          );
+        }
       }
       const x = (j % columns) * w,
         y = H - h * (1 + Math.floor(j / columns));
@@ -459,20 +520,27 @@ export function studio(host: HTMLElement) {
     const load = async () => {
       if (dead) return;
       active = false;
+      const drink = next.mode === "pot" || next.mode === "cup";
       const action = (
-        next.mode === "lap" || next.mode === "settle" || next.mode === "extend"
+        drink
           ? "relax"
-          : next.mode === "rod"
-            ? "rodWatch"
-            : tests.includes(next.mode)
-              ? "idle"
-              : next.mode
+          : next.mode === "lap" ||
+              next.mode === "settle" ||
+              next.mode === "extend"
+            ? "relax"
+            : next.mode === "rod"
+              ? "rodWatch"
+              : tests.includes(next.mode)
+                ? "idle"
+                : next.mode
       ) as Action;
-      const key = next.height + action;
+      const key = next.height + (drink ? next.mode : action);
       if (mode !== key) {
         // 同体型换动作时延续网格、材质与形态纹理的所有权。新采样器取得母版后才释放旧引用。
         if (next.height !== o.height) clear();
         const previous = run;
+        tea?.dispose();
+        tea = undefined;
         if (previous?.A.phone)
           previous.a.bones.HandR.add(previous.A.phone.socket);
         run = await rehearsal(
@@ -485,12 +553,14 @@ export function studio(host: HTMLElement) {
         );
         for (const [id, b] of models) if (id !== "A") run.A.group.add(b.root);
         previous?.dispose();
+        if (next.mode === "pot" || next.mode === "cup")
+          tea = await teaTrial(run, next.mode);
         models.set("A", run.a);
         mode = key;
       }
       const ids =
         next.layout === "matrix"
-          ? "CD"
+          ? "DE"
           : next.layout === "normal"
             ? next.scheme
             : next.scheme.slice(-1);
@@ -500,13 +570,22 @@ export function studio(host: HTMLElement) {
           a.dispose();
           models.delete(id);
         }
+      if (ids.includes("H")) {
+        if (next.height !== 185) throw Error("H 对照仅有 185 cm");
+        native ??= await comparison();
+      } else {
+        native?.dispose();
+        native = undefined;
+      }
       for (const id of ids)
         if (!models.has(id)) {
           const a = await createInstance({
             ...(next.height === 185 ? tall : angler),
-            prepare: prepare(id === "D"),
-            url: new URL("./models/" + id + next.height + ".glb", location.href)
-              .href,
+            prepare: id === "C" ? plainPrepare : splitPrepare,
+            url: new URL(
+              "./models/" + (id === "H" ? "D" : id) + next.height + ".glb",
+              location.href,
+            ).href,
           });
           run!.A.group.add(a.root);
           models.set(id, a);
@@ -549,6 +628,12 @@ export function studio(host: HTMLElement) {
     models,
     scene,
     cam,
+    get tea() {
+      return tea;
+    },
+    get native() {
+      return native;
+    },
     get run() {
       return run!;
     },

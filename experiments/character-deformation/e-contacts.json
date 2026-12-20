@@ -1,0 +1,98 @@
+{
+  "185-seatTap": {
+    "frames": 46,
+    "wristMM": 2e-05,
+    "rotationDeg": 0,
+    "padMM": 1e-05,
+    "minPadZMM": 0.27,
+    "minTipZMM": 0.27,
+    "maxStepMM": 64.66029
+  },
+  "185-standTap": {
+    "frames": 46,
+    "wristMM": 3e-05,
+    "rotationDeg": 0,
+    "padMM": 1e-05,
+    "minPadZMM": 0.27,
+    "minTipZMM": 0.27,
+    "maxStepMM": 33.72424
+  },
+  "185-seatWatch": {
+    "frames": 27,
+    "wristMM": 2e-05,
+    "rotationDeg": 0
+  },
+  "185-standWatch": {
+    "frames": 27,
+    "wristMM": 2e-05,
+    "rotationDeg": 0
+  },
+  "185-next": {
+    "frames": 42,
+    "wristMM": 2e-05,
+    "rotationDeg": 0
+  },
+  "185-prev": {
+    "frames": 42,
+    "wristMM": 2e-05,
+    "rotationDeg": 0
+  },
+  "185-rod": {
+    "frames": 2,
+    "wristMM": 1e-05,
+    "rotationDeg": 0
+  },
+  "185-rodWatch": {
+    "frames": 27,
+    "wristMM": 2e-05,
+    "rotationDeg": 0
+  },
+  "180-seatTap": {
+    "frames": 46,
+    "wristMM": 5e-05,
+    "rotationDeg": 0,
+    "padMM": 0.0001,
+    "minPadZMM": 0.27005,
+    "minTipZMM": 0.27005,
+    "maxStepMM": 62.49533
+  },
+  "180-standTap": {
+    "frames": 46,
+    "wristMM": 5e-05,
+    "rotationDeg": 0,
+    "padMM": 0.00012,
+    "minPadZMM": 0.27005,
+    "minTipZMM": 0.27005,
+    "maxStepMM": 34.03405
+  },
+  "180-seatWatch": {
+    "frames": 27,
+    "wristMM": 5e-05,
+    "rotationDeg": 0.00837
+  },
+  "180-standWatch": {
+    "frames": 27,
+    "wristMM": 5e-05,
+    "rotationDeg": 0.00837
+  },
+  "180-next": {
+    "frames": 42,
+    "wristMM": 6e-05,
+    "rotationDeg": 0
+  },
+  "180-prev": {
+    "frames": 42,
+    "wristMM": 6e-05,
+    "rotationDeg": 0
+  },
+  "180-rod": {
+    "frames": 2,
+    "wristMM": 2e-05,
+    "rotationDeg": 0
+  },
+  "180-rodWatch": {
+    "frames": 27,
+    "wristMM": 5e-05,
+    "rotationDeg": 0.00837
+  }
+}

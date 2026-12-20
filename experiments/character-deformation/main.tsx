@@ -6,7 +6,9 @@ import "./style.css";
 const plans: Record<string, string> = {
   A: "现行基线",
   C: "原形变",
-  D: "新形变",
+  D: "稳定基线",
+  E: "肌肉形变",
+  H: "原生 H185",
 };
 const views = {
   left: "左侧",
@@ -17,6 +19,9 @@ const views = {
   angle: "斜前",
   rear: "后俯",
   free: "自由",
+  rodFront: "圈图前斜",
+  rodLow: "圈图后仰",
+  axilla: "腋间近景",
   incident: "问题机位",
   kneeSide: "右后斜视",
   eye: "第一人称",
@@ -102,7 +107,15 @@ function App() {
     patch({ t: Math.max(0, Math.min(t, duration)) });
   };
   function choose(
-    key: "style" | "focus" | "view" | "scheme" | "layout" | "side",
+    key:
+      | "style"
+      | "focus"
+      | "view"
+      | "scheme"
+      | "layout"
+      | "side"
+      | "light"
+      | "match",
     items: Record<string, string>,
   ) {
     return (
@@ -124,6 +137,9 @@ function App() {
               } else
                 patch({
                   [key]: k,
+                  ...(key === "scheme" && k.includes("H")
+                    ? { height: 185, style: "uniform" }
+                    : {}),
                   ...(key === "scheme" ||
                   (["25", "26"].includes(s.layout) &&
                     key !== "side" &&
@@ -145,12 +161,7 @@ function App() {
     s.layout === "normal"
       ? [...s.scheme].map((k) => k + "　" + plans[k])
       : s.layout === "matrix"
-        ? [
-            "C　原动作 · 原形变",
-            "D　原动作 · 新形变",
-            "C　新动作 · 原形变",
-            "D　新动作 · 新形变",
-          ]
+        ? ["D　原动作", "E　原动作", "D　新动作", "E　新动作"]
         : s.layout === "pair"
           ? ["白模", "成衣"]
           : s.layout === "25"
@@ -167,7 +178,12 @@ function App() {
             对照方案{" "}
             <select
               value={s.height}
-              onChange={(e) => patch({ height: +e.target.value })}
+              onChange={(e) =>
+                patch({
+                  height: +e.target.value,
+                  scheme: s.scheme.includes("H") ? "DE" : s.scheme,
+                })
+              }
             >
               {[185, 180].map((h) => (
                 <option key={h} value={h}>
@@ -185,6 +201,7 @@ function App() {
                   set({
                     ...defaults,
                     mode,
+                    view: "incident",
                     t: i ? 1.2 : 1.007,
                     side: i ? "L" : "R",
                   });
@@ -201,8 +218,38 @@ function App() {
             AC: "A C",
             AD: "A D",
             CD: "C D",
-            ACD: "全部",
+            E: "E",
+            DE: "D E",
+            H: "H",
+            DH: "D H",
+            HE: "H E",
+            DHE: "D H E",
           })}
+          {s.scheme.includes("H") && (
+            <>
+              {choose("match", { joint: "匹配方向", contact: "匹配手脚" })}
+              <small className="hint">H185 仅原生白模，道具保留共同目标</small>
+            </>
+          )}
+          <div className="checks">
+            {["前斜 · 腋下", "后仰 · 上臂", "腋间 · 背侧"].map((v, i) => (
+              <button
+                className="action"
+                key={v}
+                onClick={() => {
+                  play(false);
+                  set({
+                    ...defaults,
+                    scheme: s.scheme.includes("H") ? s.scheme : "DE",
+                    style: s.scheme.includes("H") ? "uniform" : "clay",
+                    view: ["rodFront", "rodLow", "axilla"][i],
+                  });
+                }}
+              >
+                {v}
+              </button>
+            ))}
+          </div>
           {choose("layout", {
             normal: "同步",
             matrix: "动作 × 形变",
@@ -259,7 +306,7 @@ function App() {
                     "全部形态",
                     "肩部形态",
                     "屈肘修正",
-                    "D 扭转",
+                    "分段扭转",
                     "膝与坐垫",
                     "辅助骨",
                     "裸足校准",
@@ -273,12 +320,13 @@ function App() {
               ? "上下两排共用时间轴，分别播放原动作与新动作。"
               : manual
                 ? "按侧选择试验关节，播放或拖动时间轴。"
-                : "C 为上一轮，D 为本轮。拖动时间轴检查接触。"}
+                : "D 为稳定基线，E 为候选。圈图复现使用原动作。"}
           </small>
         </section>
         <section>
           <h3>观察</h3>
           {choose("style", styles)}
+          {choose("light", { soft: "柔光", cross: "斜光", edge: "轮廓光" })}
           {choose("view", views)}
           {choose("focus", focus)}
           <label>
@@ -303,6 +351,7 @@ function App() {
                 "Clav",
                 "Scapula",
                 "Upper",
+                "Humerus",
                 "Elbow",
                 "Fore",
                 "Roll1",
@@ -316,6 +365,13 @@ function App() {
               ].map((n) => (
                 <option key={n}>{n}</option>
               ))}
+              {s.scheme.includes("H") && (
+                <>
+                  <option value="bicep">H · 肱二头肌</option>
+                  <option value="tricep">H · 肱三头肌</option>
+                  <option value="pectoral">H · 胸侧牵引</option>
+                </>
+              )}
             </select>
           )}
         </section>
@@ -344,31 +400,37 @@ function App() {
                     ? "matrix"
                     : "normal",
                 view:
-                  mode === "settle" || mode === "extend"
-                    ? "left"
-                    : s.view === "incident"
-                      ? "angle"
-                      : s.view,
+                  mode === "pot" || mode === "cup"
+                    ? "front"
+                    : mode === "settle" || mode === "extend"
+                      ? "left"
+                      : s.view === "incident"
+                        ? "angle"
+                        : s.view,
                 focus:
                   mode === "settle"
                     ? "seat"
                     : mode === "extend"
                       ? "legs"
-                      : s.focus,
+                      : mode === "pot" || mode === "cup"
+                        ? "torso"
+                        : s.focus,
                 t:
                   mode === "settle" || mode === "extend"
                     ? 2.4
-                    : mode === "next" || mode === "prev"
-                      ? 1.64
-                      : tests.includes(mode)
-                        ? 2
-                        : mode.includes("Watch") ||
-                            mode.includes("Phone") ||
-                            mode === "read"
-                          ? 1.2
-                          : mode.endsWith("Tap")
-                            ? 1.65
-                            : 0,
+                    : mode === "pot" || mode === "cup"
+                      ? 2.9
+                      : mode === "next" || mode === "prev"
+                        ? 1.64
+                        : tests.includes(mode)
+                          ? 2
+                          : mode.includes("Watch") ||
+                              mode.includes("Phone") ||
+                              mode === "read"
+                            ? 1.2
+                            : mode.endsWith("Tap")
+                              ? 1.65
+                              : 0,
               });
             }}
           >

@@ -1,5 +1,13 @@
 # 鱼来人物研究交接
 
+## G1.1　Head-B、独立发型和材质待审
+
+先看 [GR1.md](GR1.md) 和 [对照实验室](http://127.0.0.1:5184/experiments/character-deformation/gr/)。[Head-A](views/G1.1-Head-A/说明.md) 已和原生参数、官方绑定、脚本及观察数据一并归档并独立重开。不要从现行代码覆盖快照。保留原 G1 入口与以前的恢复副本。
+
+工作工程为 [Head-B 无发](views/gr/G1.1-Head-B.blend) 和 [Head-B 带发](views/gr/G1.1-185.blend)，第 10 帧 F12。编辑 GR.Guides 后使用 gr/export_guides.py 和 gr/hair.mjs --from-guides。自制发束独立于原生预览。观察页 A / B 为无发同机位，四个宽度档基于 A，最终 B 另有角度、褶皱与材质改动。
+
+继续审阅 40b 外眦、眉峰和下睑过渡，40d 发梢疏密、耳上与后颈收口。口腔和闭唇仍有交叠。道具图是独立头颈回归，不能用来证明完整桌椅与手部接触。不要将本机研究资产直接接入正式游戏。
+
 ## G.1　2026-12-20
 
 先看 [G1.md](G1.md) 和 [G1 实验页](http://127.0.0.1:5184/experiments/character-deformation/g1/)。以 views/g1 内的 G1-185-Groom.humanoit、G1-185-Official.glb 和 G1-185-Fit.blend 为准。第 0 帧是绑定，第 2 帧为自然站立，第 7 帧检查坐姿。旧 G 标签仍用于 GPU 蒙皮，F185 和 F180 仍是对照。

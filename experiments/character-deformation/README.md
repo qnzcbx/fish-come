@@ -1,5 +1,11 @@
 # 鱼来人物研究 · E、F 与 G1
 
+## G1.1　无发母版、眼睑、独立短发与材质
+
+[40a、G1、Head-B 三栏观察](http://127.0.0.1:5184/experiments/character-deformation/gr/) · [无发 A / B](http://127.0.0.1:5184/experiments/character-deformation/gr/#ab) · [眼裂宽度](http://127.0.0.1:5184/experiments/character-deformation/gr/#width) · [单眼微距](http://127.0.0.1:5184/experiments/character-deformation/gr/#micro) · [研究、性能与复现说明](GR1.md)
+
+[Head-A 归档](views/G1.1-Head-A/G1.1-Head-A.blend) · [Head-B 无发](views/gr/G1.1-Head-B.blend) · [Head-B 带发](views/gr/G1.1-185.blend) · [正面双渲染](views/gr/final.jpg) · [表情播放](views/gr/hair-motion.mp4) · [转台](views/gr/turntable.mp4)。Blender 第 10 帧按 F12。当前待审，实验数据只保留在本机。
+
 ## G.1　185 cm 人体和外貌候选
 
 [打开 G1 观察页](http://127.0.0.1:5184/experiments/character-deformation/g1/) · [34e 发型对照](http://127.0.0.1:5184/experiments/character-deformation/g1/#hair) · [G1 结果、尺寸、来源和限制](G1.md) · [Humanoit 原生发型](views/g1/native-hair.png) · [三列体型](views/g1/compare.jpg) · [转台](views/g1/G1-360.mp4)

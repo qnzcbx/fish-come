@@ -1,0 +1,18 @@
+# 实验原件、私有角色与离线审阅产物均留在本机。
+*.blend*
+*.glb
+*.npz
+*.npy
+*.png
+*.jpeg
+*.jpg
+*.log
+*.csv
+*.json
+!head/cache-manifest.json
+/checks/
+/renders/
+/boards/
+/data/
+/webdata/
+/measure/corrections/

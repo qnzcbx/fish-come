@@ -1,0 +1,21 @@
+# 实验原件、私有角色与离线审阅产物均留在本机。
+*.blend*
+*.glb
+*.npz
+*.npy
+*.png
+*.jpeg
+*.jpg
+*.log
+*.csv
+*.json
+!sizes.json
+/checks/
+/renders/
+/boards/
+/data/
+/webdata/
+*.mp4
+__pycache__/
+.ruff_cache/
+

@@ -1,0 +1,5 @@
+# 角色原件、导出和视图只在本地保存。只跟踪审阅页与检查工具。
+/*
+!/.gitignore
+!/review.html
+!/verify.py

@@ -1,0 +1,22 @@
+{
+  "gnm_head.npz": {
+    "size": 53838789,
+    "sha256": "89bfb586614cf9baf7afbbe552877d6e96ea9d1877117fb8d01ebca0b0a2fc44"
+  },
+  "pred/glr/metadata.json": {
+    "size": 74506,
+    "sha256": "6e3426d4e9d84eeef0fc6fd29b00ed01ce7ea57d7da85e729a00c16bf41102b2"
+  },
+  "pred/glr/model.tflite": {
+    "size": 33359088,
+    "sha256": "3bc19356b095dd4973e9781c771eb0838787f7dc5c3e1544b56c7670d01cb174"
+  },
+  "pred/gmr/metadata.json": {
+    "size": 1615,
+    "sha256": "2f5a27643cbf29a6d534668f2228aa8b86e2d701e61c9c78d19225025dad15e8"
+  },
+  "pred/gmr/model.tflite": {
+    "size": 1872660656,
+    "sha256": "6ad55f8ce0404940b7ac1da758ec7a663f7b433de20f6d3146c41506ddf7e877"
+  }
+}
